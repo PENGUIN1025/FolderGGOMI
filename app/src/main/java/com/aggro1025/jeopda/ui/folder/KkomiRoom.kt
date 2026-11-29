@@ -134,10 +134,13 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
     } }
     val edge = remember(art) { art.toPixelMap()[art.width / 2, 0] }
     val events = remember(theme) { mutableStateMapOf<String, Long>() }
+    var tapPoint by remember(theme) { mutableStateOf(Offset.Zero) }
+    var tapTime by remember(theme) { mutableLongStateOf(0L) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(theme) { while(true) { now = System.currentTimeMillis(); delay(40) } }
     Canvas(modifier.pointerInput(theme, art) {
         detectTapGestures { p ->
+            tapPoint= p; tapTime=System.currentTimeMillis()
             val factor = min(size.width.toFloat()/art.width,size.height.toFloat()/art.height)
             val w=art.width*factor; val h=art.height*factor
             val x=(p.x-(size.width-w)/2)/w; val y=(p.y-(size.height-h))/h
@@ -172,17 +175,22 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
                         val bg=sample(face[4].toInt()-5,face[5].toInt())
                         val ink=if(black) Color(0xFFF8F2E9) else Color(0xFF242120)
                         val unit=w/cropped
-                        val q0=p(face[4],face[5]);val q1=p(face[6],face[7])
-                        // Replace only the bubble area, then restore the cheek contour.
-                        drawRect(bg,q0,Size(q1.x-q0.x,q1.y-q0.y))
-                        val cheek=Path().apply {
-                            val t=p(face[8],face[5]);moveTo(t.x,t.y)
-                            val m=p(face[8]-4,face[9]+8);val e=p(face[10],face[11]);quadraticBezierTo(m.x,m.y,e.x,e.y)
-                            lineTo(q1.x,q1.y);lineTo(q1.x,q0.y);close()
+                        // Mask only the bubble silhouette, not a rectangular cheek patch.
+                        val bubble=Path().apply {
+                            val a=p(face[4],face[5]+12);moveTo(a.x,a.y)
+                            val b=p(face[4]+2,face[5]-3);val c=p(face[8],face[5]+2);quadraticBezierTo(b.x,b.y,c.x,c.y)
+                            val d=p(face[6],face[5]+8);lineTo(d.x,d.y)
+                            val e=p(face[4]+15,face[7]+3);quadraticBezierTo(e.x,e.y,a.x,a.y);close()
                         }
-                        drawPath(cheek,fur)
-                        val contour=Path().apply {val t=p(face[8],face[5]);moveTo(t.x,t.y);val m=p(face[8]-4,face[9]+8);val e=p(face[10],face[11]);quadraticBezierTo(m.x,m.y,e.x,e.y)}
-                        drawPath(contour,ink,style=Stroke(2.5f*unit,cap=StrokeCap.Round))
+                        drawPath(bubble,bg)
+                        val cheek=Path().apply {
+                            val a=p(face[8],face[5]);moveTo(a.x,a.y)
+                            val b=p(face[8]-4,face[9]+8);val c=p(face[10],face[11]);quadraticBezierTo(b.x,b.y,c.x,c.y)
+                            val d=p(face[6]+2,face[11]);lineTo(d.x,d.y);val e=p(face[6]+2,face[5]);lineTo(e.x,e.y);close()
+                        }
+                        clipPath(bubble) { drawPath(cheek,fur) }
+                        val contour=Path().apply {val a=p(face[8],face[5]);moveTo(a.x,a.y);val b=p(face[8]-4,face[9]+8);val c=p(face[10],face[11]);quadraticBezierTo(b.x,b.y,c.x,c.y)}
+                        drawPath(contour,ink,style=Stroke(3f*unit,cap=StrokeCap.Round))
                         for(i in 0..1){
                             val c=p(face[i*2],face[i*2+1])
                             drawOval(fur,Offset(c.x-16*unit,c.y-8*unit),Size(32*unit,17*unit))
@@ -201,6 +209,20 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
                     drawCircle(tint.copy(alpha=.45f*(1f-progress)),radius,center,style=Stroke((w*.003f).coerceAtLeast(1f)))
 
                 }
+            }
+        }
+        val elapsed=now-tapTime
+        if(elapsed in 0L..650L) {
+            val progress=elapsed/650f
+            val radius=size.width*(.015f+.14f*progress)
+            val tint=if(dark) Color(0xFFFFE3AA) else Color(0xFFC18B48)
+            val alpha=(1f-progress).coerceIn(0f,1f)
+            drawCircle(tint.copy(alpha=alpha*.65f),radius,tapPoint,style=Stroke((size.width*.005f).coerceAtLeast(1f)))
+            for(j in 0..11) {
+                val angle=j*2*PI.toFloat()/12
+                val distance=radius*(if(j%2==0) 1.2f else .8f)
+                val center=tapPoint+Offset(cos(angle)*distance,sin(angle)*distance)
+                drawCircle(tint.copy(alpha=alpha),size.width*.009f*alpha,center)
             }
         }
     }
