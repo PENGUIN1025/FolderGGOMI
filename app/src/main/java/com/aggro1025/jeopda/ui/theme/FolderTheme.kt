@@ -2,6 +2,7 @@ package com.aggro1025.jeopda.ui.theme
 
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.aggro1025.jeopda.data.AppPrefs
+import com.aggro1025.jeopda.BuildConfig
 
 /**
  * 폴더폰 디자인 테마. 화면과 버튼부를 한 세트로 바꾼다.
@@ -35,10 +36,11 @@ enum class FolderTheme(val id: String, val label: String, val productId: String?
         /** 지금 적용할 테마: 고른 테마가 유료인데 산 기록이 없으면 기본 */
         fun current(prefs: AppPrefs): FolderTheme {
             val t = of(prefs.themeId)
-            return if (!t.paid || t.productId in prefs.ownedProducts) t else CLASSIC
+            return if (owned(prefs, t)) t else CLASSIC
         }
 
-        fun owned(prefs: AppPrefs, t: FolderTheme) = !t.paid || t.productId in prefs.ownedProducts
+        // Debug access is temporary and never writes purchase ownership.
+        fun owned(prefs: AppPrefs, t: FolderTheme) = BuildConfig.DEBUG || !t.paid || t.productId in prefs.ownedProducts
     }
 }
 
