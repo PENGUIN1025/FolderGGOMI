@@ -2,7 +2,10 @@ package com.aggro1025.jeopda.session
 
 import android.app.Notification
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
 import android.content.ComponentName
+import androidx.core.content.ContextCompat
 import android.content.Context
 import android.content.Intent
 import android.service.notification.NotificationListenerService
@@ -29,10 +32,44 @@ class NotificationBlocker : NotificationListenerService() {
     private var homeApps: Set<String> = emptySet()
     private var allowedAt = 0L
     private var lastRedirect = 0L
+    private var watching = false
+    private var receiverRegistered = false
+    private val prefs by lazy { AppPrefs(this) }
+    private val preferenceListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == "setup_done" || key == "smart_end_at" || key == "smart_end_elapsed" || key == "smart_boot") {
+            handler.post { restartGuard() }
+        }
+    }
+    private val screenReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) { restartGuard() }
+    }
+    private fun restartGuard() {
+        handler.removeCallbacks(guardTick)
+        if (watching && getSystemService(android.os.PowerManager::class.java)?.isInteractive == true) {
+            handler.post(guardTick)
+        }
+    }
+    private fun stopWatching() {
+        watching = false
+        handler.removeCallbacks(guardTick)
+        prefs.unregisterListener(preferenceListener)
+        if (receiverRegistered) {
+            unregisterReceiver(screenReceiver)
+            receiverRegistered = false
+        }
+    }
     private val guardTick = object : Runnable {
         override fun run() {
-            runCatching { guardOnce() }
-            handler.postDelayed(this, GUARD_INTERVAL_MS)
+            if (!watching || getSystemService(android.os.PowerManager::class.java)?.isInteractive != true) return
+            val delay = runCatching {
+                if (!prefs.setupDone) 30_000L
+                else {
+                    val remaining = SmartSession.remainingMs(this@NotificationBlocker)
+                    if (remaining > 0L) remaining.coerceIn(1L, 30_000L)
+                    else { guardOnce(); GUARD_INTERVAL_MS }
+                }
+            }.getOrDefault(GUARD_INTERVAL_MS)
+            handler.postDelayed(this, delay)
         }
     }
 
@@ -41,17 +78,25 @@ class NotificationBlocker : NotificationListenerService() {
         base = AppPolicy.baseAllowedPackages(this)
         sweep()
         checkHomeRole()
-        handler.removeCallbacks(guardTick)
-        handler.post(guardTick)
+        if (!watching) {
+            ContextCompat.registerReceiver(this, screenReceiver, IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_ON)
+                addAction(Intent.ACTION_SCREEN_OFF)
+            }, ContextCompat.RECEIVER_NOT_EXPORTED)
+            receiverRegistered = true
+            prefs.registerListener(preferenceListener)
+            watching = true
+        }
+        restartGuard()
     }
 
     override fun onListenerDisconnected() {
-        handler.removeCallbacks(guardTick)
+        stopWatching()
         if (instance === this) instance = null
     }
 
     override fun onDestroy() {
-        handler.removeCallbacks(guardTick)
+        stopWatching()
         if (instance === this) instance = null
         super.onDestroy()
     }
@@ -124,6 +169,7 @@ class NotificationBlocker : NotificationListenerService() {
             instance?.allowedAt = 0L
             instance?.allowedCache = emptySet()
             instance?.sweep()
+            instance?.let { service -> service.handler.post { service.restartGuard() } }
         }
 
         fun isEnabled(context: Context): Boolean =
