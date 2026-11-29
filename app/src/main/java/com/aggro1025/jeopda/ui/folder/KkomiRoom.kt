@@ -1,5 +1,8 @@
 package com.aggro1025.jeopda.ui.folder
 
+import android.graphics.BitmapFactory
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
@@ -17,6 +20,14 @@ import kotlin.math.*
 private data class CatProp(val kind: String, val x: Float, val y: Float)
 @Composable
 internal fun KkomiRoom(theme: FolderTheme, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val artwork = remember(theme, context) {
+        runCatching { context.assets.open(theme.id + ".webp").use { BitmapFactory.decodeStream(it)?.asImageBitmap() } }.getOrNull()
+    }
+    if (artwork != null) {
+        KkomiArtwork(artwork, theme, modifier)
+        return
+    }
     val dark = theme == FolderTheme.KKODOL
     val duo = theme == FolderTheme.KKOMI_DUO
     val cats = if (duo) listOf(CatProp("white",38f,61f), CatProp("black",65f,61f)) else listOf(CatProp(if(dark) "black" else "white",50f,58f))
@@ -103,6 +114,69 @@ internal fun KkomiRoom(theme: FolderTheme, modifier: Modifier = Modifier) {
                 }
             }
             if(duo) {line(Offset(35f,87f),Offset(32f,96f),ink,2f);line(Offset(69f,87f),Offset(72f,96f),ink,2f);oval(28f,78f,48f,12f,paper);oval(43f,79f,18f,7f,gold);oval(48f,80f,8f,4f,ink,false)}
+        }
+    }
+}
+
+private data class ArtHit(val id: String, val x: Float, val y: Float, val w: Float, val h: Float)
+@Composable
+private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifier) {
+    val duo = theme == FolderTheme.KKOMI_DUO
+    val dark = theme == FolderTheme.KKODOL
+    val hits = remember(theme) { when {
+        duo -> listOf(ArtHit("white",.37f,.60f,.22f,.23f),ArtHit("black",.64f,.61f,.23f,.23f),ArtHit("window",.21f,.34f,.35f,.28f),ArtHit("frame",.78f,.30f,.12f,.12f),ArtHit("books",.92f,.45f,.17f,.16f),ArtHit("box",.16f,.80f,.25f,.18f),ArtHit("cushion",.89f,.74f,.22f,.18f),ArtHit("cup",.90f,.86f,.15f,.13f),ArtHit("food",.51f,.81f,.24f,.12f))
+        dark -> listOf(ArtHit("black",.49f,.57f,.29f,.25f),ArtHit("window",.84f,.25f,.20f,.30f),ArtHit("frame",.19f,.37f,.20f,.15f),ArtHit("books",.21f,.77f,.29f,.13f),ArtHit("cup",.23f,.66f,.15f,.12f),ArtHit("fish",.26f,.90f,.22f,.10f),ArtHit("lamp",.84f,.64f,.30f,.38f))
+        else -> listOf(ArtHit("white",.53f,.53f,.28f,.25f),ArtHit("lamp",.84f,.28f,.22f,.22f),ArtHit("yarn",.25f,.83f,.22f,.16f),ArtHit("cup",.86f,.85f,.18f,.18f))
+    } }
+    val events = remember(theme) { mutableStateMapOf<String, Long>() }
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(theme) { while(true) { now = System.currentTimeMillis(); delay(40) } }
+    Canvas(modifier.pointerInput(theme, art) {
+        detectTapGestures { p ->
+            val factor = min(size.width.toFloat()/art.width,size.height.toFloat()/art.height)
+            val w=art.width*factor; val h=art.height*factor
+            val x=(p.x-(size.width-w)/2)/w; val y=(p.y-(size.height-h)/2)/h
+            hits.filter { abs(x-it.x)<it.w/2 && abs(y-it.y)<it.h/2 }.minByOrNull { (x-it.x).pow(2)+(y-it.y).pow(2) }?.let {
+                val t=System.currentTimeMillis();events[it.id]=t
+                if(it.id=="food"){events["white"]=t;events["black"]=t}
+            }
+        }
+    }) {
+        val factor=min(size.width/art.width,size.height/art.height)
+        val w=art.width*factor;val h=art.height*factor
+        translate((size.width-w)/2,(size.height-h)/2) {
+            drawImage(art,dstSize=IntSize(w.toInt().coerceAtLeast(1),h.toInt().coerceAtLeast(1)))
+            for(hit in hits) {
+                val age=(now-(events[hit.id]?:0L)).coerceAtLeast(0L)
+                if(hit.id=="white" || hit.id=="black") {
+                    if(age < if(hit.id=="white") 2000L else 3000L) {
+                        val black=hit.id=="black"
+                        val fx=if(duo) (if(black) .64f else .38f) else if(dark) .49f else .51f
+                        val fy=if(duo) (if(black) .607f else .593f) else if(dark) .548f else .53f
+                        val fur=if(black) Color(0xFF242322) else Color(0xFFFFFAF2)
+                        val ink=if(black) Color(0xFFF8F2E9) else Color(0xFF242120)
+                        val r=w*.022f
+                        for(i in listOf(-1,1)){
+                            val c=Offset(w*(fx+i*.046f),h*fy)
+                            drawOval(fur,Offset(c.x-r*1.5f,c.y-r),Size(r*3,r*2))
+                            if(black){drawOval(ink,Offset(c.x-r,c.y-r*.35f),Size(r*2,r*.7f));drawCircle(fur,r*.28f,c)}
+                            else {drawCircle(ink,r,c,style=Stroke(r*.18f));drawCircle(ink,r*.32f,c)}
+                        }
+                    }
+                } else if(age<900L) {
+                    val m=sin(age/900f*PI.toFloat()*4)*(1-age/900f)
+                    val x=(art.width*(hit.x-hit.w/2)).toInt().coerceIn(0,art.width-1)
+                    val y=(art.height*(hit.y-hit.h/2)).toInt().coerceIn(0,art.height-1)
+                    val sw=(art.width*hit.w).toInt().coerceIn(1,art.width-x)
+                    val sh=(art.height*hit.h).toInt().coerceIn(1,art.height-y)
+                    val center=Offset(hit.x*w,hit.y*h)
+                    clipRect(x*factor,y*factor,(x+sw)*factor,(y+sh)*factor) {
+                        rotate(m*5,center) {
+                            drawImage(art,srcOffset=androidx.compose.ui.unit.IntOffset(x,y),srcSize=IntSize(sw,sh),dstOffset=androidx.compose.ui.unit.IntOffset((x*factor).toInt(),(y*factor).toInt()),dstSize=IntSize((sw*factor).toInt().coerceAtLeast(1),(sh*factor).toInt().coerceAtLeast(1)))
+                        }
+                    }
+                }
+            }
         }
     }
 }
