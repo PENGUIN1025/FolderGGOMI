@@ -6,7 +6,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
+import androidx.core.net.toUri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -151,15 +151,15 @@ private fun SettingsScreen(onStartFolder: () -> Unit, onReturn: () -> Unit) {
                 StepId.HOME -> requestHomeRole(context, roleLauncher::launch)
                 StepId.NOTIF_ACCESS -> openNotificationAccess(context)
                 StepId.USAGE_ACCESS -> context.startSafely(
-                    Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.parse("package:${context.packageName}")),
+                    Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, "package:${context.packageName}".toUri()),
                     fallback = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS),
                 )
                 StepId.OVERLAY -> context.startSafely(
-                    Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}")),
+                    Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, "package:${context.packageName}".toUri()),
                 )
                 StepId.POST_NOTIF -> if (Build.VERSION.SDK_INT >= 33) permLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 StepId.EXACT_ALARM -> if (Build.VERSION.SDK_INT >= 31) {
-                    context.startSafely(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}")))
+                    context.startSafely(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, "package:${context.packageName}".toUri()))
                 }
                 StepId.CONTACTS -> permLauncher.launch(Manifest.permission.READ_CONTACTS)
                 StepId.CALL -> permLauncher.launch(Manifest.permission.CALL_PHONE)
@@ -190,7 +190,7 @@ private fun SettingsScreen(onStartFolder: () -> Unit, onReturn: () -> Unit) {
             showHomeChoice = true
         }
 
-        override fun onPrivacy() = context.startSafely(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL)))
+        override fun onPrivacy() = context.startSafely(Intent(Intent.ACTION_VIEW, PRIVACY_URL.toUri()))
         override fun onLicenses() {
             showLicenses = true
         }
