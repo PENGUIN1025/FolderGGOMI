@@ -14,8 +14,8 @@ import kotlin.math.*
 
 @Composable
 internal fun ChickScene(modifier: Modifier = Modifier) {
-    var tick by remember { mutableStateOf(0L) }
-    var tapped by remember { mutableStateOf(-10000L) }
+    var tick by remember { mutableLongStateOf(0L) }
+    var tapped by remember { mutableLongStateOf(-10000L) }
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) { lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) { while(true) { delay(50); tick += 50 } } }
     Canvas(modifier.pointerInput(Unit) { detectTapGestures { tapped = tick } }) {
