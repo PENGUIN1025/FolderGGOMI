@@ -476,18 +476,25 @@ fun NajeonTigerScene(modifier: Modifier = Modifier, full: Boolean = true) {
         val started = remember { mutableLongStateOf(-1L) }
         val clock = remember { mutableLongStateOf(0L) }
         val owner = LocalLifecycleOwner.current
-        LaunchedEffect(owner) {
-            owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+        val still = LocalInspectionMode.current || remember { animationsOff(context) }
+        val wake = remember { mutableLongStateOf(SystemClock.uptimeMillis()) }
+        LaunchedEffect(owner, still) {
+            if (still) return@LaunchedEffect
+            owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                wake.longValue = SystemClock.uptimeMillis()
                 while (true) {
                     withFrameNanos { clock.longValue = SystemClock.uptimeMillis() }
-                    delay(32)
+                    delay(if (SystemClock.uptimeMillis() - wake.longValue < 11500L) 32L else 250L)
                 }
             }
         }
         Canvas(modifier.pointerInput(Unit) {
             detectTapGestures { p ->
                 tap.value = Offset(p.x / size.width, p.y / size.height)
-                started.longValue = SystemClock.uptimeMillis()
+                if (!still) {
+                    started.longValue = SystemClock.uptimeMillis()
+                    wake.longValue = started.longValue
+                }
             }
         }) {
             drawImage(bitmap, dstSize = androidx.compose.ui.unit.IntSize(size.width.toInt().coerceAtLeast(1), size.height.toInt().coerceAtLeast(1)))
@@ -516,6 +523,22 @@ fun NajeonTigerScene(modifier: Modifier = Modifier, full: Boolean = true) {
                     }
                 }
             }
+            val idleAge = (clock.longValue - wake.longValue).coerceAtLeast(0L)
+            val energy = if (still) 0f else ((11500L - idleAge) / 1500f).coerceIn(0f,1f)
+            val phase = idleAge / 1000f
+            if (energy > 0f) {
+                if (!tiger) {
+                    warp(.12f,.57f,.48f,.84f,0f,.003f*sin(phase*1.7f)*energy,0f)
+                    warp(.025f,.52f,.25f,.76f,0f,0f,2.5f*sin(phase*1.2f)*energy)
+                }
+                if (!pine) warp(.02f,.20f,.65f,.49f,0f,0f,.7f*sin(phase*1.1f)*energy)
+                if (!cloud) warp(.53f,.625f,.99f,.715f,.008f*sin(phase*.8f)*energy,0f,0f)
+                if (!moon) {
+                    val c = Offset(.81f*size.width,.42f*size.height)
+                    val radius = size.width*.17f
+                    drawCircle(Brush.radialGradient(listOf(Color(0xFFFFE8C4).copy(alpha=.07f*(1f+sin(phase*1.3f))*energy),Color.Transparent),center=c,radius=radius),radius,c)
+                }
+            }
             if (tiger) {
                 warp(.32f,.47f,.54f,.67f,0f,-.012f*envelope,-7f*envelope)
                 warp(.025f,.52f,.25f,.76f,.012f*sin(progress*PI.toFloat()*4f)*envelope,0f,5f*sin(progress*PI.toFloat()*4f)*envelope)
@@ -533,7 +556,7 @@ fun NajeonTigerScene(modifier: Modifier = Modifier, full: Boolean = true) {
             val t = (clock.longValue % 60000L) / 1000f
             val spots = listOf(Offset(.24f,.29f), Offset(.42f,.40f), Offset(.81f,.43f), Offset(.32f,.66f), Offset(.15f,.85f), Offset(.73f,.76f))
             spots.forEachIndexed { i, p ->
-                val a = ((sin(t * 1.8f + i * 2.1f) - .85f) / .15f).coerceIn(0f, 1f) * .95f
+                val a = ((sin(t * 1.8f + i * 2.1f) - .85f) / .15f).coerceIn(0f, 1f) * .95f * energy
                 if (a > 0f) {
                     val c = Offset(p.x * size.width, p.y * size.height)
                     val d = size.width * .019f
