@@ -140,6 +140,8 @@ fun SettingsDesign(
     var appearance by remember(prefs) { mutableStateOf(prefs.getString("mode","system") ?: "system") }
     val dark = when(appearance) { "light" -> false; "dark" -> true; else -> isSystemInDarkTheme() }
     CompositionLocalProvider(LocalSettingsPalette provides if(dark) DarkSettings else LightSettings) {
+    var detail by remember(ui.setupDone) { mutableStateOf<String?>(null) }
+    androidx.activity.compose.BackHandler(enabled = ui.setupDone && detail != null) { detail = null }
     val requiredDone = ui.steps.filter { it.required }.all { it.done }
     Box(
         Modifier
@@ -199,32 +201,15 @@ fun SettingsDesign(
                         )
                     }
                 }
-                if (ui.setupDone) {
-                    Column(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                            .background(Card).border(1.dp, CardLine, RoundedCornerShape(14.dp)),
-                    ) {
-                        Row(
-                            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text("현재 테마", style = t(14.sp), modifier = Modifier.weight(1f))
-                            Text(ui.themeLabel, style = t(13.sp, ScrFixed.dim))
-                        }
-                        Divider()
-                        Row(
-                            Modifier.fillMaxWidth().clickable(onClick = cb::onTheme)
-                                .padding(horizontal = 12.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text("테마 둘러보기", style = t(16.sp, ScrFixed.accent, FontWeight.Bold), modifier = Modifier.weight(1f))
-                            Text("›", style = t(20.sp, ScrFixed.accent))
-                        }
+                if (!ui.setupDone) StepHeader(page)
+                else if (detail != null) {
+                    Row(Modifier.fillMaxWidth().clickable { detail = null }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("‹  설정", style = t(16.sp, ScrFixed.accent, FontWeight.Bold))
+                        Spacer(Modifier.width(16.dp))
+                        Text(detail.orEmpty(), style = t(18.sp, weight = FontWeight.Bold))
                     }
-                    Tabs(page, onPage)
-                } else {
-                    StepHeader(page)
                 }
+
             }
 
             // 페이지 내용 (이 부분만 스크롤)
@@ -235,7 +220,40 @@ fun SettingsDesign(
                     .padding(horizontal = 20.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                if (page == 0) PermissionPage(ui, cb) else {
+                if (ui.setupDone && detail == null) {
+                    Text("잠시 접고, 일상에 집중하세요.", style = t(14.sp, ScrFixed.dim))
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(SoftFill).padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("현재 사용 모드", style = t(12.sp, ScrFixed.accent, FontWeight.Medium))
+                        Text(ui.modeText, style = t(23.sp, weight = FontWeight.Bold))
+                        Text("현재 테마 · ${ui.themeLabel}", style = t(13.sp, ScrFixed.dim))
+                    }
+                    Section("나만의 접다")
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Card)) {
+                        HomeMenu("◇", "테마 꾸미기", ui.themeLabel, cb::onTheme)
+                        Divider()
+                        HomeMenu("▦", "폴더폰 메뉴", "앱 배치") { detail = "폴더폰 메뉴" }
+                        Divider()
+                        HomeMenu("◉", "알림 관리", "${ui.allowedNotifApps.size}/3") { detail = "알림 관리" }
+                    }
+                    Section("사용 환경")
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Card)) {
+                        HomeMenu("✓", "권한 관리", "${ui.steps.count { it.done }}/${ui.steps.size}") { detail = "권한 관리" }
+                        Divider()
+                        HomeMenu("◐", "화면 스타일", when(appearance) { "light" -> "라이트"; "dark" -> "다크"; else -> "시스템" }) { detail = "화면 스타일" }
+                        Divider()
+                        HomeMenu("◷", "해제 기록", "", cb::onHistory)
+                        Divider()
+                        HomeMenu("⌂", "스마트폰 모드 설정", "") { detail = "기타" }
+                    }
+                    Section("앱 정보")
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Card)) {
+                        HomeMenu("·", "개인정보처리방침", "", cb::onPrivacy)
+                        Divider()
+                        HomeMenu("·", "오픈소스 라이선스", "", cb::onLicenses)
+                    }
+                    Text("JEOPDA · ${ui.version}", style = t(12.sp, ScrFixed.dim), modifier = Modifier.align(Alignment.CenterHorizontally).padding(12.dp))
+                } else if ((ui.setupDone && detail == "권한 관리") || (!ui.setupDone && page == 0)) PermissionPage(ui, cb) else {
+                    if (!ui.setupDone || detail == "화면 스타일") {
                     Section("화면 스타일")
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Card).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         listOf("system" to "시스템", "light" to "라이트", "dark" to "다크").forEach { (id,label) ->
@@ -248,7 +266,8 @@ fun SettingsDesign(
                             }
                         }
                     }
-                    AppSettingsPage(ui, cb)
+                    }
+                    if (!ui.setupDone || detail != "화면 스타일") AppSettingsPage(ui, cb, if(ui.setupDone) detail else null)
                 }
             }
 
@@ -348,7 +367,8 @@ private fun PermissionPage(ui: SettingsUi, cb: SettingsCallbacks) {
 }
 
 @Composable
-private fun AppSettingsPage(ui: SettingsUi, cb: SettingsCallbacks) {
+private fun AppSettingsPage(ui: SettingsUi, cb: SettingsCallbacks, detail: String? = null) {
+    if(detail == null || detail == "폴더폰 메뉴") {
     Section("폴더폰 메뉴")
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Card).padding(8.dp),
@@ -369,6 +389,8 @@ private fun AppSettingsPage(ui: SettingsUi, cb: SettingsCallbacks) {
         )
     }
 
+    }
+    if(detail == null || detail == "알림 관리") {
     Section("알림을 받을 앱 ${ui.allowedNotifApps.size}/3")
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Card).padding(horizontal = 12.dp, vertical = 8.dp),
@@ -397,6 +419,8 @@ private fun AppSettingsPage(ui: SettingsUi, cb: SettingsCallbacks) {
         if (!ui.editable) Text("폴더폰 모드에서는 보기만 할 수 있어요", style = t(12.sp, ScrFixed.dim))
     }
 
+    }
+    if(detail == null || detail == "기타") {
     Section("기타")
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Card)) {
         LinkRow("해제 기록", "사유·사용 시간", cb::onHistory)
@@ -412,6 +436,19 @@ private fun AppSettingsPage(ui: SettingsUi, cb: SettingsCallbacks) {
         LinkRow("개인정보처리방침", "", cb::onPrivacy)
         Divider()
         LinkRow("오픈소스 라이선스", "", cb::onLicenses)
+    }
+    }
+}
+
+@Composable
+private fun HomeMenu(symbol: String, title: String, subtitle: String, action: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = action).padding(horizontal = 14.dp, vertical = 15.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(36.dp).clip(RoundedCornerShape(11.dp)).background(SoftFill), contentAlignment = Alignment.Center) { Text(symbol, style = t(20.sp, ScrFixed.accent, FontWeight.Bold)) }
+        Spacer(Modifier.width(12.dp))
+        Text(title, style = t(15.sp, weight = FontWeight.Medium), modifier = Modifier.weight(1f))
+        Text(subtitle, style = t(12.sp, ScrFixed.dim))
+        Spacer(Modifier.width(8.dp))
+        Text("›", style = t(20.sp, ScrFixed.dim))
     }
 }
 
