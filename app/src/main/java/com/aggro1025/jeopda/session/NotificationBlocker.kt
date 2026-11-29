@@ -58,7 +58,7 @@ class NotificationBlocker : NotificationListenerService() {
         if (!com.aggro1025.jeopda.apps.AppGuard.isReady(this)) return
         val pkg = com.aggro1025.jeopda.apps.AppGuard.foregroundPackage(this) ?: return
         val now = android.os.SystemClock.elapsedRealtime()
-        if (now - allowedAt > 30_000L) { // 허용 목록은 30초마다 새로
+        if (allowedCache.isEmpty() || now - allowedAt > 30_000L) { // 허용 목록은 30초마다 새로
             allowedCache = com.aggro1025.jeopda.apps.AppGuard.allowedPackages(this)
             homeApps = com.aggro1025.jeopda.apps.Apps.otherHomeApps(this).map { it.first.packageName }.toSet()
             allowedAt = now
@@ -114,7 +114,11 @@ class NotificationBlocker : NotificationListenerService() {
         private const val NOTIF_HOME_LOST = 3
         private const val GUARD_INTERVAL_MS = 1_000L
 
-        fun sweepNow() = instance?.sweep()
+        fun sweepNow() {
+            instance?.allowedAt = 0L
+            instance?.allowedCache = emptySet()
+            instance?.sweep()
+        }
 
         fun isEnabled(context: Context): Boolean =
             NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
