@@ -22,7 +22,7 @@ private data class CatProp(val kind: String, val x: Float, val y: Float)
 internal fun KkomiRoom(theme: FolderTheme, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val artwork = remember(theme, context) {
-        runCatching { context.assets.open(theme.id + ".webp").use { BitmapFactory.decodeStream(it)?.let { bitmap ->
+        runCatching { context.assets.open(theme.id + "_clean.webp").use { BitmapFactory.decodeStream(it)?.let { bitmap ->
             val left = (bitmap.width * 0.025f).toInt()
             val right = (bitmap.width * 0.015f).toInt()
             android.graphics.Bitmap.createBitmap(bitmap, left, 0, bitmap.width - left - right, bitmap.height).asImageBitmap()
@@ -178,20 +178,28 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
                 if(hit.id=="white" || hit.id=="black") {
                     if(age < if(hit.id=="white") 2000L else 3000L) {
                         val black=hit.id=="black"
-                        val layer=wakeLayers[hit.id]
-                        if(layer!=null) {
-                            val x=when { duo && black -> 276; duo -> 134; dark -> 185; else -> 142 }
-                            val y=when { duo && black -> 274; duo -> 276; dark -> 230-4; else -> 247 }
-                            val originalWidth=if(dark) 542 else 540
-                            val left=(originalWidth*.025f).toInt()
-                            drawImage(layer,dstOffset=androidx.compose.ui.unit.IntOffset(((x-left)*factor).toInt(),(y*factor).toInt()),dstSize=IntSize((layer.width*factor).toInt().coerceAtLeast(1),(layer.height*factor).toInt().coerceAtLeast(1)))
+                        val xy=when { duo && black -> floatArrayOf(318f,390f,361f,390f);duo -> floatArrayOf(183f,383f,226f,383f);dark -> floatArrayOf(235f,354f,289f,351f);else -> floatArrayOf(251f,342f,302f,340f) }
+                        val fur=if(black) Color(0xFF242322) else Color(0xFFFFFAF2)
+                        val ink=if(black) Color(0xFFF8F2E9) else Color(0xFF242120)
+                        for(j in 0..1) {
+                            val c=point(xy[j*2],xy[j*2+1])
+                            drawOval(fur,c-Offset(16*unit,8*unit),Size(32*unit,17*unit))
+                            if(black) {drawOval(ink,c-Offset(12*unit,4*unit),Size(24*unit,8*unit));drawCircle(fur,3*unit,c)}
+                            else {drawCircle(ink,10*unit,c,style=Stroke(2.5f*unit));drawCircle(ink,3.5f*unit,c)}
                         }
-
                     } else {
                         val black=hit.id=="black"
-                        val pos=when { duo && black -> point(294f,408f);duo -> point(153f,400f);dark -> point(205f,374f);else -> point(214f,358f) }
-                        val pulse=(sin(now%2800/2800f*2*PI.toFloat())+1f)/2f
-                        drawCircle(Color.White.copy(alpha=.12f+.18f*pulse), (4f+3f*pulse)*unit,pos-Offset(3f*unit,3f*unit))
+                        val base=when { duo && black -> point(370f,305f);duo -> point(240f,305f);dark -> point(315f,260f);else -> point(155f,290f) }
+                        val ink=if(dark) Color(0xFFF8F2E9) else Color(0xFF242120)
+                        for(j in 0..2) {
+                            val phase=(now%2400/2400f+j/3f)%1f
+                            val c=base+Offset(phase*28*unit,-phase*35*unit)
+                            val r=(4+phase*4)*unit
+                            val col=ink.copy(alpha=sin(phase*PI.toFloat()).coerceIn(0f,1f))
+                            drawLine(col,c-Offset(r,r),c+Offset(r,-r),2*unit,StrokeCap.Round)
+                            drawLine(col,c+Offset(r,-r),c+Offset(-r,r),2*unit,StrokeCap.Round)
+                            drawLine(col,c+Offset(-r,r),c+Offset(r,r),2*unit,StrokeCap.Round)
+                        }
                     }
                 } else if(age<900L) {
                     // The artwork is a flattened bitmap. Never rotate rectangular
