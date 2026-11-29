@@ -497,13 +497,15 @@ fun NajeonTigerScene(modifier: Modifier = Modifier, full: Boolean = true) {
                 }
             }
         }) {
+            drawRect(Color.Black)
+            translate(0f, size.height * .15f) {
             drawImage(bitmap, dstSize = androidx.compose.ui.unit.IntSize(size.width.toInt().coerceAtLeast(1), size.height.toInt().coerceAtLeast(1)))
             // Local image warps preserve the original artwork without separate assets.
             val age = clock.longValue - started.longValue
             val active = started.longValue >= 0L && age in 0L..1800L
             val progress = if (active) age / 1800f else 1f
             val envelope = sin(PI.toFloat() * progress)
-            val hit = tap.value
+            val hit = tap.value - Offset(0f, .15f)
             val tiger = active && hit.x < .60f && hit.y in 0.37f..0.75f
             val pine = active && !tiger && hit.x < .64f && hit.y in 0.11f..0.49f
             val moon = active && hit.x in 0.68f..0.85f && hit.y in 0.15f..0.29f
@@ -567,7 +569,7 @@ fun NajeonTigerScene(modifier: Modifier = Modifier, full: Boolean = true) {
             val elapsed = clock.longValue - started.longValue
             if (started.longValue >= 0L && elapsed in 0L..1100L) {
                 val p = elapsed / 1100f
-                val c = Offset(tap.value.x * size.width, tap.value.y * size.height)
+                val c = Offset(tap.value.x * size.width, (tap.value.y - .15f) * size.height)
                 val radius = size.width * (.035f + .24f * p)
                 drawCircle(Brush.radialGradient(listOf(Color(0xFFDDEFFF).copy(alpha = .22f * (1f-p)), Color.Transparent), center = c, radius = radius), radius, c)
                 for (i in 0..11) {
@@ -575,6 +577,7 @@ fun NajeonTigerScene(modifier: Modifier = Modifier, full: Boolean = true) {
                     val pos = c + Offset(cos(angle), sin(angle)) * radius
                     drawCircle(NJ.pearl[i % NJ.pearl.size].copy(alpha = .8f * (1f-p)), size.width * .007f, pos)
                 }
+            }
             }
         }
         return
