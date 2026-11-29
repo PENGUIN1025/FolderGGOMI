@@ -169,7 +169,7 @@ function cutLine(svg, x1, y1, x2, y2, seed, w = 1.6, gold = false) {
   while (t < L) {
     const seg = Math.min(L - t, 5 + r() * 9);
     d += `M${F(x1 + ux * t)},${F(y1 + uy * t)}L${F(x1 + ux * (t + seg))},${F(y1 + uy * (t + seg))}`;
-    t += seg + 1.2 + r() * 1.4;
+    t += seg + 0.6 + r() * 0.7;
   }
   mk('path', { d, fill: 'none', stroke: gold ? 'url(#goldLine)' : 'url(#pearlLine)', 'stroke-width': w, 'stroke-linecap': 'butt', opacity: 0.95 }, svg);
 }
@@ -185,8 +185,24 @@ function pineTier(svg, x, y, h, seed) {
   }
 }
 
-/** 둥근 잎 덩어리 나무 */
+/** 잎 나무: 작은 네모 자개를 모아 잎 덩어리를 만든다 */
 function leafTree(svg, defs, x, y, s, seed) {
+  return chipTree(svg, x, y, s, seed);
+}
+function chipTree(svg, x, y, s, seed) {
+  const r = rng(seed);
+  cutPoly(svg, [[x, y + 46 * s], [x - 2, y + 26 * s], [x + 3, y + 8 * s]], seed, 2.2, true);
+  cutPoly(svg, [[x - 1, y + 28 * s], [x - 15 * s, y + 14 * s]], seed + 5, 1.5, true);
+  cutPoly(svg, [[x + 1, y + 22 * s], [x + 14 * s, y + 10 * s]], seed + 6, 1.5, true);
+  [[x, y, 15], [x - 15 * s, y + 12 * s, 11], [x + 14 * s, y + 8 * s, 10]].forEach(([cx, cy, rr]) => {
+    const R2 = rr * s;
+    for (let i = 0; i < 26 * s; i++) {
+      const a = r() * Math.PI * 2, d = Math.sqrt(r()) * R2, px = cx + Math.cos(a) * d, py = cy + Math.sin(a) * d * 0.8, z = 2.6 + r() * 1.6;
+      mk('rect', { x: F(px - z / 2), y: F(py - z / 2), width: F(z), height: F(z), fill: LEAF[Math.floor(r() * LEAF.length)], transform: `rotate(${F(r() * 30 - 15)},${F(px)},${F(py)})`, opacity: 0.95 }, svg);
+    }
+  });
+}
+function oldLeafTree(svg, defs, x, y, s, seed) {
   cutPoly(svg, [[x, y + 46 * s], [x - 2, y + 26 * s], [x + 3, y + 10 * s]], seed, 2, true);
   cutPoly(svg, [[x - 1, y + 28 * s], [x - 14 * s, y + 16 * s]], seed + 5, 1.4, true);
   [[x, y, 13], [x - 14 * s, y + 12 * s, 10], [x + 12 * s, y + 8 * s, 9]].forEach(([cx, cy, rr], i) => {
@@ -195,19 +211,25 @@ function leafTree(svg, defs, x, y, s, seed) {
   });
 }
 
-/** 정자 */
+/** 정자: 처마가 들린 지붕(주름질 자개) + 기둥 + 난간 + 기단 */
 function pavilion(svg, defs, x, y) {
-  crackle(svg, defs, `M${x - 26},${y}Q${x - 14},${y - 6} ${x},${y - 16}Q${x + 14},${y - 6} ${x + 26},${y}Q${x},${y - 4} ${x - 26},${y}Z`, [x - 28, y - 18, x + 28, y + 2], 0, PEARL, 600);
-  cutLine(svg, x - 16, y + 1, x - 16, y + 18, 601, 1.6); cutLine(svg, x + 16, y + 1, x + 16, y + 18, 602, 1.6); cutLine(svg, x, y + 1, x, y + 18, 603, 1.2);
-  cutLine(svg, x - 22, y + 19, x + 22, y + 19, 604, 2, true);
-  cutLine(svg, x - 30, y + 24, x + 30, y + 24, 605, 1.4);
+  const roof = `M${x - 40},${y - 2}Q${x - 30},${y - 4} ${x - 22},${y - 12}L${x - 6},${y - 26}L${x + 6},${y - 26}L${x + 22},${y - 12}Q${x + 30},${y - 4} ${x + 40},${y - 2}Q${x + 28},${y + 2} ${x},${y + 1}Q${x - 28},${y + 2} ${x - 40},${y - 2}Z`;
+  // 정자 안쪽은 그늘(옻칠)로 남겨 기둥이 또렷하게
+  mk('path', { d: `M${x - 30},${y}H${x + 30}V${y + 27}H${x - 30}Z`, fill: '#0B0908' }, svg);
+  crackle(svg, defs, roof, [x - 42, y - 28, x + 42, y + 4], 0, PEARL, 600);
+  cutLine(svg, x - 8, y - 28, x + 8, y - 28, 606, 2, true);
+  [[-24, 2], [-8, 1.4], [8, 1.4], [24, 2]].forEach(([dx, w], i) => cutLine(svg, x + dx, y + 2, x + dx, y + 26, 601 + i, w));
+  cutLine(svg, x - 28, y + 15, x + 28, y + 15, 607, 1.2, true);
+  for (let k = -24; k <= 24; k += 6) cutLine(svg, x + k, y + 15, x + k, y + 22, 640 + k, 0.8, true);
+  crackle(svg, defs, `M${x - 34},${y + 26}H${x + 34}L${x + 38},${y + 32}H${x - 38}Z`, [x - 40, y + 24, x + 40, y + 34], 0, ['#E6DCCB', '#F2EADB', '#D9CDB8'], 608);
 }
 
-/** 돛단배 */
+/** 돛단배: 배 몸체와 돛을 주름질 자개 조각으로 */
 function boat(svg, defs, x, y, s, seed) {
-  mk('path', { d: `M${x - 12 * s},${y}Q${x},${y + 5 * s} ${x + 12 * s},${y}`, fill: 'none', stroke: 'url(#goldLine)', 'stroke-width': 1.6 }, svg);
-  cutLine(svg, x, y, x, y - 18 * s, seed, 1, true);
-  crackle(svg, defs, `M${x + 1},${y - 17 * s}L${x + 12 * s},${y - 14 * s}L${x + 11 * s},${y - 2 * s}L${x + 1},${y - 3 * s}Z`, [x, y - 18 * s, x + 13 * s, y], 0, PEARL, seed + 1);
+  crackle(svg, defs, `M${x - 16 * s},${y - 3 * s}Q${x},${y + 1 * s} ${x + 16 * s},${y - 4 * s}L${x + 12 * s},${y + 3 * s}Q${x},${y + 6 * s} ${x - 12 * s},${y + 3 * s}Z`, [x - 17 * s, y - 5 * s, x + 17 * s, y + 7 * s], 0, ['#E6DCCB', '#F2EADB', '#D9CDB8'], seed + 2);
+  cutLine(svg, x, y - 2 * s, x, y - 26 * s, seed, 1.2, true);
+  crackle(svg, defs, `M${x + 1.5},${y - 25 * s}L${x + 15 * s},${y - 21 * s}L${x + 14 * s},${y - 5 * s}L${x + 1.5},${y - 6 * s}Z`, [x, y - 26 * s, x + 16 * s, y - 4 * s], 0, PEARL, seed + 1);
+  cutLine(svg, x - 20 * s, y + 6 * s, x + 20 * s, y + 6 * s, seed + 3, 1, true);
 }
 
 /** 청해파: 겹겹이 이어진 반원 물결 */
@@ -245,21 +267,29 @@ function sansu(svg, defs) {
   const r = rng(9);
   for (let i = 0; i < 26; i++) { const x = 24 + r() * 330, y = 250 + r() * 40; cutLine(svg, x, y, x + 7 + r() * 5, y + 4, 650 + i, 1, true); }
   // 산 아래 소나무 줄
-  [[34, 262, 30], [72, 270, 22], [146, 262, 26], [214, 268, 22], [300, 270, 22], [346, 262, 28]].forEach(([x, y, h], i) => pineTier(svg, x, y, h, 700 + i * 30));
-  // 물 (끊음질 수평선)
-  for (let i = 0; i < 9; i++) { const y = 318 + i * 9, x = 160 + r() * 50; cutLine(svg, x, y, Math.min(366, x + 80 + r() * 130), y, 900 + i, 1.4, i % 3 === 0); }
-  // 왼쪽 언덕: 옻칠 바탕에 끊음질 윤곽과 결
-  const shore = [[12, 326], [50, 318], [96, 328], [140, 346], [184, 366], [160, 388], [146, 412], [120, 432], [70, 444], [12, 450]];
-  cutPoly(svg, shore, 680, 1.6, true);
-  for (let i = 0; i < 18; i++) { const x = 20 + r() * 130, y = 340 + r() * 90; if (y > 330 + (x / 184) * 40 + 14) cutLine(svg, x, y, x + 10 + r() * 8, y - 3, 760 + i, 1.1); }
-  pavilion(svg, defs, 112, 336);
-  leafTree(svg, defs, 44, 300, 1, 820);
-  pineTier(svg, 168, 322, 42, 840);
-  leafTree(svg, defs, 78, 372, 0.8, 860);
-  // 돛단배
-  boat(svg, defs, 246, 340, 1.25, 880); boat(svg, defs, 316, 358, 1.05, 884); boat(svg, defs, 270, 392, 0.9, 888);
-  // 아래 물결
+
+  // 산과 물 사이 안개 띠
+  for (let i = 0; i < 4; i++) { const y = 300 + i * 4; mk('path', { d: `M12,${y}H372`, stroke: '#E9F2FF', 'stroke-width': 2.4 - i * 0.5, opacity: 0.14 - i * 0.03 }, svg); }
+  // 아래 물결 (청해파) 먼저: 언덕이 그 위를 덮는다
   seaWaves(svg, 420, 3);
+  // 물: 멀수록 간격이 좁은 끊음질 수평선
+  let y = 312;
+  for (let i = 0; i < 16; i++) {
+    const x = 150 + r() * 40 + (i < 5 ? 20 : 0), len = 70 + r() * 150;
+    cutLine(svg, x, y, Math.min(366, x + len), y, 900 + i, 1.1 + i * 0.04, i % 3 === 1);
+    y += 4 + i * 0.9;
+  }
+  // 왼쪽 언덕: 주름질로 오린 땅 + 끊음질 결
+  const shoreD = 'M12,452L12,334C34,326 62,326 90,334C118,342 144,354 172,370C156,382 146,398 138,414C128,430 100,444 56,452Z';
+  crackle(svg, defs, shoreD, [10, 316, 188, 454], 0, ['#F3E9D6', '#EADFC8', '#F7F0E2', '#E2D5BC', '#DCEBE6'], 680);
+  mk('path', { d: shoreD, fill: 'none', stroke: 'url(#goldLine)', 'stroke-width': 1.4, opacity: 0.85 }, svg);
+  for (let i = 0; i < 7; i++) { const yy = 350 + i * 12, x0 = 20 + r() * 20; cutLine(svg, x0, yy, x0 + 50 + r() * 50 - i * 6, yy - 4, 760 + i, 1.1, i % 2 === 0); }
+  pavilion(svg, defs, 104, 344);
+  leafTree(svg, defs, 36, 296, 1, 820);
+  pineTier(svg, 150, 314, 46, 840);
+  pineTier(svg, 22, 300, 34, 850);
+  leafTree(svg, defs, 62, 392, 0.8, 860);
+  boat(svg, defs, 300, 326, 0.75, 880); boat(svg, defs, 250, 352, 1, 884); boat(svg, defs, 318, 384, 1.25, 888);
 }
 
 /* ---------------- 버튼부 ---------------- */
