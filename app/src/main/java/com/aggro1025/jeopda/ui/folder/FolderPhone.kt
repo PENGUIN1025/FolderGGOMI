@@ -89,7 +89,7 @@ private val TextShadow = Shadow(Color(0xB3000000), Offset(0f, 2f), 4f)
 @Composable
 @androidx.compose.runtime.ReadOnlyComposable
 fun scrText(size: TextUnit, color: Color = Scr.text, weight: FontWeight = FontWeight.Normal) =
-    TextStyle(fontSize = size, color = color, fontWeight = weight, shadow = TextShadow)
+    TextStyle(fontSize = size, color = color, fontWeight = weight, shadow = if (com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current.id == "pearl_white") null else TextShadow)
 
 /**
  * 전체 화면: 위쪽 약 55%는 디스플레이, 아래쪽 약 45%는 폴더폰 버튼부.
@@ -116,11 +116,12 @@ fun FolderPhone(
         NajeonPhone(title, soft, onKey, scene, applyInsets, display)
         return
     }
+    val pearl = com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current.id == "pearl_white"
     val imeVisible = WindowInsets.isImeVisible
     Column(
         Modifier
             .fillMaxSize()
-            .background(Lcd.body)
+            .background(if (pearl) Color(0xFFF1F2F5) else Lcd.body)
             .then(if (applyInsets) Modifier.safeDrawingPadding() else Modifier),
     ) {
         Box(
@@ -129,7 +130,7 @@ fun FolderPhone(
                 .fillMaxWidth()
                 .padding(start = 10.dp, end = 10.dp, top = 6.dp, bottom = 6.dp)
                 .clip(RoundedCornerShape(16.dp))
-                .border(2.dp, Lcd.bodyEdge, RoundedCornerShape(16.dp)),
+                .border(2.dp, if (pearl) Color(0xFFB9C5D4) else Lcd.bodyEdge, RoundedCornerShape(16.dp)),
         ) {
             Wallpaper()
             Column(Modifier.fillMaxSize()) {
@@ -153,12 +154,14 @@ fun FolderPhone(
 /** 어두운 남색 그라데이션 + 은은한 곡선 무늬 */
 @Composable
 private fun Wallpaper() {
+    val pearl = com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current.id == "pearl_white"
     val top = Scr.wallTop
     val bottom = Scr.wallBottom
     Canvas(Modifier.fillMaxSize()) {
         val w = size.width
         val h = size.height
         drawRect(Brush.verticalGradient(listOf(top, bottom)))
+        if (pearl) return@Canvas
         // 오른쪽 아래 큰 원호 (빛 번짐)
         drawCircle(
             brush = Brush.radialGradient(
