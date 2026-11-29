@@ -713,7 +713,19 @@ fun NajeonSansuScene(modifier: Modifier = Modifier, full: Boolean = true) {
                 val a = ((1f+sin(t*2f+j*2.4f))/2f)*energy
                 glow(p.x,p.y,.018f,.55f*a,NJ.pearl[j % NJ.pearl.size])
             }
-            if (boost > 0f) glow(tap.value.x,(tap.value.y - .08f),.10f,.18f*boost,Color(0xFFDDEFFF))
+            if (pressed.longValue >= 0L && elapsed in 0L..1100L) {
+                val p = elapsed / 1100f
+                val fade = 1f - p
+                val c = point(tap.value.x, tap.value.y - .08f)
+                val radius = size.width * (.035f + .24f * p)
+                glow(tap.value.x, tap.value.y - .08f, .035f + .24f*p, .42f*fade, Color(0xFFDDEFFF))
+                drawCircle(Color(0xFFDDEFFF).copy(alpha=.30f*fade),radius,c,style=Stroke(size.width*.003f))
+                for (j in 0..11) {
+                    val angle = j * PI.toFloat() / 6f
+                    val pos = c + Offset(cos(angle),sin(angle))*radius
+                    drawCircle(NJ.pearl[j % NJ.pearl.size].copy(alpha=.9f*fade),size.width*.006f,pos)
+                }
+            }
         }
         }
     }
