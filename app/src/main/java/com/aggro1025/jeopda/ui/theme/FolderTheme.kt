@@ -9,6 +9,7 @@ import com.aggro1025.jeopda.data.AppPrefs
  */
 enum class FolderTheme(val id: String, val label: String, val productId: String?, val fallbackPrice: String?, val note: String) {
     CLASSIC("classic", "기본", null, null, "2000년대 컬러 폴더폰"),
+    PEARL_WHITE("pearl_white", "펄 화이트", null, null, "밝은 펄 화이트와 아이스 블루, 깔끔한 텍스트 화면"),
     CLOUD_CAT("cloud_cat", "구름 고양이", "theme_cloud_cat", "₩4,900", "흰 종이에 펜으로 그린 폴더폰. 달빛 하늘과 구름 위 고양이가 움직여요"),
     CLOUD_DOG("cloud_dog", "구름 강아지", "theme_cloud_dog", "₩4,900", "흰 종이에 펜으로 그린 폴더폰. 달빛 하늘과 구름 위 강아지가 움직여요"),
     NAJEON_CRANE("najeon_crane", "나전칠기 · 학", "theme_najeon_crane", "₩4,900", "검은 옻칠에 자개를 박은 폴더폰. 보름달 아래 학이 날고 매화가 흩날려요"),
@@ -44,6 +45,7 @@ fun ProvideFolderTheme(theme: FolderTheme, content: @androidx.compose.runtime.Co
     androidx.compose.runtime.CompositionLocalProvider(
         LocalFolderTheme provides theme,
         com.aggro1025.jeopda.ui.LocalScr provides when {
+            theme == FolderTheme.PEARL_WHITE -> com.aggro1025.jeopda.ui.PearlScr
             theme.cloud -> com.aggro1025.jeopda.ui.CloudCatScr
             theme.najeon -> com.aggro1025.jeopda.ui.NajeonScr
             else -> com.aggro1025.jeopda.ui.ClassicScr
