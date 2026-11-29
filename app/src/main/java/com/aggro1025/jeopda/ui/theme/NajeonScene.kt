@@ -713,6 +713,52 @@ fun NajeonSansuScene(modifier: Modifier = Modifier, full: Boolean = true) {
                 val a = ((1f+sin(t*2f+j*2.4f))/2f)*energy
                 glow(p.x,p.y,.018f,.55f*a,NJ.pearl[j % NJ.pearl.size])
             }
+            if (boost > 0f) {
+                val x = tap.value.x
+                val y = tap.value.y - .08f
+                val p = (elapsed / 1800f).coerceIn(0f,1f)
+                when {
+                    x in .64f..80f && y in .60f..74f -> {
+                        for (j in 0..11) {
+                            val q = (p*2f+j/12f)%1f
+                            val c = point(.735f + (j%4-1.5f)*.009f,.62f+q*.09f)
+                            drawLine(Color(0xFFE3FAFF).copy(alpha=.85f*boost),c,c+Offset(0f,size.height*.025f),size.width*.004f,StrokeCap.Round)
+                            val splash = point(.735f+sin(j*2.4f)*q*.10f,.71f-sin(q*PI.toFloat())*.035f)
+                            drawCircle(NJ.pearl[j%NJ.pearl.size].copy(alpha=boost*(1f-q)),size.width*.006f,splash)
+                        }
+                    }
+                    x in .17f..34f && y in .62f..76f -> {
+                        for (j in 0..2) glow(.215f+j*.035f,.695f,.035f,.9f*boost,Color(0xFFFFC56C))
+                    }
+                    y > .77f -> {
+                        for (j in 0..3) {
+                            val q = (p+j*.22f)%1f
+                            val w = size.width*(.04f+.40f*q)
+                            val h = w*.22f
+                            val c = point(x,y)
+                            drawOval(Color(0xFFD6FFF4).copy(alpha=.8f*boost*(1f-q)),c-Offset(w/2f,h/2f),Size(w,h),style=Stroke(size.width*.004f))
+                        }
+                    }
+                    x < .44f && y in .32f..60f -> {
+                        for (j in 0..7) {
+                            val q = (p+j*.13f)%1f
+                            val c = point(x+sin(j*2.4f+q*4f)*.045f,y+q*.14f)
+                            drawCircle(NJ.pearl[j%NJ.pearl.size].copy(alpha=boost*(1f-q)),size.width*.006f,c)
+                        }
+                    }
+                    x > .69f && y in .23f..33f -> glow(.77f,.28f,.25f,.55f*boost,Color(0xFFFFE8C4))
+                    x > .55f && y in .30f..37f -> {
+                        sway(.55f,.29f,.96f,.38f,.055f*boost,0f)
+                    }
+                    y in .50f..77f -> {
+                        for (j in 0..5) {
+                            val q = (p+j*.16f)%1f
+                            val c = point(x+(q-.5f)*.18f,y-sin(q*PI.toFloat())*.045f)
+                            glow(c.x/size.width,c.y/size.height,.025f,.8f*boost,NJ.pearl[j%NJ.pearl.size])
+                        }
+                    }
+                }
+            }
             if (pressed.longValue >= 0L && elapsed in 0L..1100L) {
                 val p = elapsed / 1100f
                 val fade = 1f - p
