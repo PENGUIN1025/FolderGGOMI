@@ -14,7 +14,12 @@ enum class FolderTheme(val id: String, val label: String, val productId: String?
     CLOUD_DOG("cloud_dog", "구름 강아지", "theme_cloud_dog", "₩4,900", "흰 종이에 펜으로 그린 폴더폰. 달빛 하늘과 구름 위 강아지가 움직여요"),
     NAJEON_CRANE("najeon_crane", "나전칠기 · 학", "theme_najeon_crane", "₩4,900", "검은 옻칠에 자개를 박은 폴더폰. 보름달 아래 학이 날고 매화가 흩날려요"),
     NAJEON_TIGER("najeon_tiger", "나전칠기 · 호랑이", "theme_najeon_tiger", "₩4,900", "검은 옻칠에 자개를 박은 폴더폰. 달빛 아래 소나무와 호랑이"),
-    NAJEON_SANSU("najeon_sansu", "나전칠기 · 산수도", "theme_najeon_sansu", "₩4,900", "자개 산수도. 달빛 아래 폭포와 강, 정자가 있는 풍경");
+    NAJEON_SANSU("najeon_sansu", "나전칠기 · 산수도", "theme_najeon_sansu", "₩4,900", "자개 산수도. 달빛 아래 폭포와 강, 정자가 있는 풍경"),
+    KKOMI("kkomi", "꼬미", "theme_kkomi", "₩4,900", "잠자는 꼬미와 작은 소품"),
+    KKODOL("kkodol", "꼬돌", "theme_kkodol", "₩4,900", "달빛 아래 잠자는 꼬돌"),
+    KKOMI_DUO("kkomi_duo", "꼬미, 꼬돌", "theme_kkomi_duo", "₩4,900", "두 고양이의 작은 방");
+
+    val character: Boolean get() = this == KKOMI || this == KKODOL || this == KKOMI_DUO
 
     val paid: Boolean get() = productId != null
 
@@ -46,6 +51,7 @@ fun ProvideFolderTheme(theme: FolderTheme, content: @androidx.compose.runtime.Co
         LocalFolderTheme provides theme,
         com.aggro1025.jeopda.ui.LocalScr provides when {
             theme == FolderTheme.PEARL_WHITE -> com.aggro1025.jeopda.ui.PearlScr
+            theme.character -> if (theme == FolderTheme.KKODOL) com.aggro1025.jeopda.ui.NajeonScr.copy(wallTop = androidx.compose.ui.graphics.Color(0xFF292929), wallBottom = androidx.compose.ui.graphics.Color(0xFF292929)) else com.aggro1025.jeopda.ui.PearlScr.copy(wallTop = androidx.compose.ui.graphics.Color(0xFFFFFAF2), wallBottom = androidx.compose.ui.graphics.Color(0xFFFFFAF2), text = androidx.compose.ui.graphics.Color(0xFF242120), dim = androidx.compose.ui.graphics.Color(0xFF55504A))
             theme.cloud -> com.aggro1025.jeopda.ui.CloudCatScr
             theme.najeon -> com.aggro1025.jeopda.ui.NajeonScr
             else -> com.aggro1025.jeopda.ui.ClassicScr
