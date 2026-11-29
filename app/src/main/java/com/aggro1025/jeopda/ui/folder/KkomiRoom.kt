@@ -126,9 +126,9 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
     val duo = theme == FolderTheme.KKOMI_DUO
     val dark = theme == FolderTheme.KKODOL
     val hits = remember(theme) { when {
-        duo -> listOf(ArtHit("white",.37f,.65f,.22f,.35f),ArtHit("black",.64f,.66f,.23f,.35f),ArtHit("window",.21f,.34f,.35f,.28f),ArtHit("frame",.78f,.30f,.12f,.12f),ArtHit("books",.92f,.45f,.17f,.16f),ArtHit("box",.16f,.80f,.25f,.18f),ArtHit("cushion",.89f,.74f,.22f,.18f),ArtHit("cup",.90f,.86f,.15f,.13f),ArtHit("food",.51f,.81f,.24f,.12f))
+        duo -> listOf(ArtHit("white",.37f,.65f,.22f,.35f),ArtHit("black",.64f,.66f,.23f,.35f),ArtHit("window",.21f,.34f,.35f,.28f),ArtHit("frame",.78f,.30f,.12f,.12f),ArtHit("books",.92f,.45f,.17f,.16f),ArtHit("box",.16f,.80f,.25f,.18f),ArtHit("cushion",.89f,.74f,.22f,.18f),ArtHit("cup",.90f,.86f,.19f,.17f),ArtHit("food",.51f,.81f,.24f,.12f))
         dark -> listOf(ArtHit("black",.49f,.64f,.29f,.39f),ArtHit("window",.84f,.25f,.20f,.30f),ArtHit("frame",.19f,.37f,.20f,.15f),ArtHit("books",.21f,.77f,.29f,.13f),ArtHit("cup",.23f,.66f,.15f,.12f),ArtHit("fish",.26f,.90f,.22f,.10f),ArtHit("lamp",.84f,.64f,.30f,.38f))
-        else -> listOf(ArtHit("white",.53f,.61f,.28f,.40f),ArtHit("lamp",.84f,.28f,.22f,.22f),ArtHit("yarn",.25f,.79f,.22f,.19f),ArtHit("cup",.86f,.85f,.18f,.18f))
+        else -> listOf(ArtHit("white",.53f,.61f,.28f,.40f),ArtHit("lamp",.84f,.27f,.26f,.25f),ArtHit("yarn",.25f,.79f,.22f,.19f),ArtHit("cup",.87f,.82f,.23f,.25f))
     } }
     val trim = if (duo || dark) (art.width * .018f).toInt() else 0
     val visibleWidth = art.width - trim
@@ -161,11 +161,40 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
             drawImage(art,srcOffset=androidx.compose.ui.unit.IntOffset(trim,0),srcSize=IntSize(visibleWidth,art.height),dstOffset=androidx.compose.ui.unit.IntOffset((trim*factor).toInt(),0),dstSize=IntSize((visibleWidth*factor).toInt().coerceAtLeast(1),h.toInt().coerceAtLeast(1)))
             val unit=w/540f
             fun point(x:Float,y:Float)=Offset(x/540f*w,y/644f*h)
-            // Add light only; never erase the baked-in lamp or its beam.
-            if(!duo && lampOn && events.containsKey("lamp")) {
-                val c=if(dark) Offset(.79f*w,.55f*h) else Offset(.825f*w,.30f*h)
-                val radius=w*.09f
-                drawCircle(Brush.radialGradient(listOf(Color(0xFFFFD58A).copy(alpha=.20f),Color.Transparent),c,radius),radius,c)
+            // Only suppress warm-colored ray pixels in the empty space below the white lamp.
+            // The black outline and all other artwork remain untouched.
+            if(!duo && !dark && !lampOn) {
+                val x0=(art.width*.765f).toInt()
+                val x1=(art.width*.925f).toInt()
+                val y0=(art.height*.329f).toInt()
+                val y1=(art.height*.395f).toInt()
+                val dx=w/art.width; val dy=h/art.height
+                for(py in y0 until y1) for(px in x0 until x1) {
+                    val c=pixels[px,py]
+                    if(c.red> .65f && c.red-c.blue>.10f && c.green-c.blue>.035f) {
+                        val bg=pixels[(art.width*.72f).toInt(),py]
+                        drawRect(bg,Offset(px*dx,py*dy),Size(dx+.15f,dy+.15f))
+                    }
+                }
+            }
+            if(!duo && lampOn) {
+                val c=if(dark) Offset(.79f*w,.55f*h) else Offset(.84f*w,.31f*h)
+                val radius=w*.12f
+                drawCircle(Brush.radialGradient(listOf(Color(0xFFFFD58A).copy(alpha=.22f),Color.Transparent),c,radius),radius,c)
+            }
+            val cupAge=now-(events["cup"]?:0L)
+            if(cupAge in 0L..2800L) {
+                val base=when { duo -> point(480f,520f);dark -> point(128f,401f);else -> point(461f,504f) }
+                val tint=if(dark) Color(0xFFFFEBD0) else Color(0xFF8D7965)
+                for(j in 0..2) {
+                    val phase=(cupAge-j*260L)/1900f
+                    if(phase in 0f..1f) {
+                        val x=base.x+(j-1)*8f*unit+sin(phase*6f+j)*5f*unit
+                        val y=base.y-(10f+phase*66f)*unit
+                        val steam=Path().apply {moveTo(x,y);cubicTo(x-9f*unit,y-6f*unit,x+10f*unit,y-12f*unit,x,y-23f*unit)}
+                        drawPath(steam,tint.copy(alpha=sin(phase*PI.toFloat())*.8f),style=Stroke(2.5f*unit,cap=StrokeCap.Round))
+                    }
+                }
             }
             for(hit in hits) {
                 val age=(now-(events[hit.id]?:0L)).coerceAtLeast(0L)
@@ -185,23 +214,14 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
                             else {drawCircle(ink,10*unit,c,style=Stroke(2.5f*unit));drawCircle(ink,3.5f*unit,c)}
                         }
                     }
-                } else if(age<900L) {
+                } else if(age<1400L) {
                     // The artwork is a flattened bitmap. Never rotate rectangular
                     // patches: they cut silhouettes and duplicate adjacent objects.
-                    val progress=age/900f
+                    val progress=age/1400f
                     val center=Offset(hit.x*w,hit.y*h)
                     val radius=w*(.025f+.045f*progress)
                     val tint=if(dark) Color(0xFFFFE2A8) else Color(0xFFB88A56)
                     drawCircle(tint.copy(alpha=.45f*(1f-progress)),radius,center,style=Stroke((w*.003f).coerceAtLeast(1f)))
-                    if(hit.id=="cup") {
-                        val base=when { duo -> point(480f,522f);dark -> point(128f,401f);else -> point(461f,504f) }
-                        for(j in 0..2) {
-                            val x=base.x+(j-1)*9f*unit
-                            val y=base.y-(12f+progress*36f+j*5f)*unit
-                            val steam=Path().apply {moveTo(x,y);quadraticBezierTo(x+8f*unit,y-7f*unit,x,y-16f*unit)}
-                            drawPath(steam,tint.copy(alpha=(1f-progress)*.75f),style=Stroke(2f*unit,cap=StrokeCap.Round))
-                        }
-                    }
                     if(hit.id in listOf("frame","books","box","cushion","fish","yarn","food")) {
                         for(j in 0..4) {
                             val c=center+Offset((j-2)*w*.025f,-h*(.025f+progress*.09f)+(j%2)*h*.018f)
