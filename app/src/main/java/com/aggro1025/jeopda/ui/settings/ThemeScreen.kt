@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -72,7 +73,7 @@ fun ThemeScreen(
     val mode = context.getSharedPreferences("jeopda_appearance", android.content.Context.MODE_PRIVATE).getString("mode","system")
     val dark = when(mode) { "light" -> false; "dark" -> true; else -> isSystemInDarkTheme() }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
-    var filter by rememberSaveable { mutableStateOf(0) }
+    var filter by rememberSaveable { mutableIntStateOf(0) }
     val sel = items.firstOrNull { it.theme.id == selectedId }
     androidx.activity.compose.BackHandler(enabled = sel != null) { selectedId = null }
     CompositionLocalProvider(LocalShop provides if(dark) ShopDark else ShopLight) {
