@@ -75,7 +75,7 @@ object NJ {
     )
     /** 모든 자개에 같은 방향(왼쪽 위)에서 비치는 빛 */
     val sheen: Brush = Brush.linearGradient(
-        0f to Color.White.copy(alpha = 0.45f), 0.45f to Color.White.copy(alpha = 0.08f), 0.8f to Color(0x1FAADCFF), 1f to Color(0x2EFFC8E6),
+        0f to Color.White.copy(alpha = 0.25f), 0.45f to Color.White.copy(alpha = 0.04f), 0.8f to Color(0x1FAADCFF), 1f to Color(0x2EFFC8E6),
         start = Offset.Zero, end = Offset(384f, 470f),
     )
 }
@@ -100,7 +100,7 @@ fun crackle(motif: Path, box: Rect, pal: List<Color>, seed: Int, cell: Float = 4
     val spots = ArrayList<Offset>()
     fun tri(a: Int, b: Int, c: Int) {
         val cx = (px[a] + px[b] + px[c]) / 3; val cy = (py[a] + py[b] + py[c]) / 3
-        val k = 0.86f // 조각을 조금 줄여서 틈을 만든다
+        val k = 0.94f // 조각을 조금 줄여서 틈을 만든다
         val ci = rnd.nextInt(pal.size)
         val light = 0.8f + 0.2f * (1 - min(1f, (cx + cy) / lightScale))
         val lv = ((light * (0.9f + rnd.nextFloat() * 0.1f) - 0.7f) / 0.3f * 3).toInt().coerceIn(0, 3)
@@ -153,16 +153,16 @@ private fun f(v: Float) = f1(v)
 
 /** 학 한 마리 (자기 좌표, 원점 = 몸 가운데) */
 class Crane(seed: Int) {
-    val wingUp = crackle("M-10,-4C-20,-44 12,-74 44,-84C34,-60 30,-32 14,-4Z", Rect(-24f, -90f, 50f, 2f), NJ.pearl, seed + 2)
-    val wingDown = crackle("M2,4C22,20 46,30 74,30C56,18 36,6 18,0Z", Rect(-10f, -10f, 80f, 36f), NJ.pearl, seed + 1)
+    val wingUp = crackle("M-10,-4C-23,-25 -9,-57 44,-84Q40,-72 28,-61Q43,-70 48,-74Q42,-58 27,-47Q42,-55 46,-58Q39,-43 25,-34Q36,-39 39,-42Q32,-26 14,-4Z", Rect(-24f, -90f, 50f, 2f), NJ.pearl, seed + 2)
+    val wingDown = crackle("M2,4C20,22 48,38 74,30Q58,25 48,19Q62,25 67,24Q49,12 36,9Q48,12 51,10Q33,1 18,0Z", Rect(-10f, -10f, 80f, 36f), NJ.pearl, seed + 1)
     val body = crackle("M-24,-2C-14,-12 18,-10 30,2C18,10 -12,10 -24,-2Z", Rect(-26f, -14f, 32f, 12f), NJ.pearl, seed + 3)
-    val neck = pathOf("M-22,-3C-32,-5 -40,-11 -47,-15")
+    val neck = pathOf("M-22,-3C-35,-4 -37,-19 -47,-15")
     /** 날렵한 머리 (뒤통수에서 부리 쪽으로 가늘어짐) */
     val head = pathOf("M-46,-15C-47,-19.5 -53,-21.2 -58,-18.4C-59.6,-17.3 -60,-15.6 -59,-14.2C-54,-11.8 -48.5,-12 -46,-15Z")
     val headCr = crackle(head, Rect(-61f, -22f, -45f, -11f), NJ.pearl, seed + 4)
     val crown = pathOf("M-50,-19.2C-51.5,-21.2 -55,-21.4 -56.5,-19.6C-54.5,-19 -52,-18.6 -50,-19.2Z")
     val legs = pathOf("M26,2L58,8M24,4L56,12")
-    val tips = pathOf("M44,-84L36,-70M40,-78L30,-66")
+    val tips = pathOf("M-5,-8Q5,-39 28,-61M1,-5Q12,-30 27,-47M7,-4Q18,-23 25,-34")
     /** 길고 뾰족한 부리 */
     val beak = pathOf("M-58.6,-17.8L-79,-15.4L-58.8,-14.4Z")
 }
@@ -197,7 +197,7 @@ class NajeonCraneArt {
     }
 
     init {
-        repeat(26) { i ->
+        repeat(12) { i ->
             val x = 30 + rnd.nextFloat() * 324; val y = 34 + rnd.nextFloat() * 250
             if (!(x > 200 && y < 170)) dots += Triple(Offset(x, y), 0.8f + rnd.nextFloat() * 1.2f, NJ.pearl[i % NJ.pearl.size])
         }
@@ -364,7 +364,7 @@ private fun DrawScope.drawNajeon(art: NajeonCraneArt, st: NajeonState, full: Boo
         val sw = st.sweep
         val swA = e
         // 달무리와 보름달
-        val glow = 0.22f + 0.25f * st.moonFlash
+        val glow = 0.07f + 0.25f * st.moonFlash
         drawCircle(Brush.radialGradient(0.5f to Color(0xFFEAF2FF).copy(alpha = glow), 1f to Color.Transparent, center = Offset(92f, 126f), radius = 70f), 70f, Offset(92f, 126f))
         art.dots.forEach { (p, r, c) ->
             val k = 0.65f + 0.35f * sin(st.t * 2.4f + p.x)
@@ -376,7 +376,7 @@ private fun DrawScope.drawNajeon(art: NajeonCraneArt, st: NajeonState, full: Boo
             val kick = st.cloudKick[i]
             val dx = (if (kick >= 0f) 34f * sin(PI.toFloat() * kick) else 0f) + 2f * sin(st.t * 0.6f + i) * e
             translate(dx, 0f) {
-                drawCrackle(c, sw - dx, swA)
+                drawPath(c.motif, NJ.pearlLine, 0.9f, Stroke(1.8f, cap = StrokeCap.Round))
                 val b = art.cloudBoxes[i]
                 rotate(4f * sin(st.t * 1.6f + i) * e, Offset(b.right - 22f, b.bottom - 4f)) {
                     drawPath(tail, NJ.pearlLine, 0.9f, Stroke(1.2f, cap = StrokeCap.Round))
@@ -397,14 +397,14 @@ private fun DrawScope.drawNajeon(art: NajeonCraneArt, st: NajeonState, full: Boo
                 rotate(-ph * flapAmp * 0.6f, Offset(10f, 2f)) { drawCrackle(cr.wingDown, sw, swA) }
                 drawCrackle(cr.body, sw, swA)
                 drawPath(cr.legs, NJ.pearlLine, 0.9f, Stroke(1f, cap = StrokeCap.Round))
-                drawPath(cr.neck, NJ.pearlLine, 0.95f, Stroke(2f, cap = StrokeCap.Round))
+                drawPath(cr.neck, NJ.pearlLine, 0.95f, Stroke(3.2f, cap = StrokeCap.Round))
                 drawPath(cr.beak, NJ.gold)
                 drawCrackle(cr.headCr, sw, swA)
                 drawPath(cr.crown, NJ.red)
                 drawCircle(NJ.lacquer, 0.75f, Offset(-55.5f, -16.4f))
                 rotate(ph * flapAmp, Offset(2f, -4f)) {
                     drawCrackle(cr.wingUp, sw, swA)
-                    drawPath(cr.tips, NJ.gold, 0.8f, Stroke(1f))
+                    drawPath(cr.tips, NJ.lacquer, 0.65f, Stroke(0.8f))
                 }
             }
         }
@@ -413,7 +413,7 @@ private fun DrawScope.drawNajeon(art: NajeonCraneArt, st: NajeonState, full: Boo
         drawPath(art.twig, NJ.pearlLine, 0.9f, Stroke(2f, cap = StrokeCap.Round))
         art.flowers.forEachIndexed { i, (c, center) ->
             drawCrackle(c, sw, swA)
-            drawCircle(NJ.gold, 2f * art.flowerSizes[i], center)
+            drawCircle(NJ.gold, 1.3f * art.flowerSizes[i], center)
         }
         // 자개 반짝임
         val tw = e + st.moonFlash
