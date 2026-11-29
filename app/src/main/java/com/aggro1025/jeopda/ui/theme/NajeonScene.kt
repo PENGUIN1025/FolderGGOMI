@@ -689,7 +689,7 @@ fun NajeonSansuScene(modifier: Modifier = Modifier, full: Boolean = true) {
             val pine = if (tap.value.x < .44f && (tap.value.y - .08f) in 0.32f..0.60f) boost else 0f
             val cloud = if (tap.value.x > .55f && (tap.value.y - .08f) in 0.30f..0.37f) boost else 0f
             sway(.02f,.32f,.44f,.55f,0f,sin(t*1.4f)*(.65f*energy+2f*pine))
-            sway(.74f,.33f,.94f,.37f,.008f*sin(t)*energy+.025f*cloud,0f)
+            sway(.74f,.335f,.94f,.37f,.008f*sin(t)*energy,0f)
             val water = if (tap.value.x in 0.64f..0.80f && (tap.value.y - .08f) in 0.60f..0.73f) boost else 0f
             for (j in 0..3) {
                 val p = (t*.65f+j*.25f)%1f
@@ -748,7 +748,7 @@ fun NajeonSansuScene(modifier: Modifier = Modifier, full: Boolean = true) {
                     }
                     x > .69f && y in .23f..33f -> glow(.77f,.28f,.25f,.55f*boost,Color(0xFFFFE8C4))
                     x > .55f && y in .30f..37f -> {
-                        sway(.55f,.29f,.96f,.38f,.055f*boost,0f)
+                        sway(.74f,.335f,.94f,.37f,.035f*boost,0f)
                     }
                     y in .50f..77f -> {
                         for (j in 0..5) {
