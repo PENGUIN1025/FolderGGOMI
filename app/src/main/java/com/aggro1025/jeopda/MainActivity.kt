@@ -23,6 +23,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -81,7 +82,7 @@ class MainActivity : ComponentActivity() {
     private var contactsPermitted by mutableStateOf(false)
     private var notifBlockOn by mutableStateOf(true)
     private var appGuardOn by mutableStateOf(true)
-    private var freeTick by mutableStateOf(0)
+    private var freeTick by mutableIntStateOf(0)
     /** 폴더폰 디자인 테마 (설정에서 바꾸면 돌아올 때 다시 읽음) */
     private var theme by mutableStateOf(com.aggro1025.jeopda.ui.theme.FolderTheme.CLASSIC)
     private val relayTimes = ArrayDeque<Long>()
