@@ -11,6 +11,7 @@ import com.aggro1025.jeopda.BuildConfig
 enum class FolderTheme(val id: String, val label: String, val productId: String?, val fallbackPrice: String?, val note: String) {
     CLASSIC("classic", "기본", null, null, "2000년대 컬러 폴더폰"),
     PEARL_WHITE("pearl_white", "펄 화이트", null, null, "밝은 펄 화이트와 아이스 블루, 깔끔한 텍스트 화면"),
+    PIXEL_CHICK("pixel_chick", "삐약이", null, null, "꽃밭에서 폴짝 뛰는 작은 도트 병아리"),
     LITTLE_GHOST("little_ghost", "꼬마 유령", null, null, "별빛 아래 둥둥 떠다니는 작은 도트 유령"),
     CLOUD_CAT("cloud_cat", "구름 고양이", "theme_cloud_cat", "₩4,900", "흰 종이에 펜으로 그린 폴더폰. 달빛 하늘과 구름 위 고양이가 움직여요"),
     CLOUD_DOG("cloud_dog", "구름 강아지", "theme_cloud_dog", "₩4,900", "흰 종이에 펜으로 그린 폴더폰. 달빛 하늘과 구름 위 강아지가 움직여요"),
@@ -54,6 +55,7 @@ fun ProvideFolderTheme(theme: FolderTheme, content: @androidx.compose.runtime.Co
         LocalFolderTheme provides theme,
         com.aggro1025.jeopda.ui.LocalScr provides when {
             theme == FolderTheme.PEARL_WHITE -> com.aggro1025.jeopda.ui.PearlScr
+            theme == FolderTheme.PIXEL_CHICK -> com.aggro1025.jeopda.ui.PearlScr.copy(wallTop = androidx.compose.ui.graphics.Color(0xFFFFF9E8), wallBottom = androidx.compose.ui.graphics.Color(0xFFFFEDB7), text = androidx.compose.ui.graphics.Color(0xFF59422C), dim = androidx.compose.ui.graphics.Color(0xFF796447), accent = androidx.compose.ui.graphics.Color(0xFF92713A), accentDeep = androidx.compose.ui.graphics.Color(0xFF80602E))
             theme == FolderTheme.LITTLE_GHOST -> com.aggro1025.jeopda.ui.ClassicScr.copy(wallTop = androidx.compose.ui.graphics.Color(0xFF242447), wallBottom = androidx.compose.ui.graphics.Color(0xFF101126), accent = androidx.compose.ui.graphics.Color(0xFFB8ACF0), accentDeep = androidx.compose.ui.graphics.Color(0xFF7770B5))
             theme.character -> if (theme == FolderTheme.KKODOL) com.aggro1025.jeopda.ui.NajeonScr.copy(wallTop = androidx.compose.ui.graphics.Color(0xFF292929), wallBottom = androidx.compose.ui.graphics.Color(0xFF292929)) else com.aggro1025.jeopda.ui.PearlScr.copy(wallTop = androidx.compose.ui.graphics.Color(0xFFFFFAF2), wallBottom = androidx.compose.ui.graphics.Color(0xFFFFFAF2), text = androidx.compose.ui.graphics.Color(0xFF242120), dim = androidx.compose.ui.graphics.Color(0xFF55504A))
             theme.cloud -> com.aggro1025.jeopda.ui.CloudCatScr
