@@ -1,5 +1,15 @@
 package com.aggro1025.jeopda.ui.settings
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -31,13 +41,22 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
-import com.aggro1025.jeopda.ui.ScrFixed
+import com.aggro1025.jeopda.ui.ScrPalette
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import com.aggro1025.jeopda.ui.folder.ThemePreview
 import com.aggro1025.jeopda.ui.theme.FolderTheme
 
 /** 테마 하나의 상태 */
 data class ThemeItem(val theme: FolderTheme, val owned: Boolean, val applied: Boolean, val price: String?)
 
+private val ShopLight = ScrPalette(Color(0xFFF5F3EE),Color(0xFFF5F3EE),Color(0xFF292D29),Color(0xFF626B60),Color(0xFF737C70),Color(0xFF496344),Color(0xFF3C5538),Color(0xFF96541E),Color.White,Color.Transparent)
+private val ShopDark = ScrPalette(Color(0xFF151719),Color(0xFF151719),Color(0xFFF1F3EF),Color(0xFFADB6AF),Color(0xFF929D94),Color(0xFFA9C7A2),Color(0xFF91B48A),Color(0xFFFFC98A),Color(0xFF242927),Color.Transparent)
+private val LocalShop = staticCompositionLocalOf { ShopLight }
+private val ScrFixed: ScrPalette @Composable get() = LocalShop.current
+private val ShopSoft: Color @Composable get() = if(ScrFixed == ShopLight) Color(0xFFE5E9E0) else Color(0xFF343C37)
+private val ShopAction: Color @Composable get() = if(ScrFixed == ShopLight) Color.White else Color(0xFF18271A)
+@Composable
 private fun t(size: TextUnit, color: Color = ScrFixed.text, weight: FontWeight = FontWeight.Normal) =
     TextStyle(fontSize = size, color = color, fontWeight = weight)
 
@@ -54,42 +73,53 @@ fun ThemeScreen(
     onBuy: (FolderTheme) -> Unit,
     onRestore: () -> Unit,
 ) {
-    var selectedId by rememberSaveable { mutableStateOf((items.firstOrNull { it.applied && it.theme.paid } ?: items.firstOrNull { it.theme.paid } ?: items.first()).theme.id) }
-    val sel = items.firstOrNull { it.theme.id == selectedId } ?: items.first()
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(ScrFixed.wallTop, ScrFixed.wallBottom)))) {
-        Column(
-            Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("‹", style = t(26.sp), modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onBack).padding(horizontal = 8.dp))
-                Text("폴더폰 테마", style = t(19.sp, weight = FontWeight.Bold))
+    val context = LocalContext.current
+    val mode = context.getSharedPreferences("jeopda_appearance", android.content.Context.MODE_PRIVATE).getString("mode","system")
+    val dark = when(mode) { "light" -> false; "dark" -> true; else -> isSystemInDarkTheme() }
+    var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
+    var filter by rememberSaveable { mutableStateOf(0) }
+    val sel = items.firstOrNull { it.theme.id == selectedId }
+    androidx.activity.compose.BackHandler(enabled = sel != null) { selectedId = null }
+    CompositionLocalProvider(LocalShop provides if(dark) ShopDark else ShopLight) {
+    Box(Modifier.fillMaxSize().background(ScrFixed.wallTop)) {
+        Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("‹", style = t(26.sp, ScrFixed.accent), modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(ShopSoft).clickable { if(sel != null) selectedId = null else onBack() }.padding(horizontal = 14.dp, vertical = 4.dp))
+                Text(sel?.theme?.label ?: "테마 꾸미기", style = t(21.sp, weight = FontWeight.Bold), modifier = Modifier.weight(1f))
+                if(sel == null) Text("구매 복원", style = t(12.sp, ScrFixed.accent), modifier = Modifier.clickable(enabled = !busy, onClick = onRestore).padding(8.dp))
             }
-            // 테마 고르기
-            items.chunked(2).forEach { pair -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                pair.forEach { it ->
-                    val on = it.theme.id == selectedId
-                    val base = Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
-                    Column(
-                        (if (on) base.background(Brush.verticalGradient(listOf(ScrFixed.accent, ScrFixed.accentDeep))) else base.background(Color(0x22FFFFFF)))
-                            .clickable { selectedId = it.theme.id }
-                            .padding(vertical = 8.dp, horizontal = 10.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Text(it.theme.label, style = t(15.sp, weight = FontWeight.Bold))
-                        Text(
-                            when {
-                                it.applied -> "적용 중"
-                                !it.theme.paid -> "무료"
-                                it.owned -> "구매함"
-                                else -> it.price ?: it.theme.fallbackPrice ?: ""
-                            },
-                            style = t(12.sp, if (on) ScrFixed.text else ScrFixed.dim),
-                        )
+            if(sel == null) {
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Text("일상을 접는 나만의 방식.", style = t(14.sp, ScrFixed.dim))
+                    items.firstOrNull { it.applied }?.let { current ->
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ShopSoft).clickable { selectedId = current.theme.id }.padding(18.dp)) {
+                            Text("현재 적용 중인 테마", style = t(12.sp, ScrFixed.accent))
+                            Text(current.theme.label, style = t(22.sp, weight = FontWeight.Bold))
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("전체","무료","프리미엄","보유").forEachIndexed { index, label ->
+                            Box(Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(if(filter == index) ScrFixed.accent else ShopSoft).clickable { filter = index }.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+                                Text(label, style = t(12.sp, if(filter == index) ShopAction else ScrFixed.text))
+                            }
+                        }
+                    }
+                    val groups = listOf("기본 컬렉션" to items.filter { !it.theme.paid }, "나전칠기 컬렉션" to items.filter { it.theme.najeon }, "꼬미와 꼬돌" to items.filter { it.theme.character }, "구름 컬렉션" to items.filter { it.theme.cloud })
+                    groups.forEach { (title, group) ->
+                        val visible = group.filter { when(filter) { 1 -> !it.theme.paid; 2 -> it.theme.paid; 3 -> it.owned; else -> true } }
+                        if(visible.isNotEmpty()) {
+                            Text(title, style = t(16.sp, ScrFixed.accent, FontWeight.Bold))
+                            visible.chunked(2).forEach { pair ->
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    pair.forEach { item -> ShopTile(item, Modifier.weight(1f)) { selectedId = item.theme.id } }
+                                    if(pair.size == 1) Box(Modifier.weight(1f))
+                                }
+                            }
+                        }
                     }
                 }
-                if (pair.size == 1) Box(Modifier.weight(1f))
-            } }
+            } else {
+                Text("직접 눌러 움직이는 테마를 체험해 보세요.", style = t(13.sp, ScrFixed.dim))
             // 움직이는 미리보기 (남은 높이에 맞춤)
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                 val w = min(maxWidth, maxHeight * (384f / 832f))
@@ -108,11 +138,11 @@ fun ThemeScreen(
                 (if (enabled) base.clickable { if (sel.owned) onApply(sel.theme) else onBuy(sel.theme) } else base)
                     .background(
                         if (enabled) Brush.verticalGradient(listOf(ScrFixed.accent, ScrFixed.accentDeep))
-                        else Brush.verticalGradient(listOf(Color(0x33FFFFFF), Color(0x33FFFFFF))),
+                        else Brush.verticalGradient(listOf(ShopSoft, ShopSoft)),
                     )
                     .padding(vertical = 13.dp),
                 contentAlignment = Alignment.Center,
-            ) { Text(label, style = t(16.sp, if (enabled) ScrFixed.text else ScrFixed.dim, FontWeight.Bold)) }
+            ) { Text(label, style = t(16.sp, if (enabled) ShopAction else ScrFixed.dim, FontWeight.Bold)) }
             if (sel.theme.paid) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -131,6 +161,32 @@ fun ThemeScreen(
                     )
                 }
             }
+        }
+    }
+    }
+    }
+}
+
+@Composable
+private fun ShopTile(item: ThemeItem, modifier: Modifier, onClick: () -> Unit) {
+    val context = LocalContext.current
+    val asset = when(item.theme) {
+        FolderTheme.KKOMI -> "kkomi_final.webp"
+        FolderTheme.KKODOL -> "kkodol_final.webp"
+        FolderTheme.KKOMI_DUO -> "kkomi_duo_final.webp"
+        FolderTheme.NAJEON_TIGER -> "najeon_tiger_art.webp"
+        FolderTheme.NAJEON_SANSU -> "najeon_sansu_art.webp"
+        else -> null
+    }
+    val image = remember(asset, context) { asset?.let { name -> runCatching { context.assets.open(name).use { android.graphics.BitmapFactory.decodeStream(it)?.asImageBitmap() } }.getOrNull() } }
+    Column(modifier.clip(RoundedCornerShape(18.dp)).background(ScrFixed.panel).clickable(onClick = onClick)) {
+        BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(0.85f).background(ShopSoft), contentAlignment = Alignment.Center) {
+            if(image != null) Image(image, contentDescription = item.theme.label, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+            else ThemePreview(item.theme, min(maxWidth, maxHeight * (384f / 832f)))
+        }
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(item.theme.label, style = t(14.sp, weight = FontWeight.Bold))
+            Text(when { item.applied -> "적용 중"; !item.theme.paid -> "무료"; item.owned -> "보유 중"; else -> item.price ?: item.theme.fallbackPrice.orEmpty() }, style = t(12.sp, ScrFixed.accent))
         }
     }
 }
