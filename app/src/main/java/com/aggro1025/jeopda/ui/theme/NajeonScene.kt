@@ -448,3 +448,44 @@ private fun DrawScope.drawNajeon(art: NajeonCraneArt, st: NajeonState, full: Boo
         }
     }
 }
+
+/** 호랑이: 외부 이미지 없이 자개 조각과 옻칠 줄무늬로 구성. */
+private class TigerArt {
+    val moon = crackle(circlePath(290f, 212f, 30f), Rect(258f,180f,322f,244f), NJ.pearl, 301, 5f)
+    val body = crackle("M58,360C48,333 66,306 99,300C125,294 145,282 158,260L177,245Q190,235 204,247L218,258L230,261L228,272L211,281Q205,300 193,314L188,354L203,373Q205,381 186,381L172,376L165,335Q144,350 116,346L92,373L105,383Q104,390 83,387L72,380L80,351L67,374L54,382L43,378Z", Rect(40f,230f,232f,392f), NJ.pearl, 302, 5f)
+    val tail = pathOf("M65,330C18,334 28,295 53,285S84,258 57,253")
+    val stripes = pathOf("M75,312Q88,326 79,347M94,302Q111,320 101,342M115,296Q131,315 122,345M136,287Q152,307 143,335M154,273Q168,292 161,317M174,251Q180,268 199,273M182,286Q192,292 205,286M168,324L188,331M170,343L189,350M81,357L95,363M192,248L195,260")
+    val rock = crackle("M12,420L48,392L84,398L117,378L154,398L188,382L231,414L255,452H12Z", Rect(12f,375f,256f,452f), listOf(Color(0xFF668D91),Color(0xFFB9D4D3),Color(0xFF9E9BB9)),303,7f)
+    val pine = pathOf("M12,303Q30,249 52,228Q79,198 126,204Q151,208 180,190M48,232Q40,204 59,183M91,207Q107,180 134,177")
+    val clouds = pathOf("M245,268Q259,260 271,266Q280,270 286,264Q290,256 281,256Q274,256 277,261M285,270Q310,263 340,270M244,337Q268,326 285,333Q298,337 310,329M310,337L353,334")
+}
+@Composable
+fun NajeonTigerScene(modifier: Modifier = Modifier, full: Boolean = true) {
+    val art = remember { TigerArt() }
+    Canvas(modifier) {
+        drawRect(Brush.verticalGradient(listOf(Color(0xFF0E0D10), NJ.panel)))
+        val s = size.width / 360f
+        withTransform({ translate(-12f*s, size.height-452f*s); scale(s,s,Offset.Zero) }) {
+            if (!full) {
+                drawCrackle(art.moon, alpha = 0.18f)
+                return@withTransform
+            }
+            drawCrackle(art.moon)
+            drawPath(art.clouds, NJ.pearlLine, 0.65f, Stroke(1.5f, cap = StrokeCap.Round))
+            drawCrackle(art.rock, alpha = 0.8f)
+            drawPath(art.pine, NJ.pearlLine, 0.85f, Stroke(4f, cap = StrokeCap.Round))
+            listOf(Offset(59f,183f),Offset(134f,177f),Offset(180f,190f),Offset(91f,207f)).forEach { p ->
+                for (i in 0..10) {
+                    val a = (PI + i * PI / 10).toFloat()
+                    drawLine(NJ.pearlLine,p,p+Offset(cos(a)*23f,sin(a)*17f),1.1f,StrokeCap.Round,alpha=0.8f)
+                }
+            }
+            drawPath(art.tail, NJ.pearlLine, 0.9f, Stroke(8f, cap = StrokeCap.Round))
+            drawCrackle(art.body)
+            clipPath(art.body.motif) { drawPath(art.stripes, NJ.lacquer, style = Stroke(5f, cap = StrokeCap.Round)) }
+            drawCircle(NJ.lacquer, 2f, Offset(210f,257f))
+            drawCircle(NJ.gold, 0.8f, Offset(210f,257f))
+            drawPath(pathOf("M226,269L239,266M225,272L239,273M222,275L235,280"), NJ.pearlLine, 0.8f, Stroke(0.8f))
+        }
+    }
+}
