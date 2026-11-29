@@ -15,7 +15,8 @@ import kotlin.math.*
 internal fun ChickScene(modifier: Modifier = Modifier) {
     var tick by remember { mutableStateOf(0L) }
     var tapped by remember { mutableStateOf(-10000L) }
-    LaunchedEffect(Unit) { while(true) { delay(50); tick += 50 } }
+    val view = androidx.compose.ui.platform.LocalView.current
+    LaunchedEffect(view) { while(true) { delay(50); if (view.isShown && view.hasWindowFocus() && view.context.getSystemService(android.os.PowerManager::class.java)?.isInteractive == true) tick += 50 } }
     Canvas(modifier.pointerInput(Unit) { detectTapGestures { tapped = tick } }) {
         val w = size.width
         val h = size.height
