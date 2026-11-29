@@ -89,7 +89,7 @@ private val TextShadow = Shadow(Color(0xB3000000), Offset(0f, 2f), 4f)
 @Composable
 @androidx.compose.runtime.ReadOnlyComposable
 fun scrText(size: TextUnit, color: Color = Scr.text, weight: FontWeight = FontWeight.Normal) =
-    TextStyle(fontSize = size, color = color, fontWeight = weight, shadow = if (com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current.id == "pearl_white") null else TextShadow)
+    TextStyle(fontSize = size, color = color, fontWeight = weight, shadow = if (com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current.id == "pearl_white" || com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current.character) null else TextShadow)
 
 /**
  * 전체 화면: 위쪽 약 55%는 디스플레이, 아래쪽 약 45%는 폴더폰 버튼부.
@@ -116,12 +116,13 @@ fun FolderPhone(
         NajeonPhone(title, soft, onKey, scene, applyInsets, display)
         return
     }
-    val pearl = com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current.id == "pearl_white"
+    val theme = com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current
+    val pearl = theme.id == "pearl_white" || theme.character
     val imeVisible = WindowInsets.isImeVisible
     Column(
         Modifier
             .fillMaxSize()
-            .background(if (pearl) Color(0xFFF1F2F5) else Lcd.body)
+            .background(if (theme.character) Scr.wallTop else if (pearl) Color(0xFFF1F2F5) else Lcd.body)
             .then(if (applyInsets) Modifier.safeDrawingPadding() else Modifier),
     ) {
         Box(
