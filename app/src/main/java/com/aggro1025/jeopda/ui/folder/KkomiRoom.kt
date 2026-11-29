@@ -132,6 +132,7 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
         dark -> listOf(ArtHit("black",.49f,.57f,.29f,.25f),ArtHit("window",.84f,.25f,.20f,.30f),ArtHit("frame",.19f,.37f,.20f,.15f),ArtHit("books",.21f,.77f,.29f,.13f),ArtHit("cup",.23f,.66f,.15f,.12f),ArtHit("fish",.26f,.90f,.22f,.10f),ArtHit("lamp",.84f,.64f,.30f,.38f))
         else -> listOf(ArtHit("white",.53f,.53f,.28f,.25f),ArtHit("lamp",.84f,.28f,.22f,.22f),ArtHit("yarn",.25f,.83f,.22f,.16f),ArtHit("cup",.86f,.85f,.18f,.18f))
     } }
+    val edge = remember(art) { art.toPixelMap()[art.width / 2, 0] }
     val events = remember(theme) { mutableStateMapOf<String, Long>() }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(theme) { while(true) { now = System.currentTimeMillis(); delay(40) } }
@@ -139,7 +140,7 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
         detectTapGestures { p ->
             val factor = min(size.width.toFloat()/art.width,size.height.toFloat()/art.height)
             val w=art.width*factor; val h=art.height*factor
-            val x=(p.x-(size.width-w)/2)/w; val y=(p.y-(size.height-h)/2)/h
+            val x=(p.x-(size.width-w)/2)/w; val y=(p.y-(size.height-h))/h
             hits.filter { abs(x-it.x)<it.w/2 && abs(y-it.y)<it.h/2 }.minByOrNull { (x-it.x).pow(2)+(y-it.y).pow(2) }?.let {
                 val t=System.currentTimeMillis();events[it.id]=t
                 if(it.id=="food"){events["white"]=t;events["black"]=t}
@@ -147,9 +148,9 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
         }
     }) {
         val factor=min(size.width/art.width,size.height/art.height)
-        drawRect(if (dark) Color(0xFF292929) else Color(0xFFFFFAF2))
+        drawRect(edge)
         val w=art.width*factor;val h=art.height*factor
-        translate((size.width-w)/2,(size.height-h)/2) {
+        translate((size.width-w)/2,size.height-h) {
             drawImage(art,dstSize=IntSize(w.toInt().coerceAtLeast(1),h.toInt().coerceAtLeast(1)))
             for(hit in hits) {
                 val age=(now-(events[hit.id]?:0L)).coerceAtLeast(0L)
