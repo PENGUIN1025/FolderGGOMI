@@ -19,12 +19,12 @@ import com.google.android.ump.UserMessagingPlatform
 
 /**
  * 해제용 보상형 광고 (요구사항 4장).
- * - 2개를 연달아 끝까지 봐야 해제
+ * - 1개를 끝까지 봐야 해제
  * - 중간에 닫으면 취소 (폴더폰 모드에 남음)
  * - 불러오지 못하면(인터넷 없음 등) 실패 → 화면에서 1분 기다린 뒤 해제
  */
 object UnlockAds {
-    const val COUNT = 2
+    const val COUNT = 1
     private const val LOAD_TIMEOUT_MS = 15_000L
 
     enum class Result { DONE, CANCELLED, FAILED }
