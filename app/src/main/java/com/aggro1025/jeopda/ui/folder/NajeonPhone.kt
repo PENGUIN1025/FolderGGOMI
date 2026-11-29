@@ -94,7 +94,11 @@ internal fun NajeonPhone(
                 .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 2.dp),
         ) {
             Box(Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp))) {
-                NajeonScene(Modifier.fillMaxSize(), full = scene)
+                if (com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current.id == "najeon_tiger") {
+                    com.aggro1025.jeopda.ui.theme.NajeonTigerScene(Modifier.fillMaxSize(), full = scene)
+                } else {
+                    NajeonScene(Modifier.fillMaxSize(), full = scene)
+                }
                 Column(Modifier.fillMaxSize()) {
                     StatusBar()
                     if (title != null) {
