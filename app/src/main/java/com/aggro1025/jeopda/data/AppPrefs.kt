@@ -43,6 +43,17 @@ class AppPrefs(context: Context) {
         get() = sp.getStringSet(KEY_GRANTED_TOKENS, emptySet()).orEmpty().toSet()
         set(v) { sp.edit(commit = true) { putStringSet(KEY_GRANTED_TOKENS, v.toList().takeLast(50).toSet()) } }
 
+    /** 충전과 결제 토큰을 하나의 저장 작업으로 기록한다. */
+    fun grantRefill(token: String, day: String): Boolean {
+        val tokens = grantedPurchaseTokens
+        if (token in tokens) return false
+        return sp.edit()
+            .putString(KEY_LAST_FREE_DATE, day)
+            .putInt(KEY_FREE_USED, 0)
+            .putStringSet(KEY_GRANTED_TOKENS, (tokens.toList() + token).takeLast(50).toSet())
+            .commit()
+    }
+
     /** 스마트폰 모드 종료 시점(부팅 후 경과 시간 ms)과 그때의 부팅 번호. 시계를 돌려도 남은 시간이 늘지 않게 */
     var smartEndElapsed: Long
         get() = sp.getLong(KEY_SMART_END_ELAPSED, 0L)
