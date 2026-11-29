@@ -157,7 +157,11 @@ object SmartSession {
     private fun setAlarm(context: Context, atElapsed: Long, pi: PendingIntent) {
         val am = am(context)
         if (canScheduleExact(context)) {
-            am.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, atElapsed, pi)
+            try {
+                am.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, atElapsed, pi)
+            } catch (_: SecurityException) {
+                am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, atElapsed, pi)
+            }
         } else {
             // "알람 및 리마인더" 권한이 꺼져 있으면 몇 분 늦을 수 있는 알람으로 대체
             am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, atElapsed, pi)
