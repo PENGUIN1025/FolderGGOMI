@@ -136,6 +136,8 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
             runCatching { context.assets.open(theme.id+"_"+id+"_awake.webp").use { stream -> BitmapFactory.decodeStream(stream)?.asImageBitmap() } }.getOrNull()?.let { id to it }
         }.toMap()
     }
+    val trim = if (duo || dark) (art.width * .018f).toInt() else 0
+    val visibleWidth = art.width - trim
     val edge = remember(art) { art.toPixelMap()[art.width / 2, 0] }
     val events = remember(theme) { mutableStateMapOf<String, Long>() }
     var lampOn by remember(theme) { mutableStateOf(true) }
@@ -146,9 +148,9 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
     Canvas(modifier.pointerInput(theme, art) {
         detectTapGestures { p ->
             tapPoint= p; tapTime=System.currentTimeMillis()
-            val factor = min(size.width.toFloat()/art.width,size.height.toFloat()/art.height)
+            val factor = min(size.width.toFloat()/visibleWidth,size.height.toFloat()/art.height)
             val w=art.width*factor; val h=art.height*factor
-            val x=(p.x-(size.width-w)/2)/w; val y=(p.y-(size.height-h))/h
+            val x=(p.x-((size.width-visibleWidth*factor)/2-trim*factor))/w; val y=(p.y-(size.height-h))/h
             hits.filter { abs(x-it.x)<it.w/2 && abs(y-it.y)<it.h/2 }.minByOrNull { (x-it.x).pow(2)+(y-it.y).pow(2) }?.let {
                 val t=System.currentTimeMillis();events[it.id]=t
                 if(it.id=="lamp") lampOn=!lampOn
@@ -157,11 +159,11 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
             }
         }
     }) {
-        val factor=min(size.width/art.width,size.height/art.height)
+        val factor=min(size.width/visibleWidth,size.height/art.height)
         drawRect(edge)
         val w=art.width*factor;val h=art.height*factor
-        translate((size.width-w)/2,size.height-h) {
-            drawImage(art,dstSize=IntSize(w.toInt().coerceAtLeast(1),h.toInt().coerceAtLeast(1)))
+        translate(((size.width-visibleWidth*factor)/2-trim*factor),size.height-h) {
+            drawImage(art,srcOffset=androidx.compose.ui.unit.IntOffset(trim,0),srcSize=IntSize(visibleWidth,art.height),dstOffset=androidx.compose.ui.unit.IntOffset((trim*factor).toInt(),0),dstSize=IntSize((visibleWidth*factor).toInt().coerceAtLeast(1),h.toInt().coerceAtLeast(1)))
             val unit=w/540f
             fun point(x:Float,y:Float)=Offset(x/540f*w,y/644f*h)
             if(!duo && !lampOn) {
@@ -190,19 +192,6 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
                             if(black) {drawOval(ink,c-Offset(12*unit,4*unit),Size(24*unit,8*unit));drawCircle(fur,3*unit,c)}
                             else {drawCircle(ink,10*unit,c,style=Stroke(2.5f*unit));drawCircle(ink,3.5f*unit,c)}
                         }
-                    } else {
-                        val black=hit.id=="black"
-                        val base=Offset(w*(if(duo) {if(black) .69f else .45f} else if(dark) .60f else .31f),h*(if(duo) .43f else if(dark) .36f else .35f))
-                        val ink=if(dark) Color(0xFFF8F2E9) else Color(0xFF242120)
-                        for(j in 0..2) {
-                            val phase=(now%2400/2400f+j/3f)%1f
-                            val c=base+Offset(phase*28*unit,-phase*35*unit)
-                            val r=(4+phase*4)*unit
-                            val col=ink.copy(alpha=sin(phase*PI.toFloat()).coerceIn(0f,1f))
-                            drawLine(col,c-Offset(r,r),c+Offset(r,-r),2*unit,StrokeCap.Round)
-                            drawLine(col,c+Offset(r,-r),c+Offset(-r,r),2*unit,StrokeCap.Round)
-                            drawLine(col,c+Offset(-r,r),c+Offset(r,r),2*unit,StrokeCap.Round)
-                        }
                     }
                 } else if(age<900L) {
                     // The artwork is a flattened bitmap. Never rotate rectangular
@@ -219,6 +208,20 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
                             val y=base.y-(12f+progress*36f+j*5f)*unit
                             val steam=Path().apply {moveTo(x,y);quadraticBezierTo(x+8f*unit,y-7f*unit,x,y-16f*unit)}
                             drawPath(steam,tint.copy(alpha=(1f-progress)*.75f),style=Stroke(2f*unit,cap=StrokeCap.Round))
+                        }
+                    }
+                    if(hit.id in listOf("frame","books","box","cushion","fish","yarn","food")) {
+                        for(j in 0..4) {
+                            val c=center+Offset((j-2)*w*.025f,-h*(.025f+progress*.09f)+(j%2)*h*.018f)
+                            val color=tint.copy(alpha=(1f-progress)*.85f)
+                            val r=w*.012f
+                            if(hit.id=="cushion" || hit.id=="food") {
+                                val heart=Path().apply {moveTo(c.x,c.y+r);cubicTo(c.x-2*r,c.y-r,c.x-r,c.y-2*r,c.x,c.y-r*.5f);cubicTo(c.x+r,c.y-2*r,c.x+2*r,c.y-r,c.x,c.y+r);close()}
+                                drawPath(heart,color)
+                            } else {
+                                drawLine(color,c-Offset(r,0f),c+Offset(r,0f),unit,StrokeCap.Round)
+                                drawLine(color,c-Offset(0f,r),c+Offset(0f,r),unit,StrokeCap.Round)
+                            }
                         }
                     }
                     if(hit.id=="window") {
