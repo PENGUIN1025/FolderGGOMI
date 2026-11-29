@@ -148,6 +148,21 @@ function plum(svg, defs, seed) {
   });
 }
 
+/** 선택 칸 모서리의 작은 매화 가지 */
+function smallPlum(svg, defs, x, y, s) {
+  strip(svg, `M${x + 22 * s},${y - 6 * s}C${x + 12 * s},${y - 2 * s} ${x + 2 * s},${y + 6 * s} ${x - 10 * s},${y + 8 * s}`, 2.4 * s, 9, '30 1');
+  strip(svg, `M${x + 6 * s},${y + 2 * s}C${x + 4 * s},${y + 9 * s} ${x + 6 * s},${y + 14 * s} ${x + 10 * s},${y + 18 * s}`, 1.6 * s, 10, '30 1');
+  [[x - 8 * s, y + 7 * s, 0.75], [x + 9 * s, y + 18 * s, 0.6], [x + 16 * s, y - 3 * s, 0.55]].forEach(([cx, cy, k], i) => {
+    let d = '';
+    for (let n = 0; n < 5; n++) {
+      const a = -Math.PI / 2 + n * 2 * Math.PI / 5, px = cx + Math.cos(a) * 5.2 * k, py = cy + Math.sin(a) * 5.2 * k, rr = 4.6 * k;
+      d += `M${F(px - rr)},${F(py)}a${F(rr)},${F(rr)} 0 1 0 ${F(rr * 2)},0a${F(rr)},${F(rr)} 0 1 0 ${F(-rr * 2)},0Z`;
+    }
+    crackle(svg, defs, d, [cx - 12 * k, cy - 12 * k, cx + 12 * k, cy + 12 * k], 3, PINK, 200 + i);
+    mk('circle', { cx, cy, r: 1.8 * k, fill: GOLD }, svg);
+  });
+}
+
 /* ---------------- 버튼부 ---------------- */
 function keypad(svg, defs, soft) {
   text(svg, 70, 499, 14, soft[0], { 'text-anchor': 'middle', 'font-weight': 700 });
@@ -217,6 +232,8 @@ function keypad(svg, defs, soft) {
   const bg = mk('g', { opacity: 0.35 }, scene);
   crackle(bg, defs, 'M330,420A30,30 0 1 1 390,420A30,30 0 1 1 330,420Z', [328, 388, 392, 452], 6, PEARL, 5);
   cloudMotif(bg, defs, 20, 430, 0.9, 7);
+  // 오른쪽 위에 날아가는 작은 학
+  crane(scene, defs, 300, 84, 0.42, 120);
   statusBar(svg);
   text(svg, 30, 72, 17, '메뉴', { 'font-weight': 700 });
   // 아이콘: 옻칠 원판 + 자개 테 + 자개 그림
@@ -241,11 +258,13 @@ function keypad(svg, defs, soft) {
       strip(scene, `M${cx + 24},${cy}A24,24 0 1 1 ${cx - 24},${cy}A24,24 0 1 1 ${cx + 24},${cy}Z`, 1.4, 60 + i, '4 3');
       text(scene, cx, cy + 8, 22, '+', { 'text-anchor': 'middle', opacity: 0.6 });
     } else {
-      crackle(scene, defs, `M${cx - 26},${cy}A26,26 0 1 1 ${cx + 26},${cy}A26,26 0 1 1 ${cx - 26},${cy}Z`, [cx - 28, cy - 28, cx + 28, cy + 28], 5, PEARL, 30 + i);
-      mk('circle', { cx, cy, r: 20, fill: '#0B0908' }, scene);
-      if (glyphs[slot]) mk('path', { d: glyphs[slot], transform: `translate(${cx},${cy})`, fill: 'none', stroke: 'url(#pearlLine)', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, scene);
-      else text(scene, cx, cy + 7, 19, labels[i][0], { 'text-anchor': 'middle', 'font-weight': 700 });
+      // 원판 전체를 자개로 채우고, 그림은 검은 옻칠 선으로 남긴다
+      crackle(scene, defs, `M${cx - 26},${cy}A26,26 0 1 1 ${cx + 26},${cy}A26,26 0 1 1 ${cx - 26},${cy}Z`, [cx - 28, cy - 28, cx + 28, cy + 28], 6, PEARL, 30 + i);
+      strip(scene, `M${cx + 27.5},${cy}A27.5,27.5 0 1 1 ${cx - 27.5},${cy}A27.5,27.5 0 1 1 ${cx + 27.5},${cy}Z`, 1.2, 80 + i, '16 1.2');
+      if (glyphs[slot]) mk('path', { d: glyphs[slot], transform: `translate(${cx},${cy}) scale(1.15)`, fill: 'none', stroke: '#0B0908', 'stroke-width': 2.6, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, scene);
+      else mk('text', { x: cx, y: cy + 8, 'font-size': 22, 'font-weight': 800, 'text-anchor': 'middle', fill: '#0B0908', 'font-family': 'var(--font)' }, scene).textContent = labels[i][0];
     }
+    if (slot === 6) smallPlum(scene, defs, cx + 30, cy - 34, 1);
     text(scene, cx, cy + 44, 13, labels[i], { 'text-anchor': 'middle', opacity: empty ? 0.5 : 1, 'font-weight': slot === 6 ? 700 : 400 });
   }
   mk('rect', { x: 34, y: 458, width: 316, height: 14, rx: 7, fill: V.key }, svg);
