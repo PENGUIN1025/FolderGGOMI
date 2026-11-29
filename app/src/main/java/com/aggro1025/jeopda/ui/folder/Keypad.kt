@@ -78,17 +78,20 @@ enum class FolderKey {
 }
 
 /** 키패드 팔레트: 광택 있는 검은 통판 + 백라이트 글자 */
+@Composable
+private fun pearlKeys() = com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current.id == "pearl_white"
+
 private object Kp {
-    val plateTop = Color(0xFF1E2228)
-    val plateBottom = Color(0xFF0B0D10)
-    val rim = Color(0xFF353A42)
-    val divider = Color(0xFF2A2F37)
-    val glow = Color(0xFFEAF4FF)
-    val sub = Color(0xFF8CC8FF)
-    val soft = Color(0xFF4DA8FF)
-    val call = Color(0xFF3DDC84)
-    val end = Color(0xFFFF4D4D)
-    val pressed = Color(0x1FBFE0FF)
+    val plateTop: Color @Composable get() = if (pearlKeys()) Color(0xFFF9FAFC) else Color(0xFF1E2228)
+    val plateBottom: Color @Composable get() = if (pearlKeys()) Color(0xFFE1E6EE) else Color(0xFF0B0D10)
+    val rim: Color @Composable get() = if (pearlKeys()) Color(0xFFB9C5D4) else Color(0xFF353A42)
+    val divider: Color @Composable get() = if (pearlKeys()) Color(0xFFC9D3E0) else Color(0xFF2A2F37)
+    val glow: Color @Composable get() = if (pearlKeys()) Color(0xFF203650) else Color(0xFFEAF4FF)
+    val sub: Color @Composable get() = if (pearlKeys()) Color(0xFF45617F) else Color(0xFF8CC8FF)
+    val soft: Color @Composable get() = if (pearlKeys()) Color(0xFF387DC0) else Color(0xFF4DA8FF)
+    val call: Color @Composable get() = if (pearlKeys()) Color(0xFF168044) else Color(0xFF3DDC84)
+    val end: Color @Composable get() = if (pearlKeys()) Color(0xFFC03939) else Color(0xFFFF4D4D)
+    val pressed: Color @Composable get() = if (pearlKeys()) Color(0x554D9FEF) else Color(0x1FBFE0FF)
 }
 
 /** 천지인 배치 (장식용. 실제 한글 입력은 시스템 키보드) */
@@ -201,7 +204,7 @@ private fun DPad(onKey: (FolderKey) -> Unit, centerLabel: String) {
             .fillMaxHeight(0.92f)
             .aspectRatio(1f)
             .clip(CircleShape)
-            .background(Brush.radialGradient(listOf(Color(0xFF262B33), Color(0xFF15181D))))
+            .background(Brush.radialGradient(if (pearlKeys()) listOf(Color.White, Color(0xFFD8E1EC)) else listOf(Color(0xFF262B33), Color(0xFF15181D))))
             .border(1.5.dp, Kp.rim, CircleShape),
     ) {
         Column(Modifier.fillMaxSize()) {
@@ -229,7 +232,7 @@ private fun DPad(onKey: (FolderKey) -> Unit, centerLabel: String) {
                 .align(Alignment.Center)
                 .fillMaxSize(0.42f)
                 .clip(CircleShape)
-                .background(Brush.verticalGradient(listOf(Color(0xFF2E343D), Color(0xFF1A1E24))))
+                .background(Brush.verticalGradient(if (pearlKeys()) listOf(Color.White, Color(0xFFE1E8F2)) else listOf(Color(0xFF2E343D), Color(0xFF1A1E24))))
                 .border(1.dp, Kp.rim, CircleShape),
             shape = CircleShape,
         ) { pressed ->
@@ -296,7 +299,7 @@ private fun NumberGrid(onKey: (FolderKey) -> Unit, modifier: Modifier) {
 
 @Composable
 private fun NumberLabel(k: FolderKey, pressed: Boolean) {
-    val main = if (pressed) Color.White else Kp.glow.copy(alpha = 0.92f)
+    val main = if (pressed && !pearlKeys()) Color.White else Kp.glow.copy(alpha = 0.92f)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             k.char.toString(),
@@ -313,8 +316,9 @@ private fun NumberLabel(k: FolderKey, pressed: Boolean) {
     }
 }
 
+@Composable
 private fun keyText(size: androidx.compose.ui.unit.TextUnit, color: Color, weight: FontWeight) =
-    TextStyle(fontSize = size, color = color, fontWeight = weight, shadow = Backlit)
+    TextStyle(fontSize = size, color = color, fontWeight = weight, shadow = if (pearlKeys()) null else Backlit)
 
 // ---------------- 공통: 누르는 영역 ----------------
 
@@ -324,7 +328,7 @@ internal fun KeyArea(
     onKey: (FolderKey) -> Unit,
     modifier: Modifier = Modifier,
     shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(14.dp),
-    pressedColor: Color = Kp.pressed,
+    pressedColor: Color = Color.Unspecified,
     content: @Composable BoxScope.(pressed: Boolean) -> Unit,
 ) {
     val view = LocalView.current
@@ -334,7 +338,7 @@ internal fun KeyArea(
         modifier
             .fillMaxSize()
             .clip(shape)
-            .background(if (pressed) pressedColor else Color.Transparent)
+            .background(if (pressed) (if (pressedColor == Color.Unspecified) Kp.pressed else pressedColor) else Color.Transparent)
             .clickable(interactionSource = source, indication = null) {
                 view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                 onKey(key)
