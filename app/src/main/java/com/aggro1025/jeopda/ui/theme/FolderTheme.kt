@@ -9,9 +9,13 @@ import com.aggro1025.jeopda.data.AppPrefs
  */
 enum class FolderTheme(val id: String, val label: String, val productId: String?, val fallbackPrice: String?, val note: String) {
     CLASSIC("classic", "기본", null, null, "2000년대 컬러 폴더폰"),
-    CLOUD_CAT("cloud_cat", "구름 고양이", "theme_cloud_cat", "₩4,900", "흰 종이에 펜으로 그린 폴더폰. 달빛 하늘과 구름 위 고양이가 움직여요");
+    CLOUD_CAT("cloud_cat", "구름 고양이", "theme_cloud_cat", "₩4,900", "흰 종이에 펜으로 그린 폴더폰. 달빛 하늘과 구름 위 고양이가 움직여요"),
+    CLOUD_DOG("cloud_dog", "구름 강아지", "theme_cloud_dog", "₩4,900", "흰 종이에 펜으로 그린 폴더폰. 달빛 하늘과 구름 위 강아지가 움직여요");
 
     val paid: Boolean get() = productId != null
+
+    /** 구름 테마 묶음 (같은 그림체: 종이 폴더폰 + 달빛 하늘) */
+    val cloud: Boolean get() = this == CLOUD_CAT || this == CLOUD_DOG
 
     companion object {
         fun of(id: String?): FolderTheme = entries.firstOrNull { it.id == id } ?: CLASSIC
@@ -33,7 +37,7 @@ val LocalFolderTheme = staticCompositionLocalOf { FolderTheme.CLASSIC }
 fun ProvideFolderTheme(theme: FolderTheme, content: @androidx.compose.runtime.Composable () -> Unit) {
     androidx.compose.runtime.CompositionLocalProvider(
         LocalFolderTheme provides theme,
-        com.aggro1025.jeopda.ui.LocalScr provides if (theme == FolderTheme.CLOUD_CAT) com.aggro1025.jeopda.ui.CloudCatScr else com.aggro1025.jeopda.ui.ClassicScr,
+        com.aggro1025.jeopda.ui.LocalScr provides if (theme.cloud) com.aggro1025.jeopda.ui.CloudCatScr else com.aggro1025.jeopda.ui.ClassicScr,
         content = content,
     )
 }

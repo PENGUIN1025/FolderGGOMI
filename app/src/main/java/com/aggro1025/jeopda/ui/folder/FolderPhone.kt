@@ -108,7 +108,7 @@ fun FolderPhone(
     applyInsets: Boolean = true,
     display: @Composable () -> Unit,
 ) {
-    if (com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current == com.aggro1025.jeopda.ui.theme.FolderTheme.CLOUD_CAT) {
+    if (com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current.cloud) {
         CloudCatPhone(title, soft, onKey, scene, applyInsets, display)
         return
     }

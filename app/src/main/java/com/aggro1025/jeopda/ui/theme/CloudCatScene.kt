@@ -136,7 +136,7 @@ class CloudCatState {
         meteors += Meteor(x.coerceIn(40f, 372f), y.coerceIn(18f, 200f), -190f, 105f)
     }
 
-    fun step(dtc: Float, now: Long, still: Boolean) {
+    fun step(dtc: Float, now: Long, still: Boolean, dog: Boolean = false) {
         val resting = still || now > activeUntil
         energy += ((if (resting) 0f else 1f) - energy) * (1 - kotlin.math.exp(-dtc * 1.6f))
         val e = if (still) 0f else energy
@@ -195,16 +195,30 @@ class CloudCatState {
         if (earTimer <= 0f && earP < 0f && e > 0.2f) { earP = 0f; earSide = if (rnd.nextBoolean()) 0 else 1; earTimer = r(3f, 8f) }
         var earA = 0f
         if (earP >= 0f) { earP += dtc / 0.22f; earA = sin(min(1f, earP) * PI.toFloat()) * 16f; if (earP >= 1f) earP = -1f }
-        earL = if (earSide == 0) -earA else 0f
-        earR = if (earSide == 1) earA else 0f
+        if (dog) {
+            // 강아지: 늘어진 귀가 살짝 들썩
+            earL = if (earSide == 0) earA * 0.6f else 0f
+            earR = if (earSide == 1) -earA * 0.5f else 0f
+        } else {
+            earL = if (earSide == 0) -earA else 0f
+            earR = if (earSide == 1) earA else 0f
+        }
         // 점프
         jumpY = 0f
         if (jumpP >= 0f) { jumpP += dtc / 0.6f; jumpY = -20f * sin(min(1f, jumpP) * PI.toFloat()); if (jumpP >= 1f) jumpP = -1f }
         // 꼬리: 물결이 끝으로 전해지는 리본
-        val tw = if (excited) 6.5f else 2.2f
-        val ta = (if (excited) 0.34f else 0.22f) * (0.15f + 0.85f * e)
-        ribbon(20f, 66f, 22, 84f, tailFill, { s -> (165f * (1 - s).pow(3)) * PI.toFloat() / 180f - 0.1f * s + ta * sin(t * tw - 5 * s) * s.pow(1.3f) },
-            { s -> 7.2f * (1 - 0.45f * s) * sqrt(min(1f, (1 - s) * 7)) + 0.6f }).also { tailPts = it }
+        if (dog) {
+            // 강아지 꼬리: 엉덩이 뒤에서 위로 세우고 좌우로 흔든다 (반가우면 더 빨리)
+            val ww = if (excited) 15f else 7f
+            val wa = (if (excited) 0.5f else 0.32f) * (0.15f + 0.85f * e)
+            ribbon(15f, 58f, 10, 26f, tailFill, { s -> (222f + 40f * s) * PI.toFloat() / 180f + wa * sin(t * ww) + 0.2f * sin(t * ww - 3 * s) * s },
+                { s -> 9.5f * (1 - 0.35f * s) * sqrt(min(1f, (1 - s) * 5)) + 0.8f }).also { tailPts = it }
+        } else {
+            val tw = if (excited) 6.5f else 2.2f
+            val ta = (if (excited) 0.34f else 0.22f) * (0.15f + 0.85f * e)
+            ribbon(20f, 66f, 22, 84f, tailFill, { s -> (165f * (1 - s).pow(3)) * PI.toFloat() / 180f - 0.1f * s + ta * sin(t * tw - 5 * s) * s.pow(1.3f) },
+                { s -> 7.2f * (1 - 0.45f * s) * sqrt(min(1f, (1 - s) * 7)) + 0.6f }).also { tailPts = it }
+        }
         // 목도리 꼬리: 바람에 펄럭
         ribbon(91f, 52f, 10, 27f, scarfFill, { s -> (186f - 18f * s) * PI.toFloat() / 180f + (0.18f + 0.4f * e) * sin(t * 8 - 6 * s) * s },
             { s -> 5.6f - 1.6f * s }).also { scarfPts = it }
@@ -250,11 +264,12 @@ fun animationsOff(context: Context): Boolean =
  */
 @Composable
 fun CloudCatScene(modifier: Modifier = Modifier, full: Boolean = true) {
-    val art = remember { CloudCatArt.get() }
+    val dog = LocalFolderTheme.current == FolderTheme.CLOUD_DOG
+    val art = remember(dog) { CloudCatArt.get(dog) }
     val context = LocalContext.current
     val inspection = LocalInspectionMode.current
     val still = inspection || remember { animationsOff(context) }
-    val st = remember { CloudCatState().also { it.step(0f, SystemClock.uptimeMillis(), still) } }
+    val st = remember(dog) { CloudCatState().also { it.step(0f, SystemClock.uptimeMillis(), still, dog) } }
     if (full && !still) {
         val lifecycle = LocalLifecycleOwner.current.lifecycle
         LaunchedEffect(st) {
@@ -267,7 +282,7 @@ fun CloudCatScene(modifier: Modifier = Modifier, full: Boolean = true) {
                     val now = withFrameNanos { it }
                     val dt = ((now - last) / 1e9f).coerceIn(0f, 0.3f)
                     last = now
-                    st.step(dt, SystemClock.uptimeMillis(), false)
+                    st.step(dt, SystemClock.uptimeMillis(), false, dog)
                     st.frame.longValue++
                 }
             }
@@ -462,13 +477,15 @@ private fun DrawScope.drawCloudCat(art: CloudCatArt, st: CloudCatState, full: Bo
 }
 
 private fun DrawScope.drawCat(art: CloudCatArt, st: CloudCatState) {
+    if (art.tailBehind) drawTail(art, st)
     // 몸 (숨쉬기)
     withTransform({ scale(1f, 1f + 0.02f * st.breath, Offset(0f, 79f)) }) {
         drawPath(art.catBody, CC.cat)
         clipPath(art.catBody) {
-            drawPath(art.catGinger, CC.ginger, 0.48f)
+            drawPath(art.catGinger, art.patchColor, art.patchAlpha)
             drawPath(art.catShade, Color(0xFFC9BBD6), 0.45f)
         }
+        art.pawFills.forEach { drawPath(it, CC.cat) }
         art.catBodyInk.forEach { it.draw(this, st.tick) }
         drawPath(st.scarfFill, CC.band)
         art.scarfInk.pts = st.scarfPts
@@ -479,29 +496,42 @@ private fun DrawScope.drawCat(art: CloudCatArt, st: CloudCatState) {
         translate(0f, -0.6f * st.breath)
         rotate(st.headA, Offset(92f, 46f))
     }) {
-        rotate(st.earL, Offset(90f, 28f)) {
-            drawPath(art.earLFill, CC.cat)
-            art.earLInk.draw(this, st.tick)
+        if (!art.earLFront) {
+            rotate(st.earL, art.earLPivot) {
+                drawPath(art.earLFill, art.earColor)
+                art.earLInk.draw(this, st.tick)
+            }
         }
-        rotate(st.earR, Offset(112f, 22f)) {
-            drawPath(art.earRFill, CC.cat)
+        rotate(st.earR, art.earRPivot) {
+            drawPath(art.earRFill, art.earColor)
             art.earRInk.draw(this, st.tick)
         }
         drawPath(art.earLeaves, CC.planet, 0.5f)
         drawPath(art.headFill, CC.cat)
-        clipPath(art.headFill) { drawPath(art.headGinger, CC.ginger, 0.5f) }
+        clipPath(art.headFill) { drawPath(art.headGinger, art.patchColor, 0.5f) }
         art.headInk.forEach { it.draw(this, st.tick) }
-        drawOval(CC.planet, Offset(112f, 40.6f), Size(8f, 4.8f), alpha = 0.45f)
+        drawOval(CC.planet, Offset(art.blush.x - 4f, art.blush.y - 2.4f), Size(8f, 4.8f), alpha = 0.45f)
+        art.faceFills.forEach { (p, c) -> drawPath(p, c) }
+        art.faceInk.forEach { it.draw(this, st.tick) }
+        if (art.earLFront) {
+            rotate(st.earL, art.earLPivot) {
+                drawPath(art.earLFill, art.earColor)
+                art.earLInk.draw(this, st.tick)
+            }
+        }
         val ry = 2.7f * (1 - 0.88f * st.lid)
-        drawOval(CC.ink, Offset(98f + st.eyeDX - 2.1f, 33f + st.eyeDY - ry), Size(4.2f, ry * 2))
-        drawOval(CC.ink, Offset(111f + st.eyeDX - 2.1f, 32.5f + st.eyeDY - ry), Size(4.2f, ry * 2))
-        drawPath(art.nose, Color(0xFFE58A8A))
+        drawOval(CC.ink, Offset(art.eyeL.x + st.eyeDX - 2.1f, art.eyeL.y + st.eyeDY - ry), Size(4.2f, ry * 2))
+        drawOval(CC.ink, Offset(art.eyeR.x + st.eyeDX - 2.1f, art.eyeR.y + st.eyeDY - ry), Size(4.2f, ry * 2))
     }
     // 목도리
     drawPath(art.bandFill, CC.band)
     art.bandInk.forEach { it.draw(this, st.tick) }
     drawCircle(CC.band, 3f, Offset(92f, 52f))
-    // 꼬리 (앞쪽)
+    // 꼬리 (고양이는 앞쪽)
+    if (!art.tailBehind) drawTail(art, st)
+}
+
+private fun DrawScope.drawTail(art: CloudCatArt, st: CloudCatState) {
     drawPath(st.tailFill, CC.cat)
     art.tailInk.pts = st.tailPts
     art.tailInk.draw(this, st.tick, dynamic = true)

@@ -30,7 +30,7 @@ import kotlin.random.Random
 
 /** 지금 구름 고양이 테마인지 */
 @Composable
-internal fun isCatTheme(): Boolean = LocalFolderTheme.current == FolderTheme.CLOUD_CAT
+internal fun isCatTheme(): Boolean = LocalFolderTheme.current.cloud
 
 private fun roundRectPath(w: Float, h: Float, r: Float, inset: Float = 1f) =
     Path().apply { addRoundRect(RoundRect(inset, inset, w - inset, h - inset, CornerRadius(r))) }

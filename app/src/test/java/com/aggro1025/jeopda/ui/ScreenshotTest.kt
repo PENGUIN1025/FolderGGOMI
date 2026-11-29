@@ -52,12 +52,16 @@ class ScreenshotTest {
         com.aggro1025.jeopda.ui.theme.ProvideFolderTheme(com.aggro1025.jeopda.ui.theme.FolderTheme.CLOUD_CAT) { PreviewScreen(screen) }
     }
     @Test fun catHome() = shootCat("20_cat_home", Screen.Home)
+    @Test fun dogHome() = shootContent("32_dog_home") {
+        com.aggro1025.jeopda.ui.theme.ProvideFolderTheme(com.aggro1025.jeopda.ui.theme.FolderTheme.CLOUD_DOG) { PreviewScreen(Screen.Home) }
+    }
     @Test fun themeScreen() = shootContent("25_theme_screen") {
         val T = com.aggro1025.jeopda.ui.theme.FolderTheme.entries
         com.aggro1025.jeopda.ui.settings.ThemeScreen(
             items = listOf(
                 com.aggro1025.jeopda.ui.settings.ThemeItem(T[0], owned = true, applied = false, price = null),
                 com.aggro1025.jeopda.ui.settings.ThemeItem(T[1], owned = false, applied = false, price = "₩4,900"),
+                com.aggro1025.jeopda.ui.settings.ThemeItem(T[2], owned = false, applied = false, price = "₩4,900"),
             ).let { l -> l.map { it } },
             busy = false, onBack = {}, onApply = {}, onBuy = {}, onRestore = {},
         )

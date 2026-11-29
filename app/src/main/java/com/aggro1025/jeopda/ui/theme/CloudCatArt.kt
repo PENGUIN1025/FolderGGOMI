@@ -40,7 +40,7 @@ fun star4(s: Float): String {
  * 좌표는 시안(docs/design/moonlight-theme.html)과 같다: 화면 판은 x 12~372, y 10~452 (가로 360).
  * 사용자 참고 그림을 따라 그리지 않고 새로 그린 고양이다.
  */
-class CloudCatArt {
+class CloudCatArt(val dog: Boolean = false) {
     private val rnd = Random(7)
     private fun r(a: Float, b: Float) = a + (b - a) * rnd.nextFloat()
     private fun ink(d: String, w: Float = 1f, closed: Boolean = false, alpha: Float = 1f, color: Color = CC.ink, taper: Float = 1f, step: Float = 2.5f, persp: ((Float, Float) -> Float)? = null) =
@@ -87,20 +87,48 @@ class CloudCatArt {
     val signFill = pathOf("M172,292L208,292L208,301L172,301Z")
     val bogie = pathOf("M166,354L166,358.5L214,358.5L214,354Z")
 
-    // ---------- 고양이 (고양이 좌표) ----------
-    val catBody = pathOf("M18,79C6,76 4,58 12,46C20,32 38,24 58,24C72,24 82,26 92,33L101,56C105,66 104,74 98,79Z")
+    // ---------- 엎드린 동물 (동물 좌표). dog = false: 흰 고양이, true: 흰 강아지 ----------
+    val catBody = pathOf(
+        if (dog) "M17,79C6,76 4,60 11,48C19,35 36,28 56,28C70,28 80,30 89,35L100,56C104,66 104,74 98,79Z"
+        else "M18,79C6,76 4,58 12,46C20,32 38,24 58,24C72,24 82,26 92,33L101,56C105,66 104,74 98,79Z",
+    )
+    /** 무늬 (고양이: 주황 얼룩, 강아지: 옅은 베이지) */
+    val patchColor = if (dog) Color(0xFFE6D2B0) else CC.ginger
+    val patchAlpha = if (dog) 0.3f else 0.48f
+    /** 몸 앞에 칠하는 것 (강아지 앞발) */
+    val pawFills = if (dog) listOf(
+        pathOf("M68,81C68,74 80,72 90,75C95,77 94,82 87,82Z"),
+        pathOf("M82,83C84,77 96,76 102,79C105,82 101,84 96,84Z"),
+    ) else emptyList()
     val catGinger = Path()
     val catShade = Path()
     val catBodyInk = ArrayList<InkStroke>()
-    val earLFill = pathOf("M86,31L88,8L99,18Z")
-    val earRFill = pathOf("M107,18L119,6L121,27Z")
+    private val earLD = if (dog) "M90,20C82,18 75,26 76,38C77,45 83,46 86,41C88,35 89,28 94,23Z" else "M86,31L88,8L99,18Z"
+    private val earRD = if (dog) "M112,15C118,10 127,14 127,22C127,27 122,27 121,23C120,19 117,17 112,15Z" else "M107,18L119,6L121,27Z"
+    val earLFill = pathOf(earLD)
+    val earRFill = pathOf(earRD)
+    val earColor = if (dog) Color(0xFFF2E7D6) else CC.cat
+    /** 강아지의 늘어진 귀는 얼굴 앞에, 고양이 귀는 머리 뒤에 */
+    val earLFront = dog
+    val earLPivot = if (dog) androidx.compose.ui.geometry.Offset(91f, 21f) else androidx.compose.ui.geometry.Offset(90f, 28f)
+    val earRPivot = if (dog) androidx.compose.ui.geometry.Offset(114f, 15f) else androidx.compose.ui.geometry.Offset(112f, 22f)
     val earLeaves = Path()
     val earLInk: InkStroke
     val earRInk: InkStroke
-    val headFill = pathOf("M84,37C82,25 90,16 102,16C114,16 122,24 121,36C120,47 111,53 101,53C91,53 85,46 84,37Z")
+    val headFill = pathOf(
+        if (dog) "M82,36C80,23 90,14 103,14C116,14 125,23 124,36C124,47 115,54 103,54C90,54 83,47 82,36Z"
+        else "M84,37C82,25 90,16 102,16C114,16 122,24 121,36C120,47 111,53 101,53C91,53 85,46 84,37Z",
+    )
     val headGinger = Path()
     val headInk = ArrayList<InkStroke>()
-    val nose = pathOf("M104.5,38.5L108.5,38.5L106.5,40.8Z")
+    /** 얼굴 위에 칠하는 것들 (주둥이, 코, 혀 등) */
+    val faceFills = ArrayList<Pair<Path, Color>>()
+    val faceInk = ArrayList<InkStroke>()
+    val eyeL = if (dog) androidx.compose.ui.geometry.Offset(101f, 32f) else androidx.compose.ui.geometry.Offset(98f, 33f)
+    val eyeR = if (dog) androidx.compose.ui.geometry.Offset(111f, 31.5f) else androidx.compose.ui.geometry.Offset(111f, 32.5f)
+    val blush = if (dog) androidx.compose.ui.geometry.Offset(96f, 41f) else androidx.compose.ui.geometry.Offset(116f, 43f)
+    /** 강아지 꼬리는 엉덩이 뒤에서 위로 흔들고, 고양이 꼬리는 몸 앞으로 감는다 */
+    val tailBehind = dog
     val bandFill = pathOf("M86,46C94,52 108,54 119,47L118,54C108,61 94,59 87,53Z")
     val bandInk = ArrayList<InkStroke>()
     val tailInk: InkStroke
@@ -218,28 +246,57 @@ class CloudCatArt {
         val nearArgs = listOf(floatArrayOf(118f, 426f, 150f, 42f, 5f), floatArrayOf(16f, 414f, 142f, 52f, 5f), floatArrayOf(238f, 418f, 130f, 48f, 4f))
         nearArgs.forEach { a -> near += cloud(a[0], a[1], a[2], a[3], a[4].toInt(), Color.White, 1f, 1f, 1f, 40, Color(0xFFB3A9E2), 0.5f, 2.5f, 28f) }
 
-        // 고양이 몸
-        repeat(34) { catGinger.leaf(r(16f, 86f), r(25f, 44f), r(5f, 10f), -0.25f + r(-0.2f, 0.2f), r(0.6f, 1.1f)) }
-        repeat(14) { catShade.leaf(r(30f, 96f), r(64f, 79f), r(5f, 8f), -0.4f, 0.55f) }
-        catBodyInk += ink("M14,71C6,59 10,44 22,36C34,28 50,24 66,25C76,26 85,29 92,33", 1.1f)
-        catBodyInk += ink("M26,79.5C46,80.5 70,80.5 88,79.5", 0.85f, alpha = 0.9f)
-        catBodyInk += ink("M40,79C35,67 43,56 57,57C64,59 67,67 63,77", 0.9f)
-        catBodyInk += ink("M93,52C99,58 102,67 99,76", 0.85f)
-        catBodyInk += ink("M74,80C75,73 88,71 96,74C101,77 99,81 92,81", 0.85f)
-        catBodyInk += ink("M86,77.5L86,80.5", 0.6f, taper = 0.5f)
-        // 귀
-        earLeaves.leaf(89f, 25f, 8f, -1.45f, 1.2f)
-        earLeaves.leaf(117f, 22f, 8f, -1.2f, 1.1f)
-        earLInk = ink("M86,31C86,22 87,14 88,8C92,11 95,14 99,18", 0.95f)
-        earRInk = ink("M107,18C111,13 116,9 119,6C121,12 121,19 121,27", 0.95f)
-        // 머리
-        repeat(10) { headGinger.leaf(r(90f, 112f), r(17f, 24f), r(4f, 7f), -0.2f, 0.7f) }
-        headInk += ink("M86,29C82,39 87,51 100,53C112,54 121,46 121,35C121,31 120.5,28 120,26", 1.05f)
-        headInk += ink("M96,18.5C100,16.5 105,16.3 109,17.3", 0.9f)
-        headInk += ink("M102.5,42.5Q104.5,44.6 106.5,41.4Q108.5,44.6 110.5,42.5", 0.6f, taper = 0.4f)
-        headInk += ink("M116,40L129,38", 0.45f, alpha = 0.8f)
-        headInk += ink("M116,43L129,44.5", 0.45f, alpha = 0.8f)
-        headInk += ink("M93,41L85,40", 0.45f, alpha = 0.7f)
+        if (dog) {
+            // 강아지 몸 (복슬복슬한 등선, 앞발 두 개)
+            repeat(26) { catGinger.leaf(r(20f, 84f), r(29f, 44f), r(5f, 10f), -0.25f + r(-0.2f, 0.2f), r(0.6f, 1.1f)) }
+            repeat(14) { catShade.leaf(r(30f, 96f), r(64f, 79f), r(5f, 8f), -0.4f, 0.55f) }
+            catBodyInk += ink("M13,71C6,61 8,50 16,42Q20,37 25,36Q29,32 35,32Q40,29 46,30Q52,28 58,29Q65,28 71,30Q78,30 83,33Q87,34 90,36", 1.1f)
+            catBodyInk += ink("M26,79.5C46,80.5 64,80.5 70,80", 0.85f, alpha = 0.9f)
+            catBodyInk += ink("M40,79C35,67 43,57 57,58C64,60 67,67 63,77", 0.9f)
+            catBodyInk += ink("M91,52Q96,55 95,60Q100,63 98,68Q101,72 98,76", 0.85f)
+            catBodyInk += ink("M68,80C68,74 80,72 90,75C95,77 94,82 87,82", 0.85f)
+            catBodyInk += ink("M82,82C84,77 96,76 102,79C105,82 101,84 96,84", 0.85f)
+            catBodyInk += ink("M96,80.5L96,83.5", 0.55f, taper = 0.5f)
+            catBodyInk += ink("M100,80L100,83", 0.55f, taper = 0.5f)
+            // 늘어진 귀
+            earLInk = ink(earLD, 0.95f, closed = true)
+            earRInk = ink(earRD, 0.9f, closed = true)
+            // 머리
+            repeat(8) { headGinger.leaf(r(92f, 114f), r(16f, 22f), r(4f, 7f), -0.2f, 0.6f) }
+            headInk += ink("M84,28C80,39 86,52 102,54C115,55 124,47 124,36C124,30 122,25 119,21", 1.05f)
+            headInk += ink("M93,18Q97,13 101,16Q104,12 108,15Q112,13 115,17", 0.9f)
+            // 주둥이, 코, 혀
+            faceFills += pathOf("M103,42A10,7 0 1 1 123,42A10,7 0 1 1 103,42Z") to Color.White
+            faceFills += pathOf("M114,44Q115,49 118,48Q120,47 118,43Z") to CC.planet
+            faceFills += pathOf("M117,36.5A3,2.4 0 1 1 123,36.5A3,2.4 0 1 1 117,36.5Z") to CC.ink
+            faceInk += ink("M104,45Q112,52 121,46", 0.7f, alpha = 0.8f)
+            faceInk += ink("M120,39Q119,43 114,44", 0.7f)
+            faceInk += ink("M114,44Q115,49 118,48Q120,47 118,43", 0.55f)
+        } else {
+            // 고양이 몸
+            repeat(34) { catGinger.leaf(r(16f, 86f), r(25f, 44f), r(5f, 10f), -0.25f + r(-0.2f, 0.2f), r(0.6f, 1.1f)) }
+            repeat(14) { catShade.leaf(r(30f, 96f), r(64f, 79f), r(5f, 8f), -0.4f, 0.55f) }
+            catBodyInk += ink("M14,71C6,59 10,44 22,36C34,28 50,24 66,25C76,26 85,29 92,33", 1.1f)
+            catBodyInk += ink("M26,79.5C46,80.5 70,80.5 88,79.5", 0.85f, alpha = 0.9f)
+            catBodyInk += ink("M40,79C35,67 43,56 57,57C64,59 67,67 63,77", 0.9f)
+            catBodyInk += ink("M93,52C99,58 102,67 99,76", 0.85f)
+            catBodyInk += ink("M74,80C75,73 88,71 96,74C101,77 99,81 92,81", 0.85f)
+            catBodyInk += ink("M86,77.5L86,80.5", 0.6f, taper = 0.5f)
+            // 귀
+            earLeaves.leaf(89f, 25f, 8f, -1.45f, 1.2f)
+            earLeaves.leaf(117f, 22f, 8f, -1.2f, 1.1f)
+            earLInk = ink("M86,31C86,22 87,14 88,8C92,11 95,14 99,18", 0.95f)
+            earRInk = ink("M107,18C111,13 116,9 119,6C121,12 121,19 121,27", 0.95f)
+            // 머리
+            repeat(10) { headGinger.leaf(r(90f, 112f), r(17f, 24f), r(4f, 7f), -0.2f, 0.7f) }
+            headInk += ink("M86,29C82,39 87,51 100,53C112,54 121,46 121,35C121,31 120.5,28 120,26", 1.05f)
+            headInk += ink("M96,18.5C100,16.5 105,16.3 109,17.3", 0.9f)
+            headInk += ink("M102.5,42.5Q104.5,44.6 106.5,41.4Q108.5,44.6 110.5,42.5", 0.6f, taper = 0.4f)
+            headInk += ink("M116,40L129,38", 0.45f, alpha = 0.8f)
+            headInk += ink("M116,43L129,44.5", 0.45f, alpha = 0.8f)
+            headInk += ink("M93,41L85,40", 0.45f, alpha = 0.7f)
+            faceFills += pathOf("M104.5,38.5L108.5,38.5L106.5,40.8Z") to Color(0xFFE58A8A)
+        }
         // 목도리
         bandInk += ink("M86,46C94,52 108,54 119,47", 0.8f)
         bandInk += ink("M87,53C94,59 108,61 118,54", 0.8f)
@@ -274,7 +331,7 @@ class CloudCatArt {
         addAll(moonInk); add(ringBack); addAll(planetInk)
         (listOf(far) + mid + sea + near).forEach { add(it.ink) }
         addAll(tramStatic); addAll(tramInkBack); addAll(tramInkFront); windows.forEach { add(it.ink) }
-        addAll(catBodyInk); add(earLInk); add(earRInk); addAll(headInk); addAll(bandInk)
+        addAll(catBodyInk); add(earLInk); add(earRInk); addAll(headInk); addAll(faceInk); addAll(bandInk)
     }
 
     companion object {
@@ -287,7 +344,11 @@ class CloudCatArt {
         const val CAT_Y = 344f
 
         @Volatile
-        private var instance: CloudCatArt? = null
-        fun get(): CloudCatArt = instance ?: synchronized(this) { instance ?: CloudCatArt().also { instance = it } }
+        private var cat: CloudCatArt? = null
+        @Volatile
+        private var dogArt: CloudCatArt? = null
+        fun get(dog: Boolean = false): CloudCatArt = synchronized(this) {
+            if (dog) dogArt ?: CloudCatArt(true).also { dogArt = it } else cat ?: CloudCatArt(false).also { cat = it }
+        }
     }
 }

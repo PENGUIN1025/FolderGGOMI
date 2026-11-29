@@ -255,7 +255,7 @@ internal fun HomeDisplay(freeLeft: Int, notifBlockOn: Boolean, onFixNotif: () ->
     val date = remember(now / 60_000) { Date(now) }
 
     // 구름 고양이 테마: 글자는 오른쪽 위에 모으고 아래는 그림에 양보. 무료 해제 표시는 넣지 않음(그림과 안 어울림)
-    if (com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current == com.aggro1025.jeopda.ui.theme.FolderTheme.CLOUD_CAT) {
+    if (com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current.cloud) {
         Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 2.dp), horizontalAlignment = Alignment.End) {
             Text("폴더폰 모드", style = scrText(15.sp, weight = FontWeight.Bold))
             Text(SimpleDateFormat("M월 d일 (E)", Locale.KOREA).format(date), style = scrText(12.sp, Scr.text.copy(alpha = 0.9f)))
