@@ -12,6 +12,7 @@ class SessionReceiver : BroadcastReceiver() {
             return
         }
         when (intent.action) {
+            Bedtime.ACTION -> Bedtime.fire(context)
             SmartSession.ACTION_EXPIRE -> {
                 val wasSmart = com.aggro1025.jeopda.data.AppPrefs(context).smartEndAt != 0L
                 if (SmartSession.isSmart(context)) {
@@ -29,7 +30,7 @@ class SessionReceiver : BroadcastReceiver() {
 /** 재부팅, 앱 업데이트, 시계 변경 후 저장된 모드와 남은 시간을 복구한다 */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action in HANDLED) SmartSession.sync(context)
+        if (intent.action in HANDLED) { SmartSession.sync(context); Bedtime.schedule(context) }
     }
 
     private companion object {
