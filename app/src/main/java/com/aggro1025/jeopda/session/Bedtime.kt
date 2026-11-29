@@ -48,7 +48,7 @@ object Bedtime {
             val e = end(c)
             val date = if(e <= start(c)) startAt.toLocalDate().plusDays(1) else startAt.toLocalDate()
             val endAt = date.atTime(e/60,e%60).atZone(zone).toInstant().toEpochMilli()
-            if (now < endAt && SmartSession.isSmart(c)) {
+            if (now < endAt && SmartSession.isSmart(c) && com.aggro1025.jeopda.data.AppPrefs(c).reasons().lastOrNull()?.let { it.at <= scheduled } == true) {
                 SmartSession.end(c)
                 SmartSession.showExpired(c)
             }
