@@ -22,7 +22,11 @@ private data class CatProp(val kind: String, val x: Float, val y: Float)
 internal fun KkomiRoom(theme: FolderTheme, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val artwork = remember(theme, context) {
-        runCatching { context.assets.open(theme.id + ".webp").use { BitmapFactory.decodeStream(it)?.asImageBitmap() } }.getOrNull()
+        runCatching { context.assets.open(theme.id + ".webp").use { BitmapFactory.decodeStream(it)?.let { bitmap ->
+            val left = (bitmap.width * 0.025f).toInt()
+            val right = (bitmap.width * 0.015f).toInt()
+            android.graphics.Bitmap.createBitmap(bitmap, left, 0, bitmap.width - left - right, bitmap.height).asImageBitmap()
+        } } }.getOrNull()
     }
     if (artwork != null) {
         KkomiArtwork(artwork, theme, modifier)
@@ -143,6 +147,7 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
         }
     }) {
         val factor=min(size.width/art.width,size.height/art.height)
+        drawRect(if (dark) Color(0xFF292929) else Color(0xFFFFFAF2))
         val w=art.width*factor;val h=art.height*factor
         translate((size.width-w)/2,(size.height-h)/2) {
             drawImage(art,dstSize=IntSize(w.toInt().coerceAtLeast(1),h.toInt().coerceAtLeast(1)))
