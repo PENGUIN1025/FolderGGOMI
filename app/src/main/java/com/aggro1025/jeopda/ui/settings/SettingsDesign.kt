@@ -1,5 +1,7 @@
 package com.aggro1025.jeopda.ui.settings
 
+import androidx.core.content.edit
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -271,7 +273,7 @@ fun SettingsDesign(
                             val selected=appearance==id
                             Box(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(if(selected) ScrFixed.accent else Color.Transparent).clickable {
                                 appearance=id
-                                prefs.edit().putString("mode",id).apply()
+                                prefs.edit { putString("mode",id) }
                             }.padding(vertical=12.dp),contentAlignment=Alignment.Center) {
                                 Text(label,style=t(14.sp,if(selected) ActionText else ScrFixed.text,FontWeight.Medium))
                             }
