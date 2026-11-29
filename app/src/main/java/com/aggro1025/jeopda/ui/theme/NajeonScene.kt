@@ -491,13 +491,52 @@ fun NajeonTigerScene(modifier: Modifier = Modifier, full: Boolean = true) {
             }
         }) {
             drawImage(bitmap, dstSize = androidx.compose.ui.unit.IntSize(size.width.toInt().coerceAtLeast(1), size.height.toInt().coerceAtLeast(1)))
+            // Local image warps preserve the original artwork without separate assets.
+            val age = clock.longValue - started.longValue
+            val active = started.longValue >= 0L && age in 0L..1800L
+            val progress = if (active) age / 1800f else 1f
+            val envelope = sin(PI.toFloat() * progress)
+            val hit = tap.value
+            val tiger = active && hit.x < .52f && hit.y in .48f..88f
+            val pine = active && hit.x < .65f && hit.y in .20f..48f
+            val moon = active && hit.x > .70f && hit.y in .30f..50f
+            val cloud = active && !moon && hit.x > .52f && hit.y in .45f..90f
+            fun warp(l: Float, top: Float, right: Float, bottom: Float, dx: Float, dy: Float, angle: Float) {
+                val x = l * size.width
+                val y = top * size.height
+                val w = (right-l) * size.width
+                val h = (bottom-top) * size.height
+                val mask = Path().apply { addOval(Rect(x,y,x+w,y+h)) }
+                clipPath(mask) {
+                    withTransform({
+                        translate(dx * size.width, dy * size.height)
+                        rotate(angle, Offset(x+w/2f,y+h/2f))
+                    }) {
+                        drawImage(bitmap, dstSize = androidx.compose.ui.unit.IntSize(size.width.toInt().coerceAtLeast(1), size.height.toInt().coerceAtLeast(1)))
+                    }
+                }
+            }
+            if (tiger) {
+                warp(.32f,.47f,.54f,.67f,0f,-.012f*envelope,-7f*envelope)
+                warp(.025f,.52f,.25f,.76f,.012f*sin(progress*PI.toFloat()*4f)*envelope,0f,5f*sin(progress*PI.toFloat()*4f)*envelope)
+            }
+            if (pine) warp(.02f,.20f,.65f,.49f,.008f*sin(progress*PI.toFloat()*4f)*envelope,0f,2f*sin(progress*PI.toFloat()*4f)*envelope)
+            if (cloud) {
+                val cy = if (hit.y < .59f) .51f else if (hit.y < .75f) .67f else .86f
+                warp(.53f,cy-.045f,.99f,cy+.045f,.035f*envelope,0f,0f)
+            }
+            if (moon) {
+                val center = Offset(.81f*size.width,.42f*size.height)
+                val radius = size.width*(.10f+.20f*progress)
+                drawCircle(Brush.radialGradient(listOf(Color(0xFFFFE8C4).copy(alpha=.45f*envelope),Color.Transparent),center=center,radius=radius),radius,center)
+            }
             val t = (clock.longValue % 60000L) / 1000f
             val spots = listOf(Offset(.24f,.29f), Offset(.42f,.40f), Offset(.81f,.43f), Offset(.32f,.66f), Offset(.15f,.85f), Offset(.73f,.76f))
             spots.forEachIndexed { i, p ->
-                val a = ((sin(t * 1.8f + i * 2.1f) - .85f) / .15f).coerceIn(0f, 1f) * .65f
+                val a = ((sin(t * 1.8f + i * 2.1f) - .85f) / .15f).coerceIn(0f, 1f) * .95f
                 if (a > 0f) {
                     val c = Offset(p.x * size.width, p.y * size.height)
-                    val d = size.width * .012f
+                    val d = size.width * .019f
                     drawLine(Color.White.copy(alpha = a), c - Offset(d,0f), c + Offset(d,0f), 1f)
                     drawLine(Color.White.copy(alpha = a), c - Offset(0f,d), c + Offset(0f,d), 1f)
                 }
@@ -511,7 +550,7 @@ fun NajeonTigerScene(modifier: Modifier = Modifier, full: Boolean = true) {
                 for (i in 0..11) {
                     val angle = i * PI.toFloat() / 6f
                     val pos = c + Offset(cos(angle), sin(angle)) * radius
-                    drawCircle(NJ.pearl[i % NJ.pearl.size].copy(alpha = .8f * (1f-p)), size.width * .004f, pos)
+                    drawCircle(NJ.pearl[i % NJ.pearl.size].copy(alpha = .8f * (1f-p)), size.width * .007f, pos)
                 }
             }
         }
