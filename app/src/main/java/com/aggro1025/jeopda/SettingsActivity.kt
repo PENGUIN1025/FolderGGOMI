@@ -135,6 +135,7 @@ private fun SettingsScreen(onStartFolder: () -> Unit, onReturn: () -> Unit) {
     var picker by remember { mutableStateOf<Pair<PickerMode, Int>?>(null) }
     var showLicenses by remember { mutableStateOf(false) }
     var showHomeChoice by remember { mutableStateOf(false) }
+    var showBedtime by remember { mutableStateOf(false) }
     var showHistory by remember { mutableStateOf(false) }
     var showThemes by remember { mutableStateOf(false) }
     var buying by remember { mutableStateOf(false) }
@@ -194,6 +195,7 @@ private fun SettingsScreen(onStartFolder: () -> Unit, onReturn: () -> Unit) {
             showLicenses = true
         }
 
+        override fun onBedtime() { showBedtime = true }
         override fun onHistory() {
             showHistory = true
         }
@@ -261,6 +263,9 @@ private fun SettingsScreen(onStartFolder: () -> Unit, onReturn: () -> Unit) {
             },
         )
         return
+    }
+    if (showBedtime) {
+        com.aggro1025.jeopda.ui.settings.BedtimeDialog { showBedtime = false }
     }
     if (showHistory) {
         BackHandler { showHistory = false }
