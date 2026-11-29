@@ -1,0 +1,360 @@
+<title>나전칠기 호랑이 시안</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+  /* 레이아웃: 폰 화면 두 장(홈, 메뉴)을 나란히. 좁으면 세로로 쌓임 */
+  :root {
+    --page: #E9E4DC; --ink: #1A1410; --muted: #5E554C;
+    --font: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+    color-scheme: light;
+  }
+  body { background: var(--page); color: var(--ink); font-family: var(--font); margin: 0;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px 28px; }
+  main { display: flex; flex-wrap: wrap; gap: 24px; justify-content: center; }
+  .phone { width: min(384px, 100%); aspect-ratio: 384/832; border-radius: 26px; overflow: hidden; box-shadow: 0 16px 36px rgba(26,20,16,.35); }
+  .phone svg { display: block; width: 100%; height: 100%; }
+</style>
+<main>
+  <div class="phone"><svg id="home" viewBox="0 0 384 832" role="img" aria-label="나전칠기 · 호랑이 테마 홈 화면"></svg></div>
+  <div class="phone"><svg id="menu" viewBox="0 0 384 832" role="img" aria-label="나전칠기 테마 메뉴 화면"></svg></div>
+</main>
+<script>
+const NS = 'http://www.w3.org/2000/svg';
+function mk(t, a, p) { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; }
+function rng(seed) { let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const F = v => Math.round(v * 10) / 10;
+/* 색 묶음: 주소 끝 #black / #indigo / #red / #brown 으로 바꿔 볼 수 있다 */
+const VARIANTS = {
+  black: { body: ['#1C1411', '#0C0908', '#050404'], panel: ['#08080A', '#08080A'], key: '#0B0908', glow: 0.22 },
+  indigo: { body: ['#1C1411', '#0C0908', '#050404'], panel: ['#2A3566', '#151B3A'], key: '#0B0908', glow: 0.4 },
+  red: { body: ['#9A2E25', '#6E1C16', '#44100C'], panel: ['#2A3566', '#151B3A'], key: '#3A0E0B', glow: 0.4 },
+  brown: { body: ['#6B4630', '#47291B', '#2A170F'], panel: ['#2E4A6E', '#16243F'], key: '#2A1810', glow: 0.4 },
+};
+const V = VARIANTS[(location.hash || '#indigo').slice(1)] || VARIANTS.indigo;
+const LACQ = '#0D0A09', GAP = '#070505', RED = '#A8322A', GOLD = '#D9B877';
+// 자개 색: 보는 각도에 따라 분홍·청록·보라·흰빛이 섞여 보이게
+const PEARL = ['#FFD9EE', '#C6F3E6', '#D8CCFF', '#BEE2FF', '#FFF0CC', '#F6F2FF', '#DDFFF3', '#FFE2D8', '#CFEFFF', '#EBD6FF'];
+const PINK = ['#FFE6EF', '#FBD3E2', '#FFF3F6', '#F4D9F0', '#FFEADF'];
+let clipN = 0;
+function clip(defs, d) { const id = 'k' + (clipN++); mk('path', { d }, mk('clipPath', { id }, defs)); return `url(#${id})`; }
+
+/** 깨뜨려 붙이기: 자개 조각을 잘게 깨서 모양 안을 채운다 (조각 사이는 옻칠 틈) */
+const CELL = 4.6; // 모든 자개 조각을 같은 크기로
+function crackle(parent, defs, d, box, _cell, pal, seed) {
+  const cell = CELL;
+  const r = rng(seed);
+  const g = mk('g', { 'clip-path': clip(defs, d) }, parent);
+  mk('path', { d, fill: GAP }, g);
+  const [x0, y0, x1, y1] = box;
+  const nx = Math.ceil((x1 - x0) / cell) + 1, ny = Math.ceil((y1 - y0) / cell) + 1, P = [];
+  for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++)
+    P.push([x0 + (i - 0.5 + r()) * cell, y0 + (j - 0.5 + r()) * cell]);
+  const at = (i, j) => P[j * (nx + 1) + i];
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const a = at(i, j), b = at(i + 1, j), c = at(i + 1, j + 1), e = at(i, j + 1);
+    const tris = r() < 0.5 ? [[a, b, c], [a, c, e]] : [[a, b, e], [b, c, e]];
+    tris.forEach(t => {
+      // 빛은 늘 왼쪽 위에서: 왼쪽 위 조각일수록 밝게
+      const cx = (t[0][0] + t[1][0] + t[2][0]) / 3, cy = (t[0][1] + t[1][1] + t[2][1]) / 3;
+      const sheen = 0.8 + 0.2 * (1 - Math.min(1, (cx + cy) / 900));
+      mk('path', { d: `M${t.map(p => F(p[0]) + ',' + F(p[1])).join('L')}Z`, fill: pal[Math.floor(r() * pal.length)], opacity: F(sheen * (0.9 + r() * 0.1) * 100) / 100, stroke: GAP, 'stroke-width': 0.35 }, g);
+    });
+  }
+  // 위에서 비치는 빛
+  mk('path', { d, fill: 'url(#sheen)', opacity: 0.55 }, g);
+  return g;
+}
+/** 끊음질: 가는 자개 띠를 짧게 끊어 선을 만든다 */
+function strip(parent, d, w, seed, kind = 'pearl') {
+  // 끊긴 점선 대신 이어진 가는 자개 선(또는 옻칠 금선)
+  const g = mk('g', {}, parent);
+  mk('path', { d, fill: 'none', stroke: kind === 'gold' ? 'url(#goldLine)' : 'url(#pearlLine)', 'stroke-width': w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: kind === 'gold' ? 0.75 : 0.9 }, g);
+  return g;
+}
+function text(p, x, y, s, t, o = {}) { const e = mk('text', Object.assign({ x, y, 'font-size': s, fill: 'url(#pearlText)', 'font-family': 'var(--font)' }, o), p); e.textContent = t; return e; }
+
+function setup(svg) {
+  const defs = mk('defs', {}, svg);
+  const body = mk('linearGradient', { id: 'body', x1: 0, y1: 0, x2: 0.4, y2: 1 }, defs);
+  [[0, V.body[0]], [0.5, V.body[1]], [1, V.body[2]]].forEach(([o, c]) => mk('stop', { offset: o, 'stop-color': c }, body));
+  const gloss = mk('linearGradient', { id: 'gloss', x1: 0, y1: 0, x2: 1, y2: 1 }, defs);
+  [[0, 'rgba(255,255,255,0.10)'], [0.35, 'rgba(255,255,255,0)'], [0.7, 'rgba(255,255,255,0)'], [0.85, 'rgba(255,255,255,0.05)'], [1, 'rgba(255,255,255,0)']].forEach(([o, c]) => mk('stop', { offset: o, 'stop-color': c }, gloss));
+  const sheen = mk('linearGradient', { id: 'sheen', x1: 0, y1: 0, x2: 384, y2: 470, gradientUnits: 'userSpaceOnUse' }, defs);
+  [[0, 'rgba(255,255,255,0.45)'], [0.45, 'rgba(255,255,255,0.08)'], [0.8, 'rgba(170,220,255,0.12)'], [1, 'rgba(255,200,230,0.18)']].forEach(([o, c]) => mk('stop', { offset: o, 'stop-color': c }, sheen));
+  const pl = mk('linearGradient', { id: 'pearlLine', x1: 0, y1: 0, x2: 90, y2: 30, gradientUnits: 'userSpaceOnUse', spreadMethod: 'reflect' }, defs);
+  [[0, '#FBEFFF'], [0.25, '#BFF0E2'], [0.5, '#FFD6EA'], [0.75, '#C9DCFF'], [1, '#FFF2D6']].forEach(([o, c]) => mk('stop', { offset: o, 'stop-color': c }, pl));
+  const gl = mk('linearGradient', { id: 'goldLine', x1: 0, y1: 0, x2: 120, y2: 40, gradientUnits: 'userSpaceOnUse', spreadMethod: 'reflect' }, defs);
+  [[0, '#8A6A3A'], [0.5, '#E6CB8E'], [1, '#A4824B']].forEach(([o, c]) => mk('stop', { offset: o, 'stop-color': c }, gl));
+  const pt = mk('linearGradient', { id: 'pearlText', x1: 0, y1: 0, x2: 1, y2: 1 }, defs);
+  [[0, '#FFFFFF'], [0.3, '#E8EEF3'], [0.55, '#F3E3EE'], [0.8, '#DDEFF0'], [1, '#E4E2F6']].forEach(([o, c]) => mk('stop', { offset: o, 'stop-color': c }, pt));
+  const moonGlow = mk('radialGradient', { id: 'moonGlow' }, defs);
+  mk('stop', { offset: 0.5, 'stop-color': '#EAF2FF', 'stop-opacity': V.glow }, moonGlow);
+  const pg = mk('linearGradient', { id: 'panelBg', x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+  mk('stop', { offset: 0, 'stop-color': V.panel[0] }, pg); mk('stop', { offset: 1, 'stop-color': V.panel[1] }, pg);
+  mk('stop', { offset: 1, 'stop-color': '#EAF2FF', 'stop-opacity': 0 }, moonGlow);
+  // 몸체: 검은 옻칠 + 윤기
+  mk('rect', { width: 384, height: 832, fill: 'url(#body)' }, svg);
+  mk('rect', { width: 384, height: 832, fill: 'url(#gloss)' }, svg);
+  return defs;
+}
+
+/** 화면 판 (조금 더 깊은 검정) + 끊음질 테두리 */
+function panel(svg, defs) {
+  const d = 'M26,14H358Q372,14 372,28V438Q372,452 358,452H26Q12,452 12,438V28Q12,14 26,14Z';
+  mk('path', { d, fill: 'url(#panelBg)' }, svg);
+  mk('path', { d, fill: 'url(#gloss)', opacity: 0.7 }, svg);
+  strip(svg, 'M26,14H358Q372,14 372,28V438Q372,452 358,452H26Q12,452 12,438V28Q12,14 26,14Z', 1.2, 1, 'gold');
+  strip(svg, 'M30,19H354Q367,19 367,32V434Q367,447 354,447H30Q17,447 17,434V32Q17,19 30,19Z', 0.8, 1);
+  return d;
+}
+function statusBar(svg) {
+  mk('rect', { x: 28.5, y: 30.5, width: 18, height: 9, rx: 1.5, fill: 'none', stroke: 'url(#pearlLine)', 'stroke-width': 1.3 }, svg);
+  for (let i = 0; i < 4; i++) mk('rect', { x: 30.5 + i * 3.8, y: 32.5, width: 2.6, height: 5, fill: '#EDE6F7' }, svg);
+  text(svg, 53, 39, 11, '87%', { opacity: 0.8 });
+  text(svg, 354, 40, 12, '오전 7:03', { 'text-anchor': 'end', 'font-weight': 700 });
+}
+
+/** 구름무늬(운문): 둥근 덩어리 + 말린 꼬리 */
+function cloudMotif(svg, defs, x, y, s, seed) {
+  const d = `M${x},${y}a${10 * s},${10 * s} 0 0 1 ${16 * s},${-9 * s}a${13 * s},${13 * s} 0 0 1 ${24 * s},${2 * s}a${10 * s},${10 * s} 0 0 1 ${12 * s},${13 * s}a${7 * s},${7 * s} 0 0 1 ${-4 * s},${12 * s}h${-46 * s}a${9 * s},${9 * s} 0 0 1 ${-2 * s},${-18 * s}Z`;
+  crackle(svg, defs, d, [x - 12 * s, y - 24 * s, x + 56 * s, y + 20 * s], 5.5 * s, PEARL, seed);
+  strip(svg, `M${x + 50 * s},${y + 18 * s}c${10 * s},${2 * s} ${20 * s},${-2 * s} ${22 * s},${-10 * s}c${2 * s},${-7 * s} ${-6 * s},${-10 * s} ${-10 * s},${-6 * s}`, 1.2, seed);
+}
+
+/** 학: 날개를 편 채 달 쪽으로 난다 */
+function crane(svg, defs, ox, oy, k, seed) {
+  const T = (x, y) => `${F(ox + x * k)},${F(oy + y * k)}`;
+  const wingUp = `M${T(-10, -4)}C${T(-20, -44)} ${T(12, -74)} ${T(44, -84)}C${T(34, -60)} ${T(30, -32)} ${T(14, -4)}Z`;
+  const wingDown = `M${T(2, 4)}C${T(22, 20)} ${T(46, 30)} ${T(74, 30)}C${T(56, 18)} ${T(36, 6)} ${T(18, 0)}Z`;
+  const body = `M${T(-24, -2)}C${T(-14, -12)} ${T(18, -10)} ${T(30, 2)}C${T(18, 10)} ${T(-12, 10)} ${T(-24, -2)}Z`;
+  crackle(svg, defs, wingDown, [ox - 10 * k, oy - 10 * k, ox + 80 * k, oy + 36 * k], 5, PEARL, seed + 1);
+  crackle(svg, defs, wingUp, [ox - 24 * k, oy - 90 * k, ox + 50 * k, oy + 2 * k], 5, PEARL, seed + 2);
+  crackle(svg, defs, body, [ox - 26 * k, oy - 14 * k, ox + 32 * k, oy + 12 * k], 4.5, PEARL, seed + 3);
+  // 날개 끝 검은 깃 (옻칠로 남김) 대신 금빛 깃선
+  mk('path', { d: `M${T(44, -84)}L${T(36, -70)}M${T(40, -78)}L${T(30, -66)}`, stroke: GOLD, 'stroke-width': 1, opacity: 0.8 }, svg);
+  // 목과 머리
+  strip(svg, `M${T(-22, -3)}C${T(-34, -6)} ${T(-44, -14)} ${T(-52, -16)}`, 2.6 * k, seed);
+  mk('circle', { cx: ox - 54 * k, cy: oy - 16 * k, r: 3.6 * k, fill: '#F4F0FA' }, svg);
+  mk('circle', { cx: ox - 54 * k, cy: oy - 18.5 * k, r: 1.6 * k, fill: RED }, svg);
+  mk('path', { d: `M${T(-57, -16)}L${T(-68, -14)}`, stroke: GOLD, 'stroke-width': 1.3 * k }, svg);
+  // 다리
+  strip(svg, `M${T(26, 2)}L${T(58, 8)}M${T(24, 4)}L${T(56, 12)}`, 1 * k, seed);
+}
+
+/** 매화 가지 */
+function plum(svg, defs, seed) {
+  const branch = 'M372,446C352,428 336,412 318,402C302,394 286,380 272,360C262,346 250,338 232,332L234,328C252,333 266,342 276,356C290,375 305,389 321,397C340,407 356,422 372,438Z';
+  crackle(svg, defs, branch, [228, 324, 374, 448], 4, ['#E6DCCB', '#F2EADB', '#D9CDB8'], seed);
+  strip(svg, 'M300,384C296,368 296,350 306,334', 2, seed);
+  [[262, 344, 1], [234, 330, 0.85], [306, 332, 0.9], [322, 398, 1.05], [348, 422, 0.9], [290, 372, 0.7]].forEach(([cx, cy, s], i) => {
+    let d = '';
+    for (let k = 0; k < 5; k++) {
+      const a = -Math.PI / 2 + k * 2 * Math.PI / 5, px = cx + Math.cos(a) * 5.2 * s, py = cy + Math.sin(a) * 5.2 * s, rr = 4.6 * s;
+      d += `M${F(px - rr)},${F(py)}a${F(rr)},${F(rr)} 0 1 0 ${F(rr * 2)},0a${F(rr)},${F(rr)} 0 1 0 ${F(-rr * 2)},0Z`;
+    }
+    crackle(svg, defs, d, [cx - 12 * s, cy - 12 * s, cx + 12 * s, cy + 12 * s], 3.2, PINK, seed + 10 + i);
+    mk('circle', { cx, cy, r: 2 * s, fill: GOLD }, svg);
+  });
+}
+
+/* ---------------- 까치호랑이 ---------------- */
+const AMBER = ['#FFD08A', '#FFC274', '#F8DDB0', '#F2C891', '#FFE3BC', '#F5BE8E', '#FFD9A8', '#EFC88E'];
+const PINE = ['#C6F3E6', '#BFEFD9', '#D6F7EC', '#A9E6D2', '#CDEFE2'];
+
+/** 소나무 가지 + 솔잎 다발 (부채꼴 자개 + 금빛 솔잎 선) */
+function pine(svg, defs) {
+  const branch = 'M8,104C40,102 70,110 96,120C116,128 140,134 168,136L168,142C140,141 114,135 94,127C68,117 40,110 8,112Z';
+  crackle(svg, defs, branch, [6, 98, 172, 146], 0, BARK, 300);
+  strip(svg, 'M70,114C76,100 86,90 98,84', 2, 1);
+  [[44, 100, 18, -0.2], [98, 82, 20, 0.1], [150, 128, 15, 0.4]].forEach(([cx, cy, rr, rot], i) => {
+    const a0 = Math.PI + rot - 0.2, a1 = 2 * Math.PI + rot + 0.2;
+    const d = `M${cx},${cy}L${F(cx + Math.cos(a0) * rr)},${F(cy + Math.sin(a0) * rr)}A${rr},${rr} 0 0 1 ${F(cx + Math.cos(a1) * rr)},${F(cy + Math.sin(a1) * rr)}Z`;
+    crackle(svg, defs, d, [cx - rr - 2, cy - rr - 2, cx + rr + 2, cy + rr + 2], 0, PINE, 310 + i);
+    for (let k = 0; k <= 8; k++) {
+      const a = a0 + (a1 - a0) * k / 8;
+      mk('path', { d: `M${cx},${cy}L${F(cx + Math.cos(a) * (rr + 3))},${F(cy + Math.sin(a) * (rr + 3))}`, stroke: 'url(#goldLine)', 'stroke-width': 0.7, opacity: 0.8 }, svg);
+    }
+  });
+}
+const BARK = ['#E6DCCB', '#F2EADB', '#D9CDB8'];
+
+/** 까치: 검은 옻칠 몸 + 흰 자개 배·날개 무늬, 금선 윤곽 */
+function magpie(svg, defs, x, y) {
+  const body = `M${x},${y}C${x + 6},${y - 12} ${x + 26},${y - 14} ${x + 34},${y - 4}C${x + 40},${y + 4} ${x + 34},${y + 14} ${x + 20},${y + 16}C${x + 10},${y + 17} ${x + 2},${y + 10} ${x},${y}Z`;
+  const tail = `M${x + 32},${y + 8}L${x + 64},${y + 26}L${x + 60},${y + 31}L${x + 28},${y + 14}Z`;
+  mk('path', { d: tail, fill: '#15151C' }, svg);
+  strip(svg, tail, 0.8, 2, 'gold');
+  mk('path', { d: body, fill: '#15151C' }, svg);
+  crackle(svg, defs, `M${x + 8},${y + 6}C${x + 16},${y + 14} ${x + 28},${y + 12} ${x + 32},${y + 4}C${x + 30},${y + 14} ${x + 18},${y + 18} ${x + 8},${y + 6}Z`, [x + 6, y + 2, x + 34, y + 18], 0, PEARL, 320);
+  crackle(svg, defs, `M${x + 16},${y - 4}C${x + 22},${y - 8} ${x + 30},${y - 6} ${x + 32},${y - 1}C${x + 26},${y - 2} ${x + 20},${y - 1} ${x + 16},${y - 4}Z`, [x + 14, y - 10, x + 34, y + 1], 0, PEARL, 321);
+  strip(svg, body, 0.8, 3, 'gold');
+  mk('circle', { cx: x - 4, cy: y - 6, r: 7, fill: '#15151C' }, svg);
+  mk('circle', { cx: x - 4, cy: y - 6, r: 7, fill: 'none', stroke: 'url(#goldLine)', 'stroke-width': 0.8 }, svg);
+  mk('circle', { cx: x - 6, cy: y - 8, r: 1.4, fill: '#F6F2FF' }, svg);
+  mk('path', { d: `M${x - 10},${y - 7}L${x - 18},${y - 5}L${x - 10},${y - 3.5}Z`, fill: GOLD }, svg);
+  // 발
+  mk('path', { d: `M${x + 14},${y + 16}L${x + 13},${y + 22}M${x + 22},${y + 16}L${x + 22},${y + 22}`, stroke: GOLD, 'stroke-width': 1 }, svg);
+}
+
+/** 바위와 풀 */
+function rocks(svg, defs) {
+  crackle(svg, defs, 'M14,452C14,430 30,418 52,420C66,404 92,408 98,428C112,430 118,444 116,452Z', [12, 402, 120, 454], 0, PEARL, 330);
+  crackle(svg, defs, 'M282,452C284,436 300,426 320,430C334,418 358,424 364,440C372,442 374,450 372,452Z', [280, 416, 374, 454], 0, PEARL, 331);
+  [[126, 452], [140, 452], [258, 452], [270, 452]].forEach(([x, y], i) => {
+    mk('path', { d: `M${x},${y}Q${x - 2},${y - 12} ${x - 8},${y - 18}M${x + 2},${y}Q${x + 4},${y - 14} ${x + 10},${y - 20}`, fill: 'none', stroke: 'url(#goldLine)', 'stroke-width': 1, opacity: 0.8 }, svg);
+  });
+}
+
+/** 호랑이: 따뜻한 빛 자개 + 검은 옻칠 줄무늬 (줄무늬는 자개를 비워 옻칠로 남긴 모양) */
+function tiger(svg, defs) {
+  const g = mk('g', {}, svg);
+  // 꼬리: 자개 띠 위에 옻칠 줄
+  const tail = 'M326,306C350,298 360,272 350,252C342,236 354,220 368,224';
+  mk('path', { d: tail, fill: 'none', stroke: '#F6D7A8', 'stroke-width': 7, 'stroke-linecap': 'round' }, g);
+  mk('path', { d: tail, fill: 'none', stroke: 'url(#sheen)', 'stroke-width': 7, 'stroke-linecap': 'round' }, g);
+  mk('path', { d: tail, fill: 'none', stroke: LACQ, 'stroke-width': 7.4, 'stroke-dasharray': '3 7' }, g);
+  const legFront = 'M158,338C156,366 154,392 156,408C157,418 172,418 174,408C176,392 178,368 182,348Z';
+  const legBack = 'M292,352C296,376 298,394 296,408C295,418 310,418 312,408C314,392 314,370 314,350Z';
+  const legFar = 'M196,360C196,380 194,396 196,408C197,416 210,416 211,408C212,394 212,378 214,362Z';
+  const body = 'M150,300C170,280 250,276 302,288C326,294 340,316 334,340C330,358 318,368 300,370C262,378 222,378 196,372C176,368 160,356 154,340C150,326 148,312 150,300Z';
+  const head = 'M92,302C92,272 116,256 142,260C166,264 180,284 178,308C176,332 156,348 132,348C108,348 92,330 92,302Z';
+  crackle(g, defs, legFar, [192, 356, 216, 420], 0, AMBER, 340);
+  crackle(g, defs, body, [146, 274, 338, 380], 0, AMBER, 341);
+  crackle(g, defs, legBack, [288, 346, 316, 420], 0, AMBER, 342);
+  crackle(g, defs, legFront, [152, 334, 184, 420], 0, AMBER, 343);
+  // 배와 가슴 흰 자개
+  crackle(g, defs, 'M168,350C200,368 250,372 296,364C280,374 230,378 196,372C182,368 172,360 168,350Z', [166, 346, 298, 380], 0, PEARL, 344);
+  // 귀
+  crackle(g, defs, 'M102,278C96,262 108,252 120,262Z', [94, 250, 122, 280], 0, AMBER, 345);
+  crackle(g, defs, 'M152,260C158,246 172,250 168,266Z', [150, 244, 172, 268], 0, AMBER, 346);
+  crackle(g, defs, head, [90, 256, 180, 350], 0, AMBER, 347);
+  // 줄무늬 (옻칠)
+  const stripe = (d, w) => mk('path', { d, fill: 'none', stroke: LACQ, 'stroke-width': w, 'stroke-linecap': 'round' }, g);
+  [[204, 282, 208, 300, 200, 318], [226, 280, 232, 300, 224, 322], [250, 280, 256, 302, 248, 326], [274, 284, 280, 304, 272, 330], [298, 290, 304, 310, 296, 334], [318, 300, 322, 316, 316, 336]]
+    .forEach(([x1, y1, cx, cy, x2, y2]) => stripe(`M${x1},${y1}Q${cx},${cy} ${x2},${y2}`, 3.6));
+  [[160, 344, 172, 350], [160, 362, 172, 366], [158, 380, 172, 382], [296, 380, 310, 380], [296, 394, 310, 394]].forEach(([x1, y1, x2, y2]) => stripe(`M${x1},${y1}L${x2},${y2}`, 2.4));
+  stripe('M122,266Q126,276 122,286', 2.6); stripe('M140,266Q136,276 140,286', 2.6); stripe('M131,262L131,282', 2.6);
+  stripe('M98,300Q104,304 102,312', 2.2); stripe('M172,298Q166,304 168,312', 2.2);
+  // 얼굴: 흰 자개 주둥이, 금빛 눈, 붉은 코
+  crackle(g, defs, 'M110,326C110,314 120,308 132,308C144,308 154,314 154,326C154,338 144,344 132,344C120,344 110,338 110,326Z', [108, 306, 156, 346], 0, PEARL, 348);
+  [[114, 298], [148, 298]].forEach(([x, y]) => {
+    mk('circle', { cx: x, cy: y, r: 7, fill: '#E9C46A' }, g);
+    mk('circle', { cx: x, cy: y, r: 7, fill: 'none', stroke: LACQ, 'stroke-width': 1.6 }, g);
+    mk('circle', { cx: x + 1, cy: y + 1, r: 3.4, fill: LACQ }, g);
+    mk('circle', { cx: x - 1.5, cy: y - 1.5, r: 1.2, fill: '#FFFFFF' }, g);
+  });
+  mk('path', { d: 'M126,314L138,314L132,321Z', fill: '#B5473C' }, g);
+  mk('path', { d: 'M132,321L132,326M132,326Q126,332 120,328M132,326Q138,332 144,328', fill: 'none', stroke: LACQ, 'stroke-width': 1.6, 'stroke-linecap': 'round' }, g);
+  // 수염 (자개 선)
+  mk('path', { d: 'M112,326L96,322M112,330L96,332M152,326L168,322M152,330L168,332', fill: 'none', stroke: 'url(#pearlLine)', 'stroke-width': 0.8 }, g);
+  // 발가락
+  [[160, 410], [200, 410], [300, 410]].forEach(([x, y]) => stripe(`M${x + 4},${y + 2}L${x + 4},${y + 6}M${x + 10},${y + 2}L${x + 10},${y + 6}`, 1.4));
+}
+
+/* ---------------- 버튼부 ---------------- */
+function keypad(svg, defs, soft) {
+  text(svg, 70, 499, 14, soft[0], { 'text-anchor': 'middle', 'font-weight': 700 });
+  text(svg, 314, 499, 14, soft[2], { 'text-anchor': 'middle', 'font-weight': 700 });
+  strip(svg, 'M48,509H92', 3, 3);
+  strip(svg, 'M292,509H336', 3, 4);
+  // 방향키: 옻칠 고리 + 자개 띠
+  mk('circle', { cx: 192, cy: 534, r: 52, fill: V.key }, svg);
+  mk('circle', { cx: 192, cy: 534, r: 52, fill: 'url(#gloss)' }, svg);
+  // 방향키 바깥 링: 가는 자개 조각 띠 + 금선
+  crackle(svg, defs, 'M244,534A52,52 0 1 1 140,534A52,52 0 1 1 244,534ZM240.5,534A48.5,48.5 0 1 0 143.5,534A48.5,48.5 0 1 0 240.5,534Z', [138, 480, 246, 588], 0, PEARL, 5);
+  strip(svg, 'M238,534A46,46 0 1 1 146,534A46,46 0 1 1 238,534Z', 0.6, 5, 'gold');
+  [[192, 494, 0], [192, 574, 180], [152, 534, 270], [232, 534, 90]].forEach(([x, y, r]) =>
+    mk('path', { d: 'M-5,3L0,-3L5,3', fill: 'none', stroke: 'url(#pearlLine)', 'stroke-width': 1.6, transform: `translate(${x},${y}) rotate(${r})` }, svg));
+  crackle(svg, defs, 'M170,534A22,22 0 1 1 214,534A22,22 0 1 1 170,534Z', [168, 510, 216, 558], 9, PEARL, 6);
+  mk('circle', { cx: 192, cy: 534, r: 18.5, fill: '#0B0908' }, svg);
+  text(svg, 192, 539, 13, soft[1], { 'text-anchor': 'middle', 'font-weight': 800 });
+  // 통화(초록 자개)·종료(붉은 옻칠)
+  mk('path', { d: 'M60,543Q61,561 80,563M56,546L64,539M77,567L84,559', fill: 'none', stroke: '#BDE7C8', 'stroke-width': 3.6, 'stroke-linecap': 'round' }, svg);
+  mk('path', { d: 'M300,557Q314,546 328,557M297,553L302,561M331,553L326,561', fill: 'none', stroke: '#C9463C', 'stroke-width': 3.6, 'stroke-linecap': 'round' }, svg);
+  strip(svg, 'M40,592H344', 0.7, 7, 'gold');
+  const subs = ['ㅣ', 'ㆍ', 'ㅡ', 'ㄱㅋ', 'ㄴㄹ', 'ㄷㅌ', 'ㅂㅍ', 'ㅅㅎ', 'ㅈㅊ', '', 'ㅇㅁ', ''];
+  ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'].forEach((n, i) => {
+    const r = Math.floor(i / 3), c = i % 3, x = 22 + c * 114, y = 598 + r * 54;
+    const kd = `M${x + 20},${y + 6}H${x + 94}Q${x + 108},${y + 6} ${x + 108},${y + 20}V${y + 35}Q${x + 108},${y + 49} ${x + 94},${y + 49}H${x + 20}Q${x + 6},${y + 49} ${x + 6},${y + 35}V${y + 20}Q${x + 6},${y + 6} ${x + 20},${y + 6}Z`;
+    mk('path', { d: kd, fill: V.key }, svg);
+    mk('path', { d: kd, fill: 'url(#gloss)', opacity: 1.2 }, svg);
+    strip(svg, kd, 0.9, 20 + i);
+    // 왼쪽 위 모서리에 자개 빛 한 줄
+    mk('path', { d: `M${x + 18},${y + 9.5}H${x + 44}`, fill: 'none', stroke: 'url(#pearlLine)', 'stroke-width': 1.4, 'stroke-linecap': 'round', opacity: 0.45 }, svg);
+    const hasSub = subs[i] !== '';
+    text(svg, x + (hasSub ? 46 : 57), y + 35, 22, n, { 'text-anchor': hasSub ? 'end' : 'middle', 'font-weight': 600 });
+    if (hasSub) text(svg, x + 52, y + 33, 11, subs[i], { opacity: 0.6 });
+  });
+}
+
+/* ---------------- 홈 ---------------- */
+(function home() {
+  const svg = document.getElementById('home'); const defs = setup(svg);
+  const pd = panel(svg, defs);
+  const scene = mk('g', { 'clip-path': clip(defs, pd) }, svg);
+  // 까치호랑이: 소나무 가지 위 까치, 그 아래 호랑이 (민화의 전통 소재를 새로 그림)
+  mk('circle', { cx: 58, cy: 72, r: 46, fill: 'url(#moonGlow)' }, scene);
+  crackle(scene, defs, 'M36,72A22,22 0 1 1 80,72A22,22 0 1 1 36,72Z', [34, 48, 82, 96], 0, PEARL, 12);
+  const r = rng(4);
+  for (let i = 0; i < 18; i++) { const x = 30 + r() * 324, y = 34 + r() * 200; if ((x > 200 && y < 170) || (x < 200 && y > 90 && y < 170)) continue; mk('circle', { cx: F(x), cy: F(y), r: F(0.8 + r() * 1.1), fill: PEARL[i % PEARL.length], opacity: 0.8 }, scene); }
+  pine(scene, defs);
+  magpie(scene, defs, 104, 112);
+  cloudMotif(scene, defs, 40, 232, 0.8, 360);
+  cloudMotif(scene, defs, 236, 214, 0.6, 361);
+  rocks(scene, defs);
+  tiger(scene, defs);
+  statusBar(svg);
+  text(svg, 354, 76, 15, '폴더폰 모드', { 'text-anchor': 'end', 'font-weight': 700 });
+  text(svg, 354, 95, 12, '11월 29일 (일)', { 'text-anchor': 'end', opacity: 0.85 });
+  text(svg, 354, 156, 52, '7:03', { 'text-anchor': 'end', 'font-weight': 300, 'letter-spacing': 1.5 });
+  text(svg, 228, 156, 15, '오전', { 'text-anchor': 'end', 'letter-spacing': 1 });
+  // 힌지
+  mk('rect', { x: 34, y: 458, width: 316, height: 14, rx: 7, fill: V.key }, svg);
+  strip(svg, 'M44,465H340', 1, 9, 'gold');
+  keypad(svg, defs, ['해제', '메뉴', '설정']);
+})();
+
+/* ---------------- 메뉴 ---------------- */
+(function menu() {
+  const svg = document.getElementById('menu'); const defs = setup(svg);
+  const pd = panel(svg, defs);
+  const scene = mk('g', { 'clip-path': clip(defs, pd) }, svg);
+  // 배경에 옅은 구름무늬와 달 (글자를 가리지 않게 작게, 가장자리에)
+  const bg = mk('g', { opacity: 0.35 }, scene);
+  crackle(bg, defs, 'M330,420A30,30 0 1 1 390,420A30,30 0 1 1 330,420Z', [328, 388, 392, 452], 6, PEARL, 5);
+  cloudMotif(bg, defs, 20, 430, 0.9, 7);
+  statusBar(svg);
+  text(svg, 30, 72, 17, '메뉴', { 'font-weight': 700 });
+  // 아이콘: 옻칠 원판 + 자개 테 + 자개 그림
+  const glyphs = {
+    1: 'M-7,-8Q-6,6 8,8M-10,-6L-5,-11M5,11L10,6',
+    2: 'M-10,-7Q-10,-10 -7,-10H7Q10,-10 10,-7V3Q10,6 7,6H-2L-8,11L-6,6H-7Q-10,6 -10,3Z',
+    3: 'M-5,-6A5,5 0 1 1 5,-6A5,5 0 1 1 -5,-6ZM-10,10Q-10,1 0,1Q10,1 10,10',
+    4: 'M-9,1A9,9 0 1 1 9,1A9,9 0 1 1 -9,1ZM0,1V-5M0,1L4,4',
+    5: 'M-11,-4Q-11,-6 -9,-6H-5L-3,-9H3L5,-6H9Q11,-6 11,-4V8Q11,10 9,10H-9Q-11,10 -11,8ZM-5,2A5,5 0 1 1 5,2A5,5 0 1 1 -5,2Z',
+  };
+  const labels = ['전화', '문자', '연락처', '알람', '카메라', '카카오톡', '지도', '비어 있음', '비어 있음'];
+  for (let i = 0; i < 9; i++) {
+    const r = Math.floor(i / 3), c = i % 3, cx = 74 + c * 118, cy = 132 + r * 112, slot = i + 1;
+    if (slot === 6) {
+      const sel = `M${cx - 50},${cy - 44}H${cx + 50}Q${cx + 56},${cy - 44} ${cx + 56},${cy - 38}V${cy + 50}Q${cx + 56},${cy + 56} ${cx + 50},${cy + 56}H${cx - 50}Q${cx - 56},${cy + 56} ${cx - 56},${cy + 50}V${cy - 38}Q${cx - 56},${cy - 44} ${cx - 50},${cy - 44}Z`;
+      mk('path', { d: sel, fill: 'rgba(255,255,255,0.06)' }, scene);
+      strip(scene, sel, 1.4, 50);
+    }
+    text(scene, cx - 48, cy - 30, 11, String(slot), { opacity: 0.7, 'font-weight': 700 });
+    const empty = slot >= 8;
+    if (empty) {
+      strip(scene, `M${cx + 24},${cy}A24,24 0 1 1 ${cx - 24},${cy}A24,24 0 1 1 ${cx + 24},${cy}Z`, 1, 60 + i);
+      text(scene, cx, cy + 8, 22, '+', { 'text-anchor': 'middle', opacity: 0.6 });
+    } else {
+      crackle(scene, defs, `M${cx - 26},${cy}A26,26 0 1 1 ${cx + 26},${cy}A26,26 0 1 1 ${cx - 26},${cy}Z`, [cx - 28, cy - 28, cx + 28, cy + 28], 5, PEARL, 30 + i);
+      mk('circle', { cx, cy, r: 23.2, fill: '#0B0908' }, scene);
+      if (glyphs[slot]) mk('path', { d: glyphs[slot], transform: `translate(${cx},${cy})`, fill: 'none', stroke: 'url(#pearlLine)', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, scene);
+      else text(scene, cx, cy + 7, 19, labels[i][0], { 'text-anchor': 'middle', 'font-weight': 700 });
+    }
+    text(scene, cx, cy + 44, 13, labels[i], { 'text-anchor': 'middle', opacity: empty ? 0.5 : 1, 'font-weight': slot === 6 ? 700 : 400 });
+  }
+  mk('rect', { x: 34, y: 458, width: 316, height: 14, rx: 7, fill: V.key }, svg);
+  strip(svg, 'M44,465H340', 1, 9, 'gold');
+  keypad(svg, defs, ['', '열기', '뒤로']);
+})();
+</script>
