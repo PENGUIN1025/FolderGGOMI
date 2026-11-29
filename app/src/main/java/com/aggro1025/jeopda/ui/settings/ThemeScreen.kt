@@ -1,15 +1,10 @@
 package com.aggro1025.jeopda.ui.settings
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -89,8 +84,7 @@ fun ThemeScreen(
                 if(sel == null) Text("구매 복원", style = t(12.sp, ScrFixed.accent), modifier = Modifier.clickable(enabled = !busy, onClick = onRestore).padding(8.dp))
             }
             if(sel == null) {
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Text("일상을 접는 나만의 방식.", style = t(14.sp, ScrFixed.dim))
+                Text("일상을 접는 나만의 방식.", style = t(14.sp, ScrFixed.dim))
                     items.firstOrNull { it.applied }?.let { current ->
                         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ShopSoft).clickable { selectedId = current.theme.id }.padding(18.dp)) {
                             Text("현재 적용 중인 테마", style = t(12.sp, ScrFixed.accent))
@@ -104,6 +98,7 @@ fun ThemeScreen(
                             }
                         }
                     }
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     val groups = listOf("기본 컬렉션" to items.filter { !it.theme.paid }, "나전칠기 컬렉션" to items.filter { it.theme.najeon }, "꼬미와 꼬돌" to items.filter { it.theme.character }, "구름 컬렉션" to items.filter { it.theme.cloud })
                     groups.forEach { (title, group) ->
                         val visible = group.filter { when(filter) { 1 -> !it.theme.paid; 2 -> it.theme.paid; 3 -> it.owned; else -> true } }
@@ -169,24 +164,14 @@ fun ThemeScreen(
 
 @Composable
 private fun ShopTile(item: ThemeItem, modifier: Modifier, onClick: () -> Unit) {
-    val context = LocalContext.current
-    val asset = when(item.theme) {
-        FolderTheme.KKOMI -> "kkomi_final.webp"
-        FolderTheme.KKODOL -> "kkodol_final.webp"
-        FolderTheme.KKOMI_DUO -> "kkomi_duo_final.webp"
-        FolderTheme.NAJEON_TIGER -> "najeon_tiger_art.webp"
-        FolderTheme.NAJEON_SANSU -> "najeon_sansu_art.webp"
-        else -> null
-    }
-    val image = remember(asset, context) { asset?.let { name -> runCatching { context.assets.open(name).use { android.graphics.BitmapFactory.decodeStream(it)?.asImageBitmap() } }.getOrNull() } }
-    Column(modifier.clip(RoundedCornerShape(18.dp)).background(ScrFixed.panel).clickable(onClick = onClick)) {
-        BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(0.85f).background(ShopSoft), contentAlignment = Alignment.Center) {
-            if(image != null) Image(image, contentDescription = item.theme.label, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-            else ThemePreview(item.theme, min(maxWidth, maxHeight * (384f / 832f)))
+    val shape = RoundedCornerShape(18.dp)
+    Column(modifier.clip(shape).background(ScrFixed.panel).border(1.dp, if(item.applied) ScrFixed.accent else ShopSoft, shape).clickable(onClick = onClick)) {
+        BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(0.65f).background(ShopSoft).padding(6.dp), contentAlignment = Alignment.Center) {
+            ThemePreview(item.theme, min(maxWidth, maxHeight * (384f / 832f)))
         }
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Text(item.theme.label, style = t(14.sp, weight = FontWeight.Bold))
-            Text(when { item.applied -> "적용 중"; !item.theme.paid -> "무료"; item.owned -> "보유 중"; else -> item.price ?: item.theme.fallbackPrice.orEmpty() }, style = t(12.sp, ScrFixed.accent))
+            Text(when { item.applied -> "✓ 적용 중"; !item.theme.paid -> "무료"; item.owned -> "보유 중"; else -> item.price ?: item.theme.fallbackPrice.orEmpty() }, style = t(12.sp, ScrFixed.accent))
         }
     }
 }
