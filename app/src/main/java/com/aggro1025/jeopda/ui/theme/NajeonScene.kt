@@ -159,6 +159,7 @@ class Crane(seed: Int) {
     val neck = pathOf("M-22,-3C-32,-5 -40,-11 -47,-15")
     /** 날렵한 머리 (뒤통수에서 부리 쪽으로 가늘어짐) */
     val head = pathOf("M-46,-15C-47,-19.5 -53,-21.2 -58,-18.4C-59.6,-17.3 -60,-15.6 -59,-14.2C-54,-11.8 -48.5,-12 -46,-15Z")
+    val headCr = crackle(head, Rect(-61f, -22f, -45f, -11f), NJ.pearl, seed + 4)
     val crown = pathOf("M-50,-19.2C-51.5,-21.2 -55,-21.4 -56.5,-19.6C-54.5,-19 -52,-18.6 -50,-19.2Z")
     val legs = pathOf("M26,2L58,8M24,4L56,12")
     val tips = pathOf("M44,-84L36,-70M40,-78L30,-66")
@@ -398,8 +399,7 @@ private fun DrawScope.drawNajeon(art: NajeonCraneArt, st: NajeonState, full: Boo
                 drawPath(cr.legs, NJ.pearlLine, 0.9f, Stroke(1f, cap = StrokeCap.Round))
                 drawPath(cr.neck, NJ.pearlLine, 0.95f, Stroke(2f, cap = StrokeCap.Round))
                 drawPath(cr.beak, NJ.gold)
-                drawPath(cr.head, Color(0xFFF4F0FA))
-                drawPath(cr.head, NJ.sheen)
+                drawCrackle(cr.headCr, sw, swA)
                 drawPath(cr.crown, NJ.red)
                 drawCircle(NJ.lacquer, 0.75f, Offset(-55.5f, -16.4f))
                 rotate(ph * flapAmp, Offset(2f, -4f)) {
