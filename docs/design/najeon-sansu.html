@@ -29,7 +29,9 @@ const VARIANTS = {
   red: { body: ['#9A2E25', '#6E1C16', '#44100C'], panel: ['#2A3566', '#151B3A'], key: '#3A0E0B', glow: 0.4 },
   brown: { body: ['#6B4630', '#47291B', '#2A170F'], panel: ['#2E4A6E', '#16243F'], key: '#2A1810', glow: 0.4 },
 };
-const V = VARIANTS[(location.hash || '#indigo').slice(1)] || VARIANTS.indigo;
+const V = VARIANTS[(location.hash || '#indigo').slice(1).split('-')[0]] || VARIANTS.indigo;
+/* #black-craft: 기법대로 고친 버전 (곡선은 짧은 직선 조각, 목·꽃잎은 통자개, 날개 깃털 결) */
+const CRAFT = location.hash.includes('craft');
 const LACQ = '#0D0A09', GAP = '#070505', RED = '#A8322A', GOLD = '#D9B877';
 // 자개 색: 보는 각도에 따라 분홍·청록·보라·흰빛이 섞여 보이게
 const PEARL = ['#FFD9EE', '#C6F3E6', '#D8CCFF', '#BEE2FF', '#FFF0CC', '#F6F2FF', '#DDFFF3', '#FFE2D8', '#CFEFFF', '#EBD6FF'];
@@ -64,6 +66,26 @@ function crackle(parent, defs, d, box, _cell, pal, seed) {
   return g;
 }
 /** 끊음질: 가는 자개 띠를 짧게 끊어 선을 만든다 */
+/** 곡선을 짧은 직선 자개 조각으로 이어 붙인다 (끊음질로 곡선 표현) */
+function segStroke(parent, d, w, seed, gold = false) {
+  if (!CRAFT) return strip(parent, d, w, seed, gold ? 'gold' : 'pearl');
+  const probe = mk('path', { d, fill: 'none', visibility: 'hidden' }, parent);
+  const L = probe.getTotalLength(); let out = '';
+  const n = Math.max(2, Math.round(L / 4.2));
+  for (let i = 0; i < n; i++) {
+    const a = probe.getPointAtLength(L * i / n), b = probe.getPointAtLength(L * (i + 1) / n);
+    const ux = (b.x - a.x), uy = (b.y - a.y), l = Math.hypot(ux, uy) || 1, g = Math.min(0.35, l * 0.12) / l;
+    out += `M${F(a.x + ux * g)},${F(a.y + uy * g)}L${F(b.x - ux * g)},${F(b.y - uy * g)}`;
+  }
+  probe.remove();
+  mk('path', { d: out, fill: 'none', stroke: gold ? 'url(#goldLine)' : 'url(#pearlLine)', 'stroke-width': w, 'stroke-linecap': 'butt', opacity: 0.95 }, parent);
+}
+/** 통자개(주름질): 한 장으로 오려 붙인 자개 조각 */
+function piece(parent, d, fill = 'url(#pearlPiece)') {
+  mk('path', { d, fill }, parent);
+  mk('path', { d, fill: 'url(#sheen)', opacity: 0.6 }, parent);
+  mk('path', { d, fill: 'none', stroke: GAP, 'stroke-width': 0.5 }, parent);
+}
 function strip(parent, d, w, seed, kind = 'pearl') {
   // 끊긴 점선 대신 이어진 가는 자개 선(또는 옻칠 금선)
   const g = mk('g', {}, parent);
@@ -86,6 +108,10 @@ function setup(svg) {
   [[0, '#8A6A3A'], [0.5, '#E6CB8E'], [1, '#A4824B']].forEach(([o, c]) => mk('stop', { offset: o, 'stop-color': c }, gl));
   const pt = mk('linearGradient', { id: 'pearlText', x1: 0, y1: 0, x2: 1, y2: 1 }, defs);
   [[0, '#FFFFFF'], [0.3, '#E8EEF3'], [0.55, '#F3E3EE'], [0.8, '#DDEFF0'], [1, '#E4E2F6']].forEach(([o, c]) => mk('stop', { offset: o, 'stop-color': c }, pt));
+  const pp = mk('linearGradient', { id: 'pearlPiece', x1: 0, y1: 0, x2: 1, y2: 1 }, defs);
+  [[0, '#FBF6FF'], [0.4, '#DDF3EE'], [0.7, '#F9E3EF'], [1, '#DCE6FF']].forEach(([o, c]) => mk('stop', { offset: o, 'stop-color': c }, pp));
+  const pk = mk('linearGradient', { id: 'pinkPiece', x1: 0, y1: 0, x2: 1, y2: 1 }, defs);
+  [[0, '#FFF4F7'], [0.6, '#F9D9E6'], [1, '#F2CFE8']].forEach(([o, c]) => mk('stop', { offset: o, 'stop-color': c }, pk));
   const moonGlow = mk('radialGradient', { id: 'moonGlow' }, defs);
   mk('stop', { offset: 0.5, 'stop-color': '#EAF2FF', 'stop-opacity': V.glow }, moonGlow);
   const pg = mk('linearGradient', { id: 'panelBg', x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
@@ -117,7 +143,7 @@ function statusBar(svg) {
 function cloudMotif(svg, defs, x, y, s, seed) {
   const d = `M${x},${y}a${10 * s},${10 * s} 0 0 1 ${16 * s},${-9 * s}a${13 * s},${13 * s} 0 0 1 ${24 * s},${2 * s}a${10 * s},${10 * s} 0 0 1 ${12 * s},${13 * s}a${7 * s},${7 * s} 0 0 1 ${-4 * s},${12 * s}h${-46 * s}a${9 * s},${9 * s} 0 0 1 ${-2 * s},${-18 * s}Z`;
   crackle(svg, defs, d, [x - 12 * s, y - 24 * s, x + 56 * s, y + 20 * s], 5.5 * s, PEARL, seed);
-  strip(svg, `M${x + 50 * s},${y + 18 * s}c${10 * s},${2 * s} ${20 * s},${-2 * s} ${22 * s},${-10 * s}c${2 * s},${-7 * s} ${-6 * s},${-10 * s} ${-10 * s},${-6 * s}`, 1.2, seed);
+  segStroke(svg, `M${x + 50 * s},${y + 18 * s}c${10 * s},${2 * s} ${20 * s},${-2 * s} ${22 * s},${-10 * s}c${2 * s},${-7 * s} ${-6 * s},${-10 * s} ${-10 * s},${-6 * s}`, 1.3, seed);
 }
 
 /** 학: 날개를 편 채 달 쪽으로 난다 */
@@ -129,31 +155,47 @@ function crane(svg, defs, ox, oy, k, seed) {
   crackle(svg, defs, wingDown, [ox - 10 * k, oy - 10 * k, ox + 80 * k, oy + 36 * k], 5, PEARL, seed + 1);
   crackle(svg, defs, wingUp, [ox - 24 * k, oy - 90 * k, ox + 50 * k, oy + 2 * k], 5, PEARL, seed + 2);
   crackle(svg, defs, body, [ox - 26 * k, oy - 14 * k, ox + 32 * k, oy + 12 * k], 4.5, PEARL, seed + 3);
-  // 날개 끝 검은 깃 (옻칠로 남김) 대신 금빛 깃선
-  mk('path', { d: `M${T(44, -84)}L${T(36, -70)}M${T(40, -78)}L${T(30, -66)}`, stroke: GOLD, 'stroke-width': 1, opacity: 0.8 }, svg);
-  // 목과 머리
-  strip(svg, `M${T(-22, -3)}C${T(-32, -5)} ${T(-40, -11)} ${T(-47, -15)}`, 2 * k, seed);
+  if (CRAFT) {
+    // 날개에 새긴 깃털 결 + 날개 끝 검은 깃(옻칠로 남김)
+    const eng = (a, b) => mk('path', { d: `M${T(a[0], a[1])}L${T(b[0], b[1])}`, stroke: LACQ, 'stroke-width': F(0.75 * k), opacity: 0.6 }, svg);
+    [[[0, -10], [26, -72]], [[4, -8], [33, -66]], [[8, -6], [32, -50]], [[10, -5], [27, -36]], [[6, -14], [18, -58]]].forEach(([a, b]) => eng(a, b));
+    [[[14, 6], [60, 26]], [[18, 4], [52, 18]], [[24, 4], [44, 12]]].forEach(([a, b]) => eng(a, b));
+    mk('path', { d: `M${T(44, -84)}L${T(33, -61)}L${T(25, -66)}Z`, fill: LACQ }, svg);
+    mk('path', { d: `M${T(74, 30)}L${T(57, 27)}L${T(55, 22)}Z`, fill: LACQ }, svg);
+    mk('path', { d: `M${T(44, -84)}L${T(33, -61)}`, stroke: 'url(#goldLine)', 'stroke-width': 0.8 }, svg);
+    // 목: 끝이 가늘어지는 통자개 한 장
+    piece(svg, `M${T(-22, -6)}C${T(-32, -8)} ${T(-40, -13.5)} ${T(-47, -16.6)}L${T(-46.4, -13.6)}C${T(-39, -9)} ${T(-31, -1)} ${T(-21, 0)}Z`);
+  } else {
+    mk('path', { d: `M${T(44, -84)}L${T(36, -70)}M${T(40, -78)}L${T(30, -66)}`, stroke: GOLD, 'stroke-width': 1, opacity: 0.8 }, svg);
+    strip(svg, `M${T(-22, -3)}C${T(-32, -5)} ${T(-40, -11)} ${T(-47, -15)}`, 2 * k, seed);
+  }
   // 날렵한 머리와 길고 뾰족한 부리
   mk('path', { d: `M${T(-58.6, -17.8)}L${T(-79, -15.4)}L${T(-58.8, -14.4)}Z`, fill: GOLD }, svg);
   crackle(svg, defs, `M${T(-46, -15)}C${T(-47, -19.5)} ${T(-53, -21.2)} ${T(-58, -18.4)}C${T(-59.6, -17.3)} ${T(-60, -15.6)} ${T(-59, -14.2)}C${T(-54, -11.8)} ${T(-48.5, -12)} ${T(-46, -15)}Z`, [ox - 61 * k, oy - 22 * k, ox - 45 * k, oy - 11 * k], 0, PEARL, seed + 4);
   mk('path', { d: `M${T(-50, -19.2)}C${T(-51.5, -21.2)} ${T(-55, -21.4)} ${T(-56.5, -19.6)}C${T(-54.5, -19)} ${T(-52, -18.6)} ${T(-50, -19.2)}Z`, fill: RED }, svg);
   mk('circle', { cx: F(ox - 55.5 * k), cy: F(oy - 16.4 * k), r: F(0.75 * k), fill: LACQ }, svg);
   // 다리
-  strip(svg, `M${T(26, 2)}L${T(58, 8)}M${T(24, 4)}L${T(56, 12)}`, 1 * k, seed);
+  segStroke(svg, `M${T(26, 2)}L${T(58, 8)}`, 1.1 * k, seed); segStroke(svg, `M${T(24, 4)}L${T(56, 12)}`, 1.1 * k, seed + 1);
 }
 
 /** 매화 가지 */
 function plum(svg, defs, seed) {
   const branch = 'M372,446C352,428 336,412 318,402C302,394 286,380 272,360C262,346 250,338 232,332L234,328C252,333 266,342 276,356C290,375 305,389 321,397C340,407 356,422 372,438Z';
   crackle(svg, defs, branch, [228, 324, 374, 448], 4, ['#E6DCCB', '#F2EADB', '#D9CDB8'], seed);
-  strip(svg, 'M300,384C296,368 296,350 306,334', 2, seed);
+  segStroke(svg, 'M300,384C296,368 296,350 306,334', 2, seed);
   [[262, 344, 1], [234, 330, 0.85], [306, 332, 0.9], [322, 398, 1.05], [348, 422, 0.9], [290, 372, 0.7]].forEach(([cx, cy, s], i) => {
     let d = '';
     for (let k = 0; k < 5; k++) {
       const a = -Math.PI / 2 + k * 2 * Math.PI / 5, px = cx + Math.cos(a) * 5.2 * s, py = cy + Math.sin(a) * 5.2 * s, rr = 4.6 * s;
       d += `M${F(px - rr)},${F(py)}a${F(rr)},${F(rr)} 0 1 0 ${F(rr * 2)},0a${F(rr)},${F(rr)} 0 1 0 ${F(-rr * 2)},0Z`;
     }
-    crackle(svg, defs, d, [cx - 12 * s, cy - 12 * s, cx + 12 * s, cy + 12 * s], 3.2, PINK, seed + 10 + i);
+    if (CRAFT) {
+      // 꽃잎은 한 장씩 통자개로
+      for (let k = 0; k < 5; k++) {
+        const a = -Math.PI / 2 + k * 2 * Math.PI / 5, px = cx + Math.cos(a) * 5.2 * s, py = cy + Math.sin(a) * 5.2 * s, rr = 4.4 * s;
+        piece(svg, `M${F(px - rr)},${F(py)}a${F(rr)},${F(rr)} 0 1 0 ${F(rr * 2)},0a${F(rr)},${F(rr)} 0 1 0 ${F(-rr * 2)},0Z`, 'url(#pinkPiece)');
+      }
+    } else crackle(svg, defs, d, [cx - 12 * s, cy - 12 * s, cx + 12 * s, cy + 12 * s], 3.2, PINK, seed + 10 + i);
     mk('circle', { cx, cy, r: 2 * s, fill: GOLD }, svg);
   });
 }
@@ -239,7 +281,9 @@ function seaWaves(svg, y0, rows) {
     for (let x = -13 + off; x < 400; x += 26) {
       for (let k = 0; k < 3; k++) {
         const rr = 13 - k * 4;
-        mk('path', { d: `M${x - rr},${y}A${rr},${rr} 0 0 1 ${x + rr},${y}`, fill: 'none', stroke: k === 0 ? 'url(#pearlLine)' : 'url(#goldLine)', 'stroke-width': k === 0 ? 1.4 : 0.9, opacity: k === 0 ? 0.95 : 0.6 }, svg);
+        // 바탕 무늬로 물러나게: 가늘고 옅게, 안쪽 고리는 하나만
+        if (k === 2) continue;
+        mk('path', { d: `M${x - rr},${y}A${rr},${rr} 0 0 1 ${x + rr},${y}`, fill: 'none', stroke: k === 0 ? 'url(#pearlLine)' : 'url(#goldLine)', 'stroke-width': k === 0 ? 0.9 : 0.6, opacity: (k === 0 ? 0.55 : 0.3) * (0.7 + row * 0.15) }, svg);
       }
     }
   }
@@ -247,7 +291,10 @@ function seaWaves(svg, y0, rows) {
 
 function sansu(svg, defs) {
   // 구름과 학
-  cloudMotif(svg, defs, 30, 66, 0.95, 610);
+  // 보름달과 그 아래 걸린 구름
+  mk('circle', { cx: 74, cy: 74, r: 52, fill: 'url(#moonGlow)' }, svg);
+  crackle(svg, defs, 'M48,74A26,26 0 1 1 100,74A26,26 0 1 1 48,74Z', [46, 46, 102, 102], 0, PEARL, 605);
+  cloudMotif(svg, defs, 36, 104, 0.85, 610);
   cloudMotif(svg, defs, 112, 104, 0.7, 611);
   crane(svg, defs, 150, 152, 0.42, 620);
   // 먼 산: 밝은 청록 자개 조각, 봉우리마다 끊음질 능선
@@ -381,7 +428,7 @@ function keypad(svg, defs, soft) {
     } else {
       crackle(scene, defs, `M${cx - 26},${cy}A26,26 0 1 1 ${cx + 26},${cy}A26,26 0 1 1 ${cx - 26},${cy}Z`, [cx - 28, cy - 28, cx + 28, cy + 28], 5, PEARL, 30 + i);
       mk('circle', { cx, cy, r: 23.2, fill: '#0B0908' }, scene);
-      if (glyphs[slot]) mk('path', { d: glyphs[slot], transform: `translate(${cx},${cy})`, fill: 'none', stroke: 'url(#pearlLine)', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, scene);
+      if (glyphs[slot]) { if (CRAFT) { const gg = mk('g', { transform: `translate(${cx},${cy})` }, scene); glyphs[slot].split('M').filter(Boolean).forEach((sub, j) => segStroke(gg, 'M' + sub, 2, slot * 10 + j)); } else mk('path', { d: glyphs[slot], transform: `translate(${cx},${cy})`, fill: 'none', stroke: 'url(#pearlLine)', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, scene); }
       else text(scene, cx, cy + 7, 19, labels[i][0], { 'text-anchor': 'middle', 'font-weight': 700 });
     }
     text(scene, cx, cy + 44, 13, labels[i], { 'text-anchor': 'middle', opacity: empty ? 0.5 : 1, 'font-weight': slot === 6 ? 700 : 400 });
