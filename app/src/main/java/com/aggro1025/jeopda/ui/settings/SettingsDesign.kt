@@ -157,10 +157,14 @@ fun SettingsDesign(
                         Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(androidx.compose.ui.graphics.Color.White),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Image(
-                            painterResource(R.drawable.ic_launcher_foreground),
-                            null,
-                            Modifier.size(38.dp).graphicsLayer(scaleX = 1.35f, scaleY = 1.35f),
+                        androidx.compose.ui.viewinterop.AndroidView(
+                            factory = { context ->
+                                android.widget.ImageView(context).apply {
+                                    setImageDrawable(context.packageManager.getApplicationIcon(context.applicationInfo))
+                                    scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+                                }
+                            },
+                            modifier = Modifier.size(38.dp),
                         )
                     }
                     Spacer(Modifier.width(12.dp))
