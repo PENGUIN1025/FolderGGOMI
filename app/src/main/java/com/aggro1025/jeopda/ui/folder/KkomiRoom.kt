@@ -164,6 +164,18 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
         val w=art.width*factor;val h=art.height*factor
         translate(((size.width-visibleWidth*factor)/2-trim*factor),size.height-h) {
             drawImage(art,srcOffset=androidx.compose.ui.unit.IntOffset(trim,0),srcSize=IntSize(visibleWidth,art.height),dstOffset=androidx.compose.ui.unit.IntOffset((trim*factor).toInt(),0),dstSize=IntSize((visibleWidth*factor).toInt().coerceAtLeast(1),h.toInt().coerceAtLeast(1)))
+            // Animate only the interior of the yarn ball, preserving its outline and string.
+            val yarnAge=now-(events["yarn"]?:0L)
+            if(!duo && !dark && yarnAge in 0L..1000L) {
+                val c=Offset(.252f*w,.786f*h)
+                val radius=.071f*w
+                val mask=Path().apply {addOval(androidx.compose.ui.geometry.Rect(c-Offset(radius,radius),Size(radius*2,radius*2)))}
+                clipPath(mask) {
+                    rotate(360f*yarnAge/1000f,c) {
+                        drawImage(art,dstSize=IntSize(w.toInt().coerceAtLeast(1),h.toInt().coerceAtLeast(1)))
+                    }
+                }
+            }
             val unit=w/540f
             fun point(x:Float,y:Float)=Offset(x/540f*w,y/644f*h)
             if(!duo && !lampOn) {
