@@ -183,7 +183,7 @@ fun SettingsDesign(
                 }
                 if (ui.smartEndText != null) {
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Card).padding(14.dp),
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Card).padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(Modifier.weight(1f)) {
@@ -203,10 +203,10 @@ fun SettingsDesign(
                 }
                 if (!ui.setupDone) StepHeader(page)
                 else if (detail != null) {
-                    Row(Modifier.fillMaxWidth().clickable { detail = null }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("‹  설정", style = t(16.sp, ScrFixed.accent, FontWeight.Bold))
+                    Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("‹  설정", style = t(16.sp, ScrFixed.accent, FontWeight.Bold), modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(SoftFill).clickable { detail = null }.padding(12.dp))
                         Spacer(Modifier.width(16.dp))
-                        Text(detail.orEmpty(), style = t(18.sp, weight = FontWeight.Bold))
+                        Text(if(detail == "기타") "스마트폰 모드 설정" else detail.orEmpty(), style = t(20.sp, weight = FontWeight.Bold))
                     }
                 }
 
@@ -253,6 +253,15 @@ fun SettingsDesign(
                     }
                     Text("JEOPDA · ${ui.version}", style = t(12.sp, ScrFixed.dim), modifier = Modifier.align(Alignment.CenterHorizontally).padding(12.dp))
                 } else if ((ui.setupDone && detail == "권한 관리") || (!ui.setupDone && page == 0)) PermissionPage(ui, cb) else {
+                    if (ui.setupDone && detail != null) {
+                        val description = when(detail) {
+                            "폴더폰 메뉴" -> "자주 쓰는 앱을 폴더폰 메뉴에 배치하세요."
+                            "알림 관리" -> "필요한 알림만 받아보세요."
+                            "화면 스타일" -> "편안한 화면 색상을 선택하세요."
+                            else -> "스마트폰 모드의 홈 화면을 설정하세요."
+                        }
+                        Text(description, style = t(14.sp, ScrFixed.dim), modifier = Modifier.padding(vertical = 8.dp))
+                    }
                     if (!ui.setupDone || detail == "화면 스타일") {
                     Section("화면 스타일")
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Card).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -399,7 +408,7 @@ private fun AppSettingsPage(ui: SettingsUi, cb: SettingsCallbacks, detail: Strin
         Text("전화·문자·알람·재난문자는 항상 와요", style = t(12.sp, ScrFixed.dim))
         ui.allowedNotifApps.forEach { app ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("· ${app.label}", style = t(14.sp), modifier = Modifier.weight(1f))
+                Text(app.label, style = t(15.sp), modifier = Modifier.weight(1f).padding(vertical = 12.dp))
                 if (ui.editable) {
                     Text(
                         "빼기",
@@ -413,7 +422,7 @@ private fun AppSettingsPage(ui: SettingsUi, cb: SettingsCallbacks, detail: Strin
             Text(
                 "+ 앱 추가",
                 style = t(14.sp, ScrFixed.accent, FontWeight.Bold),
-                modifier = Modifier.clickable(onClick = cb::onAddNotifApp).padding(vertical = 3.dp),
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(SoftFill).clickable(onClick = cb::onAddNotifApp).padding(14.dp),
             )
         }
         if (!ui.editable) Text("폴더폰 모드에서는 보기만 할 수 있어요", style = t(12.sp, ScrFixed.dim))
@@ -421,10 +430,12 @@ private fun AppSettingsPage(ui: SettingsUi, cb: SettingsCallbacks, detail: Strin
 
     }
     if(detail == null || detail == "기타") {
-    Section("기타")
+    Section(if(detail == null) "기타" else "홈 화면")
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Card)) {
-        LinkRow("해제 기록", "사유·사용 시간", cb::onHistory)
-        Divider()
+        if(detail == null) {
+            LinkRow("해제 기록", "사유·사용 시간", cb::onHistory)
+            Divider()
+        }
         LinkRow("스마트폰 모드 홈 화면", ui.smartHomeLabel, cb::onSmartHome)
         Divider()
         LinkRow(
@@ -432,10 +443,12 @@ private fun AppSettingsPage(ui: SettingsUi, cb: SettingsCallbacks, detail: Strin
             if (ui.smartHomeFresh) "켜짐" else "꺼짐",
             cb::onToggleSmartHomeFresh,
         )
-        Divider()
-        LinkRow("개인정보처리방침", "", cb::onPrivacy)
-        Divider()
-        LinkRow("오픈소스 라이선스", "", cb::onLicenses)
+        if(detail == null) {
+            Divider()
+            LinkRow("개인정보처리방침", "", cb::onPrivacy)
+            Divider()
+            LinkRow("오픈소스 라이선스", "", cb::onLicenses)
+        }
     }
     }
 }
@@ -458,7 +471,7 @@ private fun SecondaryButton(text: String, onClick: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(Color(0x33FFFFFF))
+            .background(SoftFill)
             .clickable(onClick = onClick)
             .padding(vertical = 12.dp),
         contentAlignment = Alignment.Center,
@@ -483,11 +496,11 @@ private fun StepRow(n: Int, s: SetupStep, onClick: () -> Unit) {
             Modifier
                 .size(24.dp)
                 .clip(CircleShape)
-                .background(if (s.done) Color(0xFF2E9E5B) else Color(0x33FFFFFF)),
+                .background(if (s.done) ScrFixed.accent else SoftFill),
             contentAlignment = Alignment.Center,
         ) {
             if (s.done) {
-                Icon(Icons.Filled.Check, null, tint = Color.White, modifier = Modifier.size(16.dp))
+                Icon(Icons.Filled.Check, null, tint = ActionText, modifier = Modifier.size(16.dp))
             } else {
                 Text("$n", style = t(13.sp, weight = FontWeight.Bold))
             }
@@ -499,7 +512,7 @@ private fun StepRow(n: Int, s: SetupStep, onClick: () -> Unit) {
                 Spacer(Modifier.width(6.dp))
                 Text(if (s.required) "필수" else "선택", style = t(11.sp, if (s.required) ScrFixed.warn else ScrFixed.dim))
             }
-            Text(s.desc, style = t(12.sp, ScrFixed.dim), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(s.desc, style = t(12.sp, ScrFixed.dim), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         Spacer(Modifier.width(8.dp))
         if (s.done) {
@@ -526,7 +539,7 @@ private fun SlotCell(item: SlotItem, editable: Boolean, modifier: Modifier, onCl
         .background(if (userSlot && editable) SoftFill else Color.Transparent)
     Column(
         (if (userSlot && editable) base.combinedClickable(onClick = onClick, onLongClick = onLong) else base)
-            .padding(vertical = 5.dp),
+            .padding(vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) {
@@ -537,7 +550,7 @@ private fun SlotCell(item: SlotItem, editable: Boolean, modifier: Modifier, onCl
                     contentAlignment = Alignment.Center,
                 ) { Text("+", style = t(18.sp, ScrFixed.faint)) }
                 else -> Box(
-                    Modifier.size(30.dp).clip(RoundedCornerShape(10.dp)).background(Color(0x40FFFFFF)),
+                    Modifier.size(30.dp).clip(RoundedCornerShape(10.dp)).background(SoftFill),
                     contentAlignment = Alignment.Center,
                 ) { Text(item.label.take(1), style = t(15.sp, weight = FontWeight.Bold)) }
             }
@@ -571,7 +584,7 @@ private fun PrimaryButton(text: String, enabled: Boolean, onClick: () -> Unit) {
         (if (enabled) base.clickable(onClick = onClick) else base)
             .background(
                 if (enabled) Brush.verticalGradient(listOf(ScrFixed.accent, ScrFixed.accentDeep))
-                else Brush.verticalGradient(listOf(Color(0x33FFFFFF), Color(0x33FFFFFF))),
+                else Brush.verticalGradient(listOf(SoftFill, SoftFill)),
             )
             .padding(vertical = 12.dp),
         contentAlignment = Alignment.Center,
