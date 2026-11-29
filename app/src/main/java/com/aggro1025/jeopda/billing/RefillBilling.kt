@@ -192,9 +192,9 @@ object RefillBilling {
         if (PRODUCT_ID !in purchase.products) return Granted.NONE
         val token = purchase.purchaseToken
         val isNew = token !in prefs.grantedPurchaseTokens
-        if (isNew) {
-            SmartSession.refillFreeToday(ctx)
-            prefs.grantedPurchaseTokens = prefs.grantedPurchaseTokens + token
+        if (isNew && !prefs.grantRefill(token, SmartSession.today(ctx).toString())) {
+            // 저장 실패 시 소비하지 않고 다음 복구 시 다시 처리한다.
+            return Granted.NONE
         }
         // 소비해야 다시 살 수 있다 (실패하면 다음에 앱을 열 때 다시 시도, 이미 채운 토큰은 다시 채우지 않음)
         client?.consumeAsync(ConsumeParams.newBuilder().setPurchaseToken(token).build()) { _, _ -> }
