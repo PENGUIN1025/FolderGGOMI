@@ -152,10 +152,17 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
     var tapPoint by remember(theme) { mutableStateOf(Offset.Zero) }
     var tapTime by remember(theme) { mutableLongStateOf(0L) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(theme) { while(true) { now = System.currentTimeMillis(); delay(40) } }
+    var ambientStart by remember(theme) { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(theme, ambientStart) {
+        while(true) {
+            now = System.currentTimeMillis()
+            if(now-ambientStart>=11500L) break
+            delay(33)
+        }
+    }
     Canvas(modifier.pointerInput(theme, art) {
         detectTapGestures { p ->
-            tapPoint= p; tapTime=System.currentTimeMillis()
+            tapPoint= p; tapTime=System.currentTimeMillis(); ambientStart=tapTime; now=tapTime
             val factor = min(size.width.toFloat()/visibleWidth,size.height.toFloat()/art.height)
             val w=art.width*factor; val h=art.height*factor
             val x=(p.x-((size.width-visibleWidth*factor)/2-trim*factor))/w; val y=(p.y-(size.height-h))/h
@@ -174,7 +181,57 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
             drawImage(art,srcOffset=androidx.compose.ui.unit.IntOffset(trim,0),srcSize=IntSize(visibleWidth,art.height),dstOffset=androidx.compose.ui.unit.IntOffset((trim*factor).toInt(),0),dstSize=IntSize((visibleWidth*factor).toInt().coerceAtLeast(1),h.toInt().coerceAtLeast(1)))
             val unit=w/540f
             
+            val ambientAge=(now-ambientStart).coerceAtLeast(0L)
+            val seconds=ambientAge/1000f
+            val ambient=((11500L-ambientAge)/1500f).coerceIn(0f,1f)
             val brightness=lampBrightness
+            val warm=Color(0xFFFFD58A)
+            if(ambient>0f) {
+                if(!dark && !duo && brightness>0f) {
+                    // Dust motes drift below the pendant lamp, not over the cat.
+                    for(j in 0..7) {
+                        val phase=(seconds*.15f+j*.137f)%1f
+                        val x=(.76f+j*.021f+.009f*sin(seconds*1.2f+j))*w
+                        val y=(.35f+phase*.24f)*h
+                        val a=sin(phase*PI.toFloat())*.65f*ambient*brightness
+                        drawCircle(Color(0xFFB98A49).copy(alpha=a), (1.4f+j%3*.6f)*unit,Offset(x,y))
+                    }
+                }
+                if(dark || duo) {
+                    val window=hits.first { it.id=="window" }
+                    val tint=if(dark) Color(0xFFFFE8B5) else Color(0xFFC49B61)
+                    for(j in 0..5) {
+                        val c=Offset((window.x+(j%3-1)*window.w*.23f)*w,(window.y+(j/3-.5f)*window.h*.38f)*h)
+                        val pulse=(.5f+.5f*sin(seconds*2.1f+j*1.7f))
+                        val radius=(1.5f+3.8f*pulse)*unit
+                        val color=tint.copy(alpha=pulse*.85f*ambient)
+                        drawLine(color,c-Offset(radius,0f),c+Offset(radius,0f),unit,StrokeCap.Round)
+                        drawLine(color,c-Offset(0f,radius),c+Offset(0f,radius),unit,StrokeCap.Round)
+                    }
+                    if(dark && seconds in 3f..4.2f) {
+                        val p=(seconds-3f)/1.2f
+                        val c=Offset((window.x-window.w*.28f+p*window.w*.50f)*w,(window.y-window.h*.24f+p*window.h*.35f)*h)
+                        drawLine(tint.copy(alpha=sin(p*PI.toFloat())*.8f*ambient),c-Offset(13f*unit,9f*unit),c,2f*unit,StrokeCap.Round)
+                    }
+                    if(duo) {
+                        for(j in 0..5) {
+                            val phase=(seconds*.12f+j*.17f)%1f
+                            val c=Offset((.12f+j*.13f+.012f*sin(seconds+j))*w,(.22f+phase*.19f)*h)
+                            drawCircle(warm.copy(alpha=sin(phase*PI.toFloat())*.48f*ambient),2f*unit,c)
+                        }
+                    }
+                }
+                // Floating sleep dots supplement the existing Zzz without masking artwork.
+                for(cat in hits.filter { it.id=="white" || it.id=="black" }) {
+                    val wake=now-(events[cat.id]?:0L)
+                    if(wake >= (if(cat.id=="white") 2000L else 3000L)) {
+                        val phase=(seconds*.40f+(if(cat.id=="black") .5f else 0f))%1f
+                        val c=Offset((cat.x-.08f)*w,(cat.y-cat.h*.52f-phase*.035f)*h)
+                        val tint=if(dark) Color(0xFFFFE8B5) else Color(0xFFB88A56)
+                        for(j in 0..2) drawCircle(tint.copy(alpha=sin(phase*PI.toFloat())*.5f*ambient),(1.2f+j*.55f)*unit,c+Offset(j*5f*unit,-j*5f*unit))
+                    }
+                }
+            }
             if(!duo && !dark && brightness<1f) {
                 val dx=w/art.width; val dy=h/art.height
                 for((px,py,bg) in lampRays)
@@ -183,9 +240,11 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
             if(!duo && brightness>0f) {
                 val c=if(dark) Offset(.79f*w,.55f*h) else Offset(.84f*w,.31f*h)
                 val radius=w*.12f
-                drawCircle(Brush.radialGradient(listOf(Color(0xFFFFD58A).copy(alpha=.22f*brightness),Color.Transparent),c,radius),radius,c)
+                drawCircle(Brush.radialGradient(listOf(Color(0xFFFFD58A).copy(alpha=(.22f+.07f*ambient*sin(seconds*1.7f))*brightness),Color.Transparent),c,radius),radius,c)
             }
-            val cupAge=now-(events["cup"]?:0L)
+            val manualCupAge=now-(events["cup"]?:0L)
+            val autoCup=manualCupAge !in 0L..2800L
+            val cupAge=if(!autoCup) manualCupAge else if(ambient>0f) ambientAge%4500L else Long.MAX_VALUE
             if(cupAge in 0L..2800L) {
                 val cup=hits.first { it.id=="cup" }
                 val base=Offset(cup.x*w,(cup.y-cup.h*.25f)*h)
@@ -196,7 +255,7 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
                         val x=base.x+(j-1)*8f*unit+sin(phase*6f+j)*5f*unit
                         val y=base.y-(10f+phase*66f)*unit
                         val steam=Path().apply {moveTo(x,y);cubicTo(x-9f*unit,y-6f*unit,x+10f*unit,y-12f*unit,x,y-23f*unit)}
-                        drawPath(steam,tint.copy(alpha=sin(phase*PI.toFloat())*.8f),style=Stroke(2.5f*unit,cap=StrokeCap.Round))
+                        drawPath(steam,tint.copy(alpha=sin(phase*PI.toFloat())*.8f*(if(autoCup) ambient else 1f)),style=Stroke(2.5f*unit,cap=StrokeCap.Round))
                     }
                 }
             }
