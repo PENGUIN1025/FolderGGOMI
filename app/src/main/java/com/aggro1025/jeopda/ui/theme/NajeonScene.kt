@@ -662,6 +662,7 @@ fun NajeonSansuScene(modifier: Modifier = Modifier, full: Boolean = true) {
     } else Modifier)) {
         drawRect(Color.Black)
         if (!full || bitmap == null) return@Canvas
+        translate(0f, size.height * .08f) {
         val age = (clock.longValue - wake.longValue).coerceAtLeast(0L)
         val energy = if (still) 0f else ((11500L-age)/1500f).coerceIn(0f,1f)
         val t = age / 1000f
@@ -685,34 +686,35 @@ fun NajeonSansuScene(modifier: Modifier = Modifier, full: Boolean = true) {
             }
         }
         if (energy > 0f) {
-            val pine = if (tap.value.x < .44f && tap.value.y in 0.32f..0.60f) boost else 0f
-            val cloud = if (tap.value.x > .55f && tap.value.y in 0.30f..0.37f) boost else 0f
+            val pine = if (tap.value.x < .44f && (tap.value.y - .08f) in 0.32f..0.60f) boost else 0f
+            val cloud = if (tap.value.x > .55f && (tap.value.y - .08f) in 0.30f..0.37f) boost else 0f
             sway(.02f,.32f,.44f,.55f,0f,sin(t*1.4f)*(.65f*energy+2f*pine))
             sway(.74f,.33f,.94f,.37f,.008f*sin(t)*energy+.025f*cloud,0f)
-            val water = if (tap.value.x in 0.64f..0.80f && tap.value.y in 0.60f..0.73f) boost else 0f
+            val water = if (tap.value.x in 0.64f..0.80f && (tap.value.y - .08f) in 0.60f..0.73f) boost else 0f
             for (j in 0..3) {
                 val p = (t*.65f+j*.25f)%1f
                 val x = .716f+j*.008f
                 val y = .623f+p*.08f
                 drawLine(Color(0xFFD8F5FF).copy(alpha=(.35f*energy+.35f*water).coerceAtMost(1f)),point(x,y),point(x,y+.018f),size.width*.0025f,StrokeCap.Round)
             }
-            val river = if (tap.value.y > .77f) boost else 0f
+            val river = if ((tap.value.y - .08f) > .77f) boost else 0f
             for (j in 0..3) {
                 val p = (t*.35f+j*.25f)%1f
                 val y = .79f+p*.10f
                 val x = .55f+.12f*sin(p*PI.toFloat()*2f)
                 drawOval(Color(0xFFC9F2E8).copy(alpha=(.24f*energy+.35f*river)*(1f-p)),point(x-.045f,y),Size(size.width*.09f,size.height*.008f),style=Stroke(size.width*.002f))
             }
-            val moon = if (tap.value.x > .69f && tap.value.y in 0.23f..0.33f) boost else 0f
+            val moon = if (tap.value.x > .69f && (tap.value.y - .08f) in 0.23f..0.33f) boost else 0f
             glow(.77f,.28f,.13f,.07f*(1f+sin(t))*energy+.32f*moon,Color(0xFFFFE8C4))
-            if (tap.value.x in 0.17f..0.34f && tap.value.y in 0.62f..0.76f) {
+            if (tap.value.x in 0.17f..0.34f && (tap.value.y - .08f) in 0.62f..0.76f) {
                 glow(.255f,.70f,.075f,.65f*boost,Color(0xFFFFC56C))
             }
             listOf(Offset(.07f,.105f),Offset(.17f,.087f),Offset(.13f,.15f),Offset(.25f,.18f),Offset(.90f,.21f),Offset(.94f,.24f),Offset(.88f,.42f)).forEachIndexed { j,p ->
                 val a = ((1f+sin(t*2f+j*2.4f))/2f)*energy
                 glow(p.x,p.y,.018f,.55f*a,NJ.pearl[j % NJ.pearl.size])
             }
-            if (boost > 0f) glow(tap.value.x,tap.value.y,.10f,.18f*boost,Color(0xFFDDEFFF))
+            if (boost > 0f) glow(tap.value.x,(tap.value.y - .08f),.10f,.18f*boost,Color(0xFFDDEFFF))
+        }
         }
     }
 }
