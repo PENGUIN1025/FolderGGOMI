@@ -148,6 +148,7 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
 
     val events = remember(theme) { mutableStateMapOf<String, Long>() }
     var lampOn by remember(theme) { mutableStateOf(true) }
+    val lampBrightness by androidx.compose.animation.core.animateFloatAsState(if(lampOn) 1f else 0f, animationSpec=androidx.compose.animation.core.tween(200), label="catLamp")
     var tapPoint by remember(theme) { mutableStateOf(Offset.Zero) }
     var tapTime by remember(theme) { mutableLongStateOf(0L) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -172,10 +173,8 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
         translate(((size.width-visibleWidth*factor)/2-trim*factor),size.height-h) {
             drawImage(art,srcOffset=androidx.compose.ui.unit.IntOffset(trim,0),srcSize=IntSize(visibleWidth,art.height),dstOffset=androidx.compose.ui.unit.IntOffset((trim*factor).toInt(),0),dstSize=IntSize((visibleWidth*factor).toInt().coerceAtLeast(1),h.toInt().coerceAtLeast(1)))
             val unit=w/540f
-            fun point(x:Float,y:Float)=Offset(x/540f*w,y/644f*h)
-            val lampAge=(now-(events["lamp"]?:0L)).coerceAtLeast(0L)
-            val transition=(lampAge/200f).coerceIn(0f,1f)
-            val brightness=if(!events.containsKey("lamp")) 1f else if(lampOn) transition else 1f-transition
+            
+            val brightness=lampBrightness
             if(!duo && !dark && brightness<1f) {
                 val dx=w/art.width; val dy=h/art.height
                 for((px,py,bg) in lampRays)
@@ -188,10 +187,11 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
             }
             val cupAge=now-(events["cup"]?:0L)
             if(cupAge in 0L..2800L) {
-                val base=when { duo -> point(480f,520f);dark -> point(128f,401f);else -> point(461f,504f) }
+                val cup=hits.first { it.id=="cup" }
+                val base=Offset(cup.x*w,(cup.y-cup.h*.25f)*h)
                 val tint=if(dark) Color(0xFFFFEBD0) else Color(0xFF8D7965)
                 for(j in 0..2) {
-                    val phase=(cupAge-j*260L)/1900f
+                    val phase=(cupAge-j*260L)/2200f
                     if(phase in 0f..1f) {
                         val x=base.x+(j-1)*8f*unit+sin(phase*6f+j)*5f*unit
                         val y=base.y-(10f+phase*66f)*unit
@@ -208,6 +208,14 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
                         val bg=pixels[((z[0]-.015f)*art.width).toInt(),(z[1]*art.height).toInt()]
                         drawRect(bg,Offset(z[0]*w,z[1]*h),Size((z[2]-z[0])*w,(z[3]-z[1])*h))
                         val black=hit.id=="black"
+                        // A small floating reaction, independent of the cat silhouette.
+                        val reaction=Offset(hit.x*w,(hit.y-hit.h*.60f)*h)
+                        val fade=(1f-age/(if(black) 3000f else 2000f)).coerceIn(0f,1f)
+                        val accent=if(dark) Color(0xFFFFE2A8) else Color(0xFFB88A56)
+                        if(!black) {
+                            drawLine(accent.copy(alpha=fade),reaction-Offset(0f,9*unit),reaction+Offset(0f,3*unit),3*unit,StrokeCap.Round)
+                            drawCircle(accent.copy(alpha=fade),1.8f*unit,reaction+Offset(0f,8*unit))
+                        }
                         val xy=when { duo && black -> floatArrayOf(.582f,.593f,.662f,.589f);duo -> floatArrayOf(.337f,.580f,.420f,.579f);dark -> floatArrayOf(.437f,.550f,.534f,.546f);else -> floatArrayOf(.459f,.490f,.558f,.488f) }
                         val fur=pixels[(xy[0]*art.width).toInt(),((xy[1]-.018f)*art.height).toInt()]
                         val ink=if(black) Color(0xFFF8F2E9) else Color(0xFF242120)
@@ -248,8 +256,8 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
                         for(j in 0..4) {
                             val p=center+Offset((j-2)*13f*unit,((j%2)*2-1)*24f*unit)
                             val r=(2f+5f*sin(progress*PI.toFloat()))*unit
-                            drawLine(tint,p-Offset(r,0f),p+Offset(r,0f),unit)
-                            drawLine(tint,p-Offset(0f,r),p+Offset(0f,r),unit)
+                            drawLine(tint.copy(alpha=1f-progress),p-Offset(r,0f),p+Offset(r,0f),unit)
+                            drawLine(tint.copy(alpha=1f-progress),p-Offset(0f,r),p+Offset(0f,r),unit)
                         }
                     }
 
