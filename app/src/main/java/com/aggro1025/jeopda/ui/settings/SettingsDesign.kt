@@ -179,6 +179,27 @@ fun SettingsDesign(
                     }
                 }
                 if (ui.setupDone) {
+                    Column(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                            .background(Card).border(1.dp, CardLine, RoundedCornerShape(14.dp)),
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("현재 테마", style = t(14.sp), modifier = Modifier.weight(1f))
+                            Text(ui.themeLabel, style = t(13.sp, ScrFixed.dim))
+                        }
+                        Divider()
+                        Row(
+                            Modifier.fillMaxWidth().clickable(onClick = cb::onTheme)
+                                .padding(horizontal = 12.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("테마 둘러보기", style = t(16.sp, ScrFixed.accent, FontWeight.Bold), modifier = Modifier.weight(1f))
+                            Text("›", style = t(20.sp, ScrFixed.accent))
+                        }
+                    }
                     Tabs(page, onPage)
                 } else {
                     StepHeader(page)
@@ -342,8 +363,6 @@ private fun AppSettingsPage(ui: SettingsUi, cb: SettingsCallbacks) {
 
     Section("기타")
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Card)) {
-        LinkRow("폴더폰 테마", ui.themeLabel, cb::onTheme)
-        Divider()
         LinkRow("해제 기록", "사유·사용 시간", cb::onHistory)
         Divider()
         LinkRow("스마트폰 모드 홈 화면", ui.smartHomeLabel, cb::onSmartHome)
