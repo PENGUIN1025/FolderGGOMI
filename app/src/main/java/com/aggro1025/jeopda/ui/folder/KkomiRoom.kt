@@ -134,6 +134,7 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
     } }
     val edge = remember(art) { art.toPixelMap()[art.width / 2, 0] }
     val events = remember(theme) { mutableStateMapOf<String, Long>() }
+    var lampOn by remember(theme) { mutableStateOf(true) }
     var tapPoint by remember(theme) { mutableStateOf(Offset.Zero) }
     var tapTime by remember(theme) { mutableLongStateOf(0L) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -146,6 +147,7 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
             val x=(p.x-(size.width-w)/2)/w; val y=(p.y-(size.height-h))/h
             hits.filter { abs(x-it.x)<it.w/2 && abs(y-it.y)<it.h/2 }.minByOrNull { (x-it.x).pow(2)+(y-it.y).pow(2) }?.let {
                 val t=System.currentTimeMillis();events[it.id]=t
+                if(it.id=="lamp") lampOn=!lampOn
                 if(it.id=="food"){events["white"]=t;events["black"]=t}
             }
         }
@@ -155,6 +157,16 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
         val w=art.width*factor;val h=art.height*factor
         translate((size.width-w)/2,size.height-h) {
             drawImage(art,dstSize=IntSize(w.toInt().coerceAtLeast(1),h.toInt().coerceAtLeast(1)))
+            val unit=w/540f
+            fun point(x:Float,y:Float)=Offset((x-13f)/519f*w,y/644f*h)
+            if(!duo && !lampOn) {
+                if(dark) {
+                    val beam=Path().apply { val a=point(396f,344f);moveTo(a.x,a.y);val b=point(460f,371f);lineTo(b.x,b.y);val c=point(443f,518f);lineTo(c.x,c.y);val d=point(366f,518f);lineTo(d.x,d.y);val e=point(347f,410f);lineTo(e.x,e.y);close() }
+                    drawPath(beam,Color(0xFF292929).copy(alpha=.65f))
+                } else {
+                    for(x in listOf(426f,456f,484f)) drawCircle(edge,13f*unit,point(x,232f))
+                }
+            }
             for(hit in hits) {
                 val age=(now-(events[hit.id]?:0L)).coerceAtLeast(0L)
                 if(hit.id=="white" || hit.id=="black") {
@@ -198,6 +210,11 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
                             else {drawCircle(ink,10*unit,c,style=Stroke(2.5f*unit));drawCircle(ink,3.5f*unit,c)}
                         }
 
+                    } else {
+                        val black=hit.id=="black"
+                        val pos=when { duo && black -> point(294f,408f);duo -> point(153f,400f);dark -> point(205f,374f);else -> point(214f,358f) }
+                        val pulse=(sin(now%2800/2800f*2*PI.toFloat())+1f)/2f
+                        drawCircle(Color.White.copy(alpha=.12f+.18f*pulse), (4f+3f*pulse)*unit,pos-Offset(3f*unit,3f*unit))
                     }
                 } else if(age<900L) {
                     // The artwork is a flattened bitmap. Never rotate rectangular
@@ -207,6 +224,23 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
                     val radius=w*(.025f+.045f*progress)
                     val tint=if(dark) Color(0xFFFFE2A8) else Color(0xFFB88A56)
                     drawCircle(tint.copy(alpha=.45f*(1f-progress)),radius,center,style=Stroke((w*.003f).coerceAtLeast(1f)))
+                    if(hit.id=="cup") {
+                        val base=when { duo -> point(480f,522f);dark -> point(128f,401f);else -> point(461f,504f) }
+                        for(j in 0..2) {
+                            val x=base.x+(j-1)*9f*unit
+                            val y=base.y-(12f+progress*36f+j*5f)*unit
+                            val steam=Path().apply {moveTo(x,y);quadraticBezierTo(x+8f*unit,y-7f*unit,x,y-16f*unit)}
+                            drawPath(steam,tint.copy(alpha=(1f-progress)*.75f),style=Stroke(2f*unit,cap=StrokeCap.Round))
+                        }
+                    }
+                    if(hit.id=="window") {
+                        for(j in 0..4) {
+                            val p=center+Offset((j-2)*13f*unit,((j%2)*2-1)*24f*unit)
+                            val r=(2f+5f*sin(progress*PI.toFloat()))*unit
+                            drawLine(tint,p-Offset(r,0f),p+Offset(r,0f),unit)
+                            drawLine(tint,p-Offset(0f,r),p+Offset(0f,r),unit)
+                        }
+                    }
 
                 }
             }
