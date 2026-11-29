@@ -157,6 +157,14 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
                 if(hit.id=="white" || hit.id=="black") {
                     if(age < if(hit.id=="white") 2000L else 3000L) {
                         val black=hit.id=="black"
+                        // Hide the baked-in sleep marks only while this cat is awake.
+                        val zx = if (duo) (if (black) .72f else .46f) else if (dark) .61f else .64f
+                        val zy = if (duo) .46f else if (dark) .40f else .40f
+                        val zw = .09f
+                        val zh = .10f
+                        val pixels = art.toPixelMap()
+                        val sample = pixels[(art.width*(zx+zw/2)).toInt().coerceIn(0,art.width-1),(art.height*(zy-zh/2)).toInt().coerceIn(0,art.height-1)]
+                        drawRect(sample, Offset(w*(zx-zw/2),h*(zy-zh/2)), Size(w*zw,h*zh))
                         val fx=if(duo) (if(black) .64f else .38f) else if(dark) .49f else .51f
                         val fy=if(duo) (if(black) .607f else .593f) else if(dark) .548f else .53f
                         val fur=if(black) Color(0xFF242322) else Color(0xFFFFFAF2)
