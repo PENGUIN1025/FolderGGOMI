@@ -146,7 +146,8 @@ fun FolderPhone(
             }
         }
         if (!imeVisible) {
-            Keypad(onKey = onKey, modifier = Modifier.weight(0.45f), soft = soft)
+            if (pearl) PearlKeypad(onKey = onKey, modifier = Modifier.weight(0.45f), soft = soft)
+            else Keypad(onKey = onKey, modifier = Modifier.weight(0.45f), soft = soft)
         }
     }
 }
