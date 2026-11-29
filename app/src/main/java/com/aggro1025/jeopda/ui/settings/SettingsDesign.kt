@@ -44,7 +44,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aggro1025.jeopda.R
 import com.aggro1025.jeopda.ui.Lcd
-import com.aggro1025.jeopda.ui.ScrFixed
+import com.aggro1025.jeopda.ui.ScrPalette
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
+
+private val LightSettings = ScrPalette(Color(0xFFF5F3EE),Color(0xFFF5F3EE),Color(0xFF292D29),Color(0xFF626B60),Color(0xFF737C70),Color(0xFF496344),Color(0xFF3C5538),Color(0xFF96541E),Color.White,Color.Transparent)
+private val DarkSettings = ScrPalette(Color(0xFF151719),Color(0xFF151719),Color(0xFFF1F3EF),Color(0xFFADB6AF),Color(0xFF929D94),Color(0xFFA9C7A2),Color(0xFF91B48A),Color(0xFFFFC98A),Color(0xFF242927),Color.Transparent)
+private val LocalSettingsPalette = staticCompositionLocalOf { DarkSettings }
+private val ScrFixed: ScrPalette @Composable get() = LocalSettingsPalette.current
+private val ActionText: Color @Composable get() = if(ScrFixed == LightSettings) Color.White else Color(0xFF18271A)
+private val SoftFill: Color @Composable get() = if(ScrFixed == LightSettings) Color(0xFFE5E9E0) else Color(0xFF343C37)
+
 
 /** 설정 화면 (폴더폰 화면과 같은 남색 스타일) */
 
@@ -104,11 +115,12 @@ object NoCallbacks : SettingsCallbacks {
     override fun onToggleSmartHomeFresh() = Unit
 }
 
+@Composable
 private fun t(size: TextUnit, color: Color = ScrFixed.text, weight: FontWeight = FontWeight.Normal) =
     TextStyle(fontSize = size, color = color, fontWeight = weight)
 
-private val Card = Color(0x1FFFFFFF)
-private val CardLine = Color(0x26FFFFFF)
+private val Card: Color @Composable get() = ScrFixed.panel
+private val CardLine: Color @Composable get() = if(ScrFixed == LightSettings) Color(0xFFE2E5DE) else Color(0xFF39413C)
 
 /**
  * 설정 화면. 두 페이지로 나눈다.
@@ -123,6 +135,11 @@ fun SettingsDesign(
     page: Int = 0,
     onPage: (Int) -> Unit = {},
 ) {
+    val context = LocalContext.current
+    val prefs = remember(context) { context.getSharedPreferences("jeopda_appearance", android.content.Context.MODE_PRIVATE) }
+    var appearance by remember(prefs) { mutableStateOf(prefs.getString("mode","system") ?: "system") }
+    val dark = when(appearance) { "light" -> false; "dark" -> true; else -> isSystemInDarkTheme() }
+    CompositionLocalProvider(LocalSettingsPalette provides if(dark) DarkSettings else LightSettings) {
     val requiredDone = ui.steps.filter { it.required }.all { it.done }
     Box(
         Modifier
@@ -133,7 +150,7 @@ fun SettingsDesign(
             // 머리말 (고정)
             Column(
                 Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
@@ -148,7 +165,7 @@ fun SettingsDesign(
                     }
                     Spacer(Modifier.width(12.dp))
                     Column {
-                        Text("접다 설정", style = t(19.sp, weight = FontWeight.Bold))
+                        Text("접다.", style = t(26.sp, weight = FontWeight.Bold))
                         Text("버전 ${ui.version} · ${ui.modeText}", style = t(12.sp, ScrFixed.dim))
                     }
                 }
@@ -169,7 +186,7 @@ fun SettingsDesign(
                         }
                         Text(
                             "폴더폰으로",
-                            style = t(14.sp, weight = FontWeight.Bold),
+                            style = t(14.sp, ActionText, FontWeight.Bold),
                             modifier = Modifier
                                 .clip(RoundedCornerShape(18.dp))
                                 .background(Brush.verticalGradient(listOf(ScrFixed.accent, ScrFixed.accentDeep)))
@@ -211,10 +228,24 @@ fun SettingsDesign(
                 Modifier
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                if (page == 0) PermissionPage(ui, cb) else AppSettingsPage(ui, cb)
+                if (page == 0) PermissionPage(ui, cb) else {
+                    Section("화면 스타일")
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Card).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        listOf("system" to "시스템", "light" to "라이트", "dark" to "다크").forEach { (id,label) ->
+                            val selected=appearance==id
+                            Box(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(if(selected) ScrFixed.accent else Color.Transparent).clickable {
+                                appearance=id
+                                prefs.edit().putString("mode",id).apply()
+                            }.padding(vertical=12.dp),contentAlignment=Alignment.Center) {
+                                Text(label,style=t(14.sp,if(selected) ActionText else ScrFixed.text,FontWeight.Medium))
+                            }
+                        }
+                    }
+                    AppSettingsPage(ui, cb)
+                }
             }
 
             // 처음 설정 때의 다음·이전 버튼 (고정)
@@ -236,6 +267,7 @@ fun SettingsDesign(
         }
     }
 }
+}
 
 /** 처음 설정: 1/2 권한 → 2/2 앱 설정 */
 @Composable
@@ -247,13 +279,13 @@ private fun StepHeader(page: Int) {
                 Modifier
                     .size(24.dp)
                     .clip(CircleShape)
-                    .background(if (on) ScrFixed.accent else Color(0x33FFFFFF)),
+                    .background(if (on) ScrFixed.accent else SoftFill),
                 contentAlignment = Alignment.Center,
             ) { Text("${i + 1}", style = t(13.sp, weight = FontWeight.Bold)) }
             Spacer(Modifier.width(6.dp))
             Text(label, style = t(14.sp, if (on) ScrFixed.text else ScrFixed.dim, if (on) FontWeight.Bold else FontWeight.Normal))
             if (i == 0) {
-                Box(Modifier.padding(horizontal = 10.dp).width(24.dp).height(1.dp).background(Color(0x40FFFFFF)))
+                Box(Modifier.padding(horizontal = 10.dp).width(24.dp).height(1.dp).background(SoftFill))
             }
         }
     }
@@ -266,7 +298,7 @@ private fun Tabs(page: Int, onPage: (Int) -> Unit) {
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(Color(0x33000000))
+            .background(SoftFill)
             .padding(4.dp),
     ) {
         listOf("권한", "앱 설정").forEachIndexed { i, label ->
@@ -277,7 +309,7 @@ private fun Tabs(page: Int, onPage: (Int) -> Unit) {
                     .clickable { onPage(i) }
                     .padding(vertical = 9.dp),
                 contentAlignment = Alignment.Center,
-            ) { Text(label, style = t(15.sp, if (on) ScrFixed.text else ScrFixed.dim, FontWeight.Bold)) }
+            ) { Text(label, style = t(15.sp, if (on) ActionText else ScrFixed.dim, FontWeight.Bold)) }
         }
     }
 }
@@ -289,8 +321,8 @@ private fun PermissionPage(ui: SettingsUi, cb: SettingsCallbacks) {
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(Color(0x335AB0FF))
-            .border(1.dp, Color(0x665AB0FF), RoundedCornerShape(12.dp))
+            .background(SoftFill)
+            .border(1.dp, CardLine, RoundedCornerShape(12.dp))
             .padding(horizontal = 12.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -403,7 +435,7 @@ private fun Divider() = Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).
 private fun StepRow(n: Int, s: SetupStep, onClick: () -> Unit) {
     val row = Modifier.fillMaxWidth()
     Row(
-        (if (s.done) row else row.clickable(onClick = onClick)).padding(horizontal = 12.dp, vertical = 8.dp),
+        (if (s.done) row else row.clickable(onClick = onClick)).padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -430,11 +462,11 @@ private fun StepRow(n: Int, s: SetupStep, onClick: () -> Unit) {
         }
         Spacer(Modifier.width(8.dp))
         if (s.done) {
-            Text("완료", style = t(13.sp, Color(0xFF7CE38B), FontWeight.Bold))
+            Text("완료", style = t(13.sp, ScrFixed.accent, FontWeight.Bold))
         } else {
             Text(
                 "켜기",
-                style = t(13.sp, weight = FontWeight.Bold),
+                style = t(13.sp, ActionText, FontWeight.Bold),
                 modifier = Modifier
                     .clip(RoundedCornerShape(16.dp))
                     .background(Brush.verticalGradient(listOf(ScrFixed.accent, ScrFixed.accentDeep)))
@@ -450,7 +482,7 @@ private fun SlotCell(item: SlotItem, editable: Boolean, modifier: Modifier, onCl
     val userSlot = item.slot >= 6
     val base = modifier
         .clip(RoundedCornerShape(10.dp))
-        .background(if (userSlot && editable) Color(0x1A5AB0FF) else Color.Transparent)
+        .background(if (userSlot && editable) SoftFill else Color.Transparent)
     Column(
         (if (userSlot && editable) base.combinedClickable(onClick = onClick, onLongClick = onLong) else base)
             .padding(vertical = 5.dp),
@@ -502,7 +534,7 @@ private fun PrimaryButton(text: String, enabled: Boolean, onClick: () -> Unit) {
             )
             .padding(vertical = 12.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(text, style = t(16.sp, if (enabled) ScrFixed.text else ScrFixed.dim, FontWeight.Bold)) }
+    ) { Text(text, style = t(16.sp, if (enabled) ActionText else ScrFixed.dim, FontWeight.Bold)) }
 }
 
 @Composable
