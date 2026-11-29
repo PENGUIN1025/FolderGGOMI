@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.drawscope.*
 import androidx.compose.ui.input.pointer.pointerInput
 import com.aggro1025.jeopda.ui.theme.FolderTheme
 import kotlinx.coroutines.delay
+import androidx.lifecycle.repeatOnLifecycle
 import kotlin.math.*
 
 private data class CatProp(val kind: String, val x: Float, val y: Float)
@@ -41,7 +42,8 @@ internal fun KkomiRoom(theme: FolderTheme, modifier: Modifier = Modifier) {
     val events = remember(theme) { mutableStateMapOf<String,Long>() }
     var lamp by remember(theme) { mutableStateOf(true) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(theme) { while(true) { now = System.currentTimeMillis(); delay(40) } }
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(theme, lifecycle) { lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) { while(true) { now = System.currentTimeMillis(); delay(40) } } }
     val ink = if(dark) Color(0xFFF5EEE3) else Color(0xFF242120)
     val paper = if(dark) Color(0xFF292929) else Color(0xFFFFFAF2)
     val gold = Color(0xFFE8C88F)
@@ -153,11 +155,14 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
     var tapTime by remember(theme) { mutableLongStateOf(0L) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var ambientStart by remember(theme) { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(theme, ambientStart) {
-        while(true) {
-            now = System.currentTimeMillis()
-            if(now-ambientStart>=11500L) break
-            delay(33)
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(theme, ambientStart, lifecycle) {
+        lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+            while(true) {
+                now = System.currentTimeMillis()
+                if(now-ambientStart>=11500L) break
+                delay(33)
+            }
         }
     }
     Canvas(modifier.pointerInput(theme, art) {
