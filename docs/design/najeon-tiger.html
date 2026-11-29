@@ -250,6 +250,80 @@ function tiger(svg, defs) {
   [[160, 410], [200, 410], [300, 410]].forEach(([x, y]) => stripe(`M${x + 4},${y + 2}L${x + 4},${y + 6}M${x + 10},${y + 2}L${x + 10},${y + 6}`, 1.4));
 }
 
+/** 흰 호랑이: 흰 자개 + 옻칠 줄무늬. 엉덩이를 높이 들고 고개를 낮춰 걸어오는 자세 */
+const WHITE = ['#FBF8FF', '#EEF6FF', '#FFF8F2', '#F1FAF6', '#F7F1FF', '#FFFFFF', '#EAF1FA', '#FAF2E8'];
+function whiteTiger(svg, defs) {
+  // 시계 글자와 겹치지 않게 조금 내려서 줄인다
+  const g = mk('g', { transform: 'translate(10,20) scale(0.95)' }, svg);
+  const stripe = (d, w) => mk('path', { d, fill: 'none', stroke: LACQ, 'stroke-width': w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, g);
+  const outline = (d, w) => mk('path', { d, fill: 'none', stroke: LACQ, 'stroke-width': w, 'stroke-linejoin': 'round' }, g);
+  const part = (d, box, seed, line = 1.6) => { crackle(g, defs, d, box, 0, WHITE, seed); outline(d, line); };
+  // 꼬리: 엉덩이에서 S자로 치켜든다 (흰 자개 띠 + 옻칠 고리 무늬, 끝은 검게)
+  const tail = 'M82,224C62,206 44,186 50,160C56,138 70,122 88,108C100,96 110,84 124,82C138,80 145,92 142,104';
+  mk('path', { d: tail, fill: 'none', stroke: LACQ, 'stroke-width': 15, 'stroke-linecap': 'round' }, g);
+  mk('path', { d: tail, fill: 'none', stroke: '#F3F5FA', 'stroke-width': 12, 'stroke-linecap': 'round' }, g);
+  mk('path', { d: tail, fill: 'none', stroke: 'url(#sheen)', 'stroke-width': 12, 'stroke-linecap': 'round' }, g);
+  mk('path', { d: tail, fill: 'none', stroke: LACQ, 'stroke-width': 12.5, 'stroke-dasharray': '4 9', 'stroke-dashoffset': 2 }, g);
+  mk('path', { d: 'M124,82C138,80 145,92 142,104', fill: 'none', stroke: LACQ, 'stroke-width': 12.5, 'stroke-linecap': 'round' }, g);
+  // 뒤쪽 다리부터
+  const legRear = 'M72,312C70,340 74,362 80,378C84,392 86,398 92,404C110,409 132,409 150,404C153,394 150,384 146,376C144,360 146,344 148,330Z';
+  const body = 'M78,312C62,290 64,250 84,222C96,196 106,180 118,172C140,160 160,156 176,157C200,158 216,160 234,163C256,168 272,174 287,181C305,192 315,200 321,208C332,224 338,240 336,249C335,266 333,276 330,285C326,298 322,306 316,312L232,342C210,338 196,334 188,332C160,331 140,328 130,325C110,322 92,320 78,312Z';
+  const legMid = 'M168,322C164,350 160,380 158,404C156,417 176,421 196,419C211,419 221,414 219,404C215,384 213,360 215,334Z';
+  const legFront = 'M246,372C244,396 238,420 236,438C236,451 262,453 286,451C298,449 301,441 297,431C293,414 291,396 291,374Z';
+  part(legRear, [66, 306, 156, 412], 400);
+  part(body, [60, 150, 342, 346], 401);
+  part(legMid, [152, 316, 224, 424], 402);
+  // 등과 옆구리 줄무늬: 등줄기에서 배 쪽으로 비스듬히 휘어 내려온다
+  const back = [[86, 220], [100, 196], [118, 178], [140, 166], [160, 160], [180, 158], [200, 159], [220, 161], [240, 165], [258, 170], [276, 177], [294, 186], [310, 198], [322, 212], [330, 230]];
+  back.forEach(([x, y], i) => {
+    const len = 26 + 20 * Math.sin((i / (back.length - 1)) * Math.PI);
+    const dx = i < 4 ? -12 : (i > 11 ? 14 : 8);
+    // 굵고 물결치는 줄 (가운데가 두껍고 끝이 가늘게 보이도록 두 번 긋기)
+    const d = `M${x + 1},${y + 3}C${x - 8},${F(y + len * 0.35)} ${x + dx + 6},${F(y + len * 0.65)} ${x + dx},${F(y + len)}`;
+    stripe(d, 2.6);
+    stripe(`M${x - 2},${F(y + len * 0.22)}C${x - 6},${F(y + len * 0.4)} ${x + dx + 2},${F(y + len * 0.6)} ${x + dx * 0.8},${F(y + len * 0.8)}`, 5.2);
+  });
+  // 배 쪽에서 올라오는 짧은 줄과 어깨의 줄
+  [[140, 326], [162, 330], [186, 331], [210, 336], [300, 300], [312, 286], [322, 266], [330, 246]].forEach(([x, y], i) => {
+    const up = i < 4 ? [-4, -22] : [-16, -6];
+    stripe(`M${x},${y}Q${x + up[0] * 0.2 + 4},${y + up[1] * 0.5} ${x + up[0]},${y + up[1]}`, 3.6);
+  });
+  // 엉덩이·허벅지의 둥근 줄
+  [[80, 260, 96, 250, 108, 262], [78, 284, 98, 272, 112, 288], [116, 300, 132, 290, 142, 304], [190, 300, 206, 290, 218, 300], [250, 300, 266, 292, 280, 298]].forEach(([a, b, c, d, e, f]) => stripe(`M${a},${b}Q${c},${d} ${e},${f}`, 2.6));
+  // 다리 띠무늬
+  [[76, 344, 146, 342], [80, 364, 146, 366], [84, 384, 146, 388], [164, 350, 214, 348], [162, 372, 214, 374], [160, 394, 216, 396]].forEach(([a, b, c, d]) => stripe(`M${a},${b}Q${(a + c) / 2},${b + 6} ${c},${d}`, 2.4));
+  // 앞다리 (머리 아래)
+  part(legFront, [232, 368, 302, 456], 403);
+  [[242, 400, 292, 398], [240, 420, 294, 420]].forEach(([a, b, c, d]) => stripe(`M${a},${b}Q${(a + c) / 2},${b + 5} ${c},${d}`, 2.4));
+  // 머리: 몸보다 앞에, 굵은 옻칠 선으로 또렷하게
+  part('M214,292C210,276 222,268 234,276Z', [208, 266, 236, 294], 404);
+  part('M330,292C334,276 322,268 310,276Z', [306, 266, 336, 294], 405);
+  const head = 'M210,314C208,290 228,272 254,270L300,270C324,272 340,290 338,316C336,340 322,358 300,366C288,372 262,372 250,366C226,356 212,340 210,314Z';
+  part(head, [206, 266, 342, 374], 406, 3);
+  // 이마 무늬(점 모양)와 볼·눈썹 줄
+  [[262, 284], [270, 280], [278, 284], [266, 292], [274, 292], [270, 300]].forEach(([x, y]) => mk('circle', { cx: x, cy: y, r: 1.9, fill: LACQ }, g));
+  stripe('M244,282Q248,290 244,298', 2.4); stripe('M296,282Q292,290 296,298', 2.4);
+  stripe('M214,310Q226,312 222,324', 2.6); stripe('M216,330Q228,332 226,344', 2.2);
+  stripe('M334,310Q322,312 326,324', 2.6); stripe('M332,330Q320,332 322,344', 2.2);
+  // 눈: 연한 초록빛 자개 + 세로 동공, 위로 찌푸린 눈썹
+  [[252, 320, 1], [290, 320, -1]].forEach(([x, y, k]) => {
+    const eye = `M${x - 11},${y}Q${x},${y - 9} ${x + 11},${y}Q${x},${y + 7} ${x - 11},${y}Z`;
+    mk('path', { d: eye, fill: '#D6F0E4' }, g);
+    mk('path', { d: eye, fill: 'url(#sheen)' }, g);
+    mk('path', { d: eye, fill: 'none', stroke: LACQ, 'stroke-width': 2 }, g);
+    mk('ellipse', { cx: x + k, cy: y - 0.5, rx: 1.5, ry: 4.2, fill: LACQ }, g);
+    stripe(`M${x - 12 * k},${y - 13}Q${x - 2 * k},${y - 12} ${x + 12 * k},${y - 6}`, 2.6);
+  });
+  // 주둥이·코·입·수염
+  crackle(g, defs, 'M254,346C254,334 261,328 271,328C281,328 288,334 288,346C288,358 281,364 271,364C261,364 254,358 254,346Z', [252, 326, 290, 366], 0, WHITE, 407);
+  mk('path', { d: 'M263,333L279,333L271,343Z', fill: '#D99189' }, g);
+  mk('path', { d: 'M271,343L271,349M271,349Q264,357 256,352M271,349Q278,357 286,352', fill: 'none', stroke: LACQ, 'stroke-width': 1.8, 'stroke-linecap': 'round' }, g);
+  mk('path', { d: 'M254,346L232,340M254,351L232,353M288,346L310,340M288,351L310,353', fill: 'none', stroke: 'url(#pearlLine)', 'stroke-width': 0.9 }, g);
+  // 발톱 (금선)
+  [[98, 404], [114, 406], [130, 406], [170, 418], [186, 419], [202, 418], [248, 448], [264, 450], [280, 449]].forEach(([x, y]) =>
+    mk('path', { d: `M${x},${y - 3}q3,5 0,9`, fill: 'none', stroke: GOLD, 'stroke-width': 1.3, 'stroke-linecap': 'round' }, g));
+}
+
 /* ---------------- 버튼부 ---------------- */
 function keypad(svg, defs, soft) {
   text(svg, 70, 499, 14, soft[0], { 'text-anchor': 'middle', 'font-weight': 700 });
@@ -291,17 +365,13 @@ function keypad(svg, defs, soft) {
   const svg = document.getElementById('home'); const defs = setup(svg);
   const pd = panel(svg, defs);
   const scene = mk('g', { 'clip-path': clip(defs, pd) }, svg);
-  // 까치호랑이: 소나무 가지 위 까치, 그 아래 호랑이 (민화의 전통 소재를 새로 그림)
-  mk('circle', { cx: 58, cy: 72, r: 46, fill: 'url(#moonGlow)' }, scene);
-  crackle(scene, defs, 'M36,72A22,22 0 1 1 80,72A22,22 0 1 1 36,72Z', [34, 48, 82, 96], 0, PEARL, 12);
+  // 고개를 낮추고 걸어오는 흰 호랑이 (사용자가 준 옛 그림의 자세를 바탕으로 자개로 새로 그림)
+  mk('circle', { cx: 50, cy: 62, r: 40, fill: 'url(#moonGlow)' }, scene);
+  crackle(scene, defs, 'M32,62A18,18 0 1 1 68,62A18,18 0 1 1 32,62Z', [30, 42, 70, 82], 0, PEARL, 12);
   const r = rng(4);
-  for (let i = 0; i < 18; i++) { const x = 30 + r() * 324, y = 34 + r() * 200; if ((x > 200 && y < 170) || (x < 200 && y > 90 && y < 170)) continue; mk('circle', { cx: F(x), cy: F(y), r: F(0.8 + r() * 1.1), fill: PEARL[i % PEARL.length], opacity: 0.8 }, scene); }
-  pine(scene, defs);
-  magpie(scene, defs, 104, 112);
-  cloudMotif(scene, defs, 40, 232, 0.8, 360);
-  cloudMotif(scene, defs, 236, 214, 0.6, 361);
+  for (let i = 0; i < 14; i++) { const x = 30 + r() * 324, y = 34 + r() * 150; if (x > 200 && y < 170) continue; mk('circle', { cx: F(x), cy: F(y), r: F(0.8 + r() * 1.1), fill: PEARL[i % PEARL.length], opacity: 0.8 }, scene); }
   rocks(scene, defs);
-  tiger(scene, defs);
+  whiteTiger(scene, defs);
   statusBar(svg);
   text(svg, 354, 76, 15, '폴더폰 모드', { 'text-anchor': 'end', 'font-weight': 700 });
   text(svg, 354, 95, 12, '11월 29일 (일)', { 'text-anchor': 'end', opacity: 0.85 });
