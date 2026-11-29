@@ -1,5 +1,7 @@
 package com.aggro1025.jeopda.session
 
+import androidx.core.content.edit
+
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
@@ -16,7 +18,7 @@ object Bedtime {
     fun days(c: Context) = prefs(c).getInt("days", 127)
     fun save(c: Context, enabled: Boolean, start: Int, end: Int, days: Int) {
         require(start in 0..1439 && end in 0..1439 && start != end && days in 1..127)
-        prefs(c).edit().putBoolean("enabled",enabled).putInt("start",start).putInt("end",end).putInt("days",days).apply()
+        prefs(c).edit { putBoolean("enabled",enabled).putInt("start",start).putInt("end",end).putInt("days",days) }
         schedule(c)
     }
     private fun pending(c: Context) = PendingIntent.getBroadcast(c, 8391,
@@ -38,7 +40,7 @@ object Bedtime {
         val minute = start(c)
         val next = nextStart(now, minute, days(c)) ?: return
         val at = next.toInstant().toEpochMilli()
-        prefs(c).edit().putLong("scheduled",at).apply()
+        prefs(c).edit { putLong("scheduled",at) }
         try {
             if (SmartSession.canScheduleExact(c)) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at,pi)
             else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at,pi)
