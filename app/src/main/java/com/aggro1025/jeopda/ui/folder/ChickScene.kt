@@ -9,14 +9,15 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import kotlinx.coroutines.delay
+import androidx.lifecycle.repeatOnLifecycle
 import kotlin.math.*
 
 @Composable
 internal fun ChickScene(modifier: Modifier = Modifier) {
     var tick by remember { mutableStateOf(0L) }
     var tapped by remember { mutableStateOf(-10000L) }
-    val view = androidx.compose.ui.platform.LocalView.current
-    LaunchedEffect(view) { while(true) { delay(50); if (view.isShown && view.hasWindowFocus() && view.context.getSystemService(android.os.PowerManager::class.java)?.isInteractive == true) tick += 50 } }
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle) { lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) { while(true) { delay(50); tick += 50 } } }
     Canvas(modifier.pointerInput(Unit) { detectTapGestures { tapped = tick } }) {
         val w = size.width
         val h = size.height
