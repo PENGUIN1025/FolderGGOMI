@@ -52,6 +52,13 @@ val ClassicScr = ScrPalette(
     statusBg = Color(0x66000000),
 )
 
+val PearlScr = ScrPalette(
+    wallTop = Color(0xFFF7FAFF), wallBottom = Color(0xFFD8E8FA),
+    text = Color(0xFF182C48), dim = Color(0xFF465E79), faint = Color(0xFF647890),
+    accent = Color(0xFF2867A8), accentDeep = Color(0xFF24588E),
+    warn = Color(0xFF9B4B24), panel = Color(0x22719AC8), statusBg = Color.Transparent,
+)
+
 /** 구름 고양이: 짙은 밤하늘 + 종이색 글자, 강조는 목도리·소프트키와 같은 빨강 계열 */
 val CloudCatScr = ScrPalette(
     wallTop = Color(0xFF3F3388),
