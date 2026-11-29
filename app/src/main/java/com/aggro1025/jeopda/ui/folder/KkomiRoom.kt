@@ -126,19 +126,14 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
     val duo = theme == FolderTheme.KKOMI_DUO
     val dark = theme == FolderTheme.KKODOL
     val hits = remember(theme) { when {
-        duo -> listOf(ArtHit("white",.37f,.60f,.22f,.23f),ArtHit("black",.64f,.61f,.23f,.23f),ArtHit("window",.21f,.34f,.35f,.28f),ArtHit("frame",.78f,.30f,.12f,.12f),ArtHit("books",.92f,.45f,.17f,.16f),ArtHit("box",.16f,.80f,.25f,.18f),ArtHit("cushion",.89f,.74f,.22f,.18f),ArtHit("cup",.90f,.86f,.15f,.13f),ArtHit("food",.51f,.81f,.24f,.12f))
-        dark -> listOf(ArtHit("black",.49f,.57f,.29f,.25f),ArtHit("window",.84f,.25f,.20f,.30f),ArtHit("frame",.19f,.37f,.20f,.15f),ArtHit("books",.21f,.77f,.29f,.13f),ArtHit("cup",.23f,.66f,.15f,.12f),ArtHit("fish",.26f,.90f,.22f,.10f),ArtHit("lamp",.84f,.64f,.30f,.38f))
-        else -> listOf(ArtHit("white",.53f,.53f,.28f,.25f),ArtHit("lamp",.84f,.28f,.22f,.22f),ArtHit("yarn",.25f,.83f,.22f,.16f),ArtHit("cup",.86f,.85f,.18f,.18f))
+        duo -> listOf(ArtHit("white",.37f,.65f,.22f,.35f),ArtHit("black",.64f,.66f,.23f,.35f),ArtHit("window",.21f,.34f,.35f,.28f),ArtHit("frame",.78f,.30f,.12f,.12f),ArtHit("books",.92f,.45f,.17f,.16f),ArtHit("box",.16f,.80f,.25f,.18f),ArtHit("cushion",.89f,.74f,.22f,.18f),ArtHit("cup",.90f,.86f,.15f,.13f),ArtHit("food",.51f,.81f,.24f,.12f))
+        dark -> listOf(ArtHit("black",.49f,.64f,.29f,.39f),ArtHit("window",.84f,.25f,.20f,.30f),ArtHit("frame",.19f,.37f,.20f,.15f),ArtHit("books",.21f,.77f,.29f,.13f),ArtHit("cup",.23f,.66f,.15f,.12f),ArtHit("fish",.26f,.90f,.22f,.10f),ArtHit("lamp",.84f,.64f,.30f,.38f))
+        else -> listOf(ArtHit("white",.53f,.61f,.28f,.40f),ArtHit("lamp",.84f,.28f,.22f,.22f),ArtHit("yarn",.25f,.79f,.22f,.19f),ArtHit("cup",.86f,.85f,.18f,.18f))
     } }
-    val context=LocalContext.current
-    val wakeLayers=remember(theme,context) {
-        listOf("white","black").mapNotNull { id ->
-            runCatching { context.assets.open(theme.id+"_"+id+"_awake.webp").use { stream -> BitmapFactory.decodeStream(stream)?.asImageBitmap() } }.getOrNull()?.let { id to it }
-        }.toMap()
-    }
     val trim = if (duo || dark) (art.width * .018f).toInt() else 0
     val visibleWidth = art.width - trim
-    val edge = remember(art) { art.toPixelMap()[art.width / 2, 0] }
+    val pixels = remember(art) { art.toPixelMap() }
+    val edge = pixels[art.width / 2, 0]
     val events = remember(theme) { mutableStateMapOf<String, Long>() }
     var lampOn by remember(theme) { mutableStateOf(true) }
     var tapPoint by remember(theme) { mutableStateOf(Offset.Zero) }
@@ -164,38 +159,23 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
         val w=art.width*factor;val h=art.height*factor
         translate(((size.width-visibleWidth*factor)/2-trim*factor),size.height-h) {
             drawImage(art,srcOffset=androidx.compose.ui.unit.IntOffset(trim,0),srcSize=IntSize(visibleWidth,art.height),dstOffset=androidx.compose.ui.unit.IntOffset((trim*factor).toInt(),0),dstSize=IntSize((visibleWidth*factor).toInt().coerceAtLeast(1),h.toInt().coerceAtLeast(1)))
-            // Animate only the interior of the yarn ball, preserving its outline and string.
-            val yarnAge=now-(events["yarn"]?:0L)
-            if(!duo && !dark && yarnAge in 0L..1000L) {
-                val c=Offset(.252f*w,.786f*h)
-                val radius=.071f*w
-                val mask=Path().apply {addOval(androidx.compose.ui.geometry.Rect(c-Offset(radius,radius),Size(radius*2,radius*2)))}
-                clipPath(mask) {
-                    rotate(360f*yarnAge/1000f,c) {
-                        drawImage(art,dstSize=IntSize(w.toInt().coerceAtLeast(1),h.toInt().coerceAtLeast(1)))
-                    }
-                }
-            }
             val unit=w/540f
             fun point(x:Float,y:Float)=Offset(x/540f*w,y/644f*h)
-            if(!duo && !lampOn) {
-                if(dark) {
-                    val beam=Path().apply { val a=point(396f,344f);moveTo(a.x,a.y);val b=point(460f,371f);lineTo(b.x,b.y);val c=point(443f,518f);lineTo(c.x,c.y);val d=point(366f,518f);lineTo(d.x,d.y);val e=point(347f,410f);lineTo(e.x,e.y);close() }
-                    drawPath(beam,Color(0xFF292929).copy(alpha=.65f))
-                } else {
-                    for(x in listOf(426f,456f,484f)) drawCircle(edge,13f*unit,point(x,232f))
-                }
+            // Add light only; never erase the baked-in lamp or its beam.
+            if(!duo && lampOn && events.containsKey("lamp")) {
+                val c=if(dark) Offset(.79f*w,.55f*h) else Offset(.825f*w,.30f*h)
+                val radius=w*.09f
+                drawCircle(Brush.radialGradient(listOf(Color(0xFFFFD58A).copy(alpha=.20f),Color.Transparent),c,radius),radius,c)
             }
             for(hit in hits) {
                 val age=(now-(events[hit.id]?:0L)).coerceAtLeast(0L)
                 if(hit.id=="white" || hit.id=="black") {
                     if(age < (if(hit.id=="white") 2000L else 3000L)) {
                         val z=when { duo && hit.id=="black" -> floatArrayOf(.665f,.425f,.735f,.480f);duo -> floatArrayOf(.428f,.425f,.499f,.480f);dark -> floatArrayOf(.574f,.358f,.646f,.416f);else -> floatArrayOf(.270f,.348f,.358f,.439f) }
-                        val px=art.toPixelMap(); val bg=px[((z[0]-.015f)*art.width).toInt(),(z[1]*art.height).toInt()]
+                        val bg=pixels[((z[0]-.015f)*art.width).toInt(),(z[1]*art.height).toInt()]
                         drawRect(bg,Offset(z[0]*w,z[1]*h),Size((z[2]-z[0])*w,(z[3]-z[1])*h))
                         val black=hit.id=="black"
                         val xy=when { duo && black -> floatArrayOf(.582f,.593f,.662f,.589f);duo -> floatArrayOf(.337f,.580f,.420f,.579f);dark -> floatArrayOf(.437f,.550f,.534f,.546f);else -> floatArrayOf(.459f,.490f,.558f,.488f) }
-                        val pixels=art.toPixelMap()
                         val fur=pixels[(xy[0]*art.width).toInt(),((xy[1]-.018f)*art.height).toInt()]
                         val ink=if(black) Color(0xFFF8F2E9) else Color(0xFF242120)
                         for(j in 0..1) {
@@ -235,6 +215,10 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
                                 drawLine(color,c-Offset(0f,r),c+Offset(0f,r),unit,StrokeCap.Round)
                             }
                         }
+                    }
+                    if(hit.id=="lamp") {
+                        val c=if(dark) Offset(.79f*w,.55f*h) else Offset(.825f*w,.30f*h)
+                        drawCircle(tint.copy(alpha=(1f-progress)*.5f),w*(.035f+.05f*progress),c,style=Stroke(unit*2))
                     }
                     if(hit.id=="window") {
                         for(j in 0..4) {
