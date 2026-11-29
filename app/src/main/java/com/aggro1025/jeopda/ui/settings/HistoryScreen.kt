@@ -39,9 +39,16 @@ import java.util.Locale
 @Composable
 fun HistoryScreen(entries: List<ReasonEntry>, now: Long, onBack: () -> Unit) {
     val newestFirst = entries.sortedByDescending { it.at }
-    val weekAgo = now - 7 * 24 * 60 * 60 * 1000L
+    val zone = java.time.ZoneId.systemDefault()
+    val today = java.time.Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+    val todayStart = today.atStartOfDay(zone).toInstant().toEpochMilli()
+    val weekAgo = today.minusDays(6).atStartOfDay(zone).toInstant().toEpochMilli()
     val week = entries.filter { it.at >= weekAgo }
-    val weekUsed = week.sumOf { usedMs(it, now) }
+    fun overlap(from: Long, to: Long): Long = entries.sumOf { e ->
+        (minOf(to, e.endedAt ?: e.plannedEnd, now) - maxOf(from, e.at)).coerceAtLeast(0L)
+    }
+    val weekUsed = overlap(weekAgo, now)
+    val todayUsed = overlap(todayStart, now)
 
     Box(
         Modifier
@@ -60,6 +67,9 @@ fun HistoryScreen(entries: List<ReasonEntry>, now: Long, onBack: () -> Unit) {
             Text("이 기록은 폰 안에만 있어요", style = t(13.sp, ScrFixed.dim))
             Spacer(Modifier.height(14.dp))
 
+            Text("오늘 스마트폰 모드 ${minutesText(todayUsed)} · 해제 ${entries.count { it.at in todayStart..now }}회", style = t(14.sp, weight = FontWeight.Bold))
+            Text("모드 유지 시간 기준이며 실제 화면 사용 시간은 아니에요", style = t(12.sp, ScrFixed.dim))
+            Spacer(Modifier.height(8.dp))
             // 최근 7일 요약
             Row(
                 Modifier
@@ -75,6 +85,21 @@ fun HistoryScreen(entries: List<ReasonEntry>, now: Long, onBack: () -> Unit) {
             }
             Spacer(Modifier.height(14.dp))
 
+            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                repeat(7) { i ->
+                    val day = today.minusDays((6-i).toLong())
+                    val from = day.atStartOfDay(zone).toInstant().toEpochMilli()
+                    val to = day.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+                    val used = overlap(from,to)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(Modifier.height(48.dp), contentAlignment = Alignment.BottomCenter) {
+                            Box(Modifier.width(18.dp).height((48f*used/(to-from)).coerceIn(2f,48f).dp).background(ScrFixed.accent, RoundedCornerShape(3.dp)))
+                        }
+                        Text("${day.monthValue}/${day.dayOfMonth}", style = t(10.sp, ScrFixed.dim))
+                        Text("${used/60000}분", style = t(10.sp, ScrFixed.dim))
+                    }
+                }
+            }
             if (newestFirst.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text("아직 해제한 적이 없어요", style = t(15.sp, ScrFixed.dim))
