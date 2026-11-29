@@ -164,7 +164,7 @@ fun FolderApp(
                         if (left > 0) "오늘 ${left}회 남았어요" else "오늘은 다 썼어요", left > 0,
                     ),
                 )
-                add(MethodOption(UnlockMethod.AD, "광고 보고 폴더폰 모드 해제하기", "광고 2개를 보는 동안 정말 필요한지 생각해요", true))
+                add(MethodOption(UnlockMethod.AD, "광고 보고 폴더폰 모드 해제하기", "광고를 보는 동안 스마트폰이 정말 필요한지 생각해요", true))
                 // 500원 결제 = 오늘 무료 해제를 다시 채우기 (무료가 남아 있으면 살 필요가 없어서 흐리게)
                 add(
                     MethodOption(
@@ -714,7 +714,7 @@ private fun UnlockWaitScreen(
     }
 }
 
-// ---------------- 광고 2개 보기 ----------------
+// ---------------- 광고 1개 보기 ----------------
 
 @Composable
 private fun UnlockAdScreen(
