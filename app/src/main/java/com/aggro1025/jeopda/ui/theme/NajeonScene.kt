@@ -156,10 +156,14 @@ class Crane(seed: Int) {
     val wingUp = crackle("M-10,-4C-20,-44 12,-74 44,-84C34,-60 30,-32 14,-4Z", Rect(-24f, -90f, 50f, 2f), NJ.pearl, seed + 2)
     val wingDown = crackle("M2,4C22,20 46,30 74,30C56,18 36,6 18,0Z", Rect(-10f, -10f, 80f, 36f), NJ.pearl, seed + 1)
     val body = crackle("M-24,-2C-14,-12 18,-10 30,2C18,10 -12,10 -24,-2Z", Rect(-26f, -14f, 32f, 12f), NJ.pearl, seed + 3)
-    val neck = pathOf("M-22,-3C-34,-6 -44,-14 -52,-16")
+    val neck = pathOf("M-22,-3C-32,-5 -40,-11 -47,-15")
+    /** 날렵한 머리 (뒤통수에서 부리 쪽으로 가늘어짐) */
+    val head = pathOf("M-46,-15C-47,-19.5 -53,-21.2 -58,-18.4C-59.6,-17.3 -60,-15.6 -59,-14.2C-54,-11.8 -48.5,-12 -46,-15Z")
+    val crown = pathOf("M-50,-19.2C-51.5,-21.2 -55,-21.4 -56.5,-19.6C-54.5,-19 -52,-18.6 -50,-19.2Z")
     val legs = pathOf("M26,2L58,8M24,4L56,12")
     val tips = pathOf("M44,-84L36,-70M40,-78L30,-66")
-    val beak = pathOf("M-57,-16L-68,-14")
+    /** 길고 뾰족한 부리 */
+    val beak = pathOf("M-58.6,-17.8L-79,-15.4L-58.8,-14.4Z")
 }
 
 /** 나전칠기 · 학 장면 (좌표는 시안 docs/design/najeon-theme.html 과 같다: 화면 판 x 12~372, y 14~452) */
@@ -392,10 +396,12 @@ private fun DrawScope.drawNajeon(art: NajeonCraneArt, st: NajeonState, full: Boo
                 rotate(-ph * flapAmp * 0.6f, Offset(10f, 2f)) { drawCrackle(cr.wingDown, sw, swA) }
                 drawCrackle(cr.body, sw, swA)
                 drawPath(cr.legs, NJ.pearlLine, 0.9f, Stroke(1f, cap = StrokeCap.Round))
-                drawPath(cr.neck, NJ.pearlLine, 0.95f, Stroke(2.6f, cap = StrokeCap.Round))
-                drawCircle(Color(0xFFF4F0FA), 3.6f, Offset(-54f, -16f))
-                drawCircle(NJ.red, 1.6f, Offset(-54f, -18.5f))
-                drawPath(cr.beak, NJ.gold, style = Stroke(1.3f, cap = StrokeCap.Round))
+                drawPath(cr.neck, NJ.pearlLine, 0.95f, Stroke(2f, cap = StrokeCap.Round))
+                drawPath(cr.beak, NJ.gold)
+                drawPath(cr.head, Color(0xFFF4F0FA))
+                drawPath(cr.head, NJ.sheen)
+                drawPath(cr.crown, NJ.red)
+                drawCircle(NJ.lacquer, 0.75f, Offset(-55.5f, -16.4f))
                 rotate(ph * flapAmp, Offset(2f, -4f)) {
                     drawCrackle(cr.wingUp, sw, swA)
                     drawPath(cr.tips, NJ.gold, 0.8f, Stroke(1f))

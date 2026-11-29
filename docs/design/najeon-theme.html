@@ -132,10 +132,12 @@ function crane(svg, defs, ox, oy, k, seed) {
   // 날개 끝 검은 깃 (옻칠로 남김) 대신 금빛 깃선
   mk('path', { d: `M${T(44, -84)}L${T(36, -70)}M${T(40, -78)}L${T(30, -66)}`, stroke: GOLD, 'stroke-width': 1, opacity: 0.8 }, svg);
   // 목과 머리
-  strip(svg, `M${T(-22, -3)}C${T(-34, -6)} ${T(-44, -14)} ${T(-52, -16)}`, 2.6 * k, seed);
-  mk('circle', { cx: ox - 54 * k, cy: oy - 16 * k, r: 3.6 * k, fill: '#F4F0FA' }, svg);
-  mk('circle', { cx: ox - 54 * k, cy: oy - 18.5 * k, r: 1.6 * k, fill: RED }, svg);
-  mk('path', { d: `M${T(-57, -16)}L${T(-68, -14)}`, stroke: GOLD, 'stroke-width': 1.3 * k }, svg);
+  strip(svg, `M${T(-22, -3)}C${T(-32, -5)} ${T(-40, -11)} ${T(-47, -15)}`, 2 * k, seed);
+  // 날렵한 머리와 길고 뾰족한 부리
+  mk('path', { d: `M${T(-58.6, -17.8)}L${T(-79, -15.4)}L${T(-58.8, -14.4)}Z`, fill: GOLD }, svg);
+  mk('path', { d: `M${T(-46, -15)}C${T(-47, -19.5)} ${T(-53, -21.2)} ${T(-58, -18.4)}C${T(-59.6, -17.3)} ${T(-60, -15.6)} ${T(-59, -14.2)}C${T(-54, -11.8)} ${T(-48.5, -12)} ${T(-46, -15)}Z`, fill: '#F4F0FA' }, svg);
+  mk('path', { d: `M${T(-50, -19.2)}C${T(-51.5, -21.2)} ${T(-55, -21.4)} ${T(-56.5, -19.6)}C${T(-54.5, -19)} ${T(-52, -18.6)} ${T(-50, -19.2)}Z`, fill: RED }, svg);
+  mk('circle', { cx: F(ox - 55.5 * k), cy: F(oy - 16.4 * k), r: F(0.75 * k), fill: LACQ }, svg);
   // 다리
   strip(svg, `M${T(26, 2)}L${T(58, 8)}M${T(24, 4)}L${T(56, 12)}`, 1 * k, seed);
 }
