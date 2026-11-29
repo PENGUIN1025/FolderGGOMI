@@ -257,6 +257,8 @@ internal fun HomeDisplay(freeLeft: Int, notifBlockOn: Boolean, onFixNotif: () ->
     // 구름 고양이 테마: 글자는 오른쪽 위에 모으고 아래는 그림에 양보. 무료 해제 표시는 넣지 않음(그림과 안 어울림)
     val homeTheme = com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current
     if (homeTheme.character) {
+        Box(Modifier.fillMaxSize()) {
+        KkomiRoom(homeTheme, Modifier.fillMaxSize())
         Column(Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 2.dp)) {
             Text("폴더폰 모드", style = scrText(15.sp, weight = FontWeight.Bold))
             Text(SimpleDateFormat("M월 d일 (E)", Locale.KOREA).format(date), style = scrText(12.sp, Scr.dim))
@@ -264,8 +266,9 @@ internal fun HomeDisplay(freeLeft: Int, notifBlockOn: Boolean, onFixNotif: () ->
                 Text(SimpleDateFormat("a", Locale.KOREA).format(date), style = scrText(15.sp), modifier = Modifier.padding(bottom = 8.dp, end = 6.dp))
                 Text(SimpleDateFormat("h:mm", Locale.KOREA).format(date), style = scrText(46.sp, weight = FontWeight.Light))
             }
-            KkomiRoom(homeTheme, Modifier.weight(1f).fillMaxWidth())
+            Spacer(Modifier.weight(1f))
             Text(if (!notifBlockOn) "알림·앱 차단이 꺼져 있어요 · 눌러서 켜기" else "오늘 무료 해제 ${freeLeft}회 남음", style = scrText(12.sp, Scr.dim), modifier = Modifier.align(Alignment.CenterHorizontally).then(if (!notifBlockOn) Modifier.clickable(onClick = onFixNotif) else Modifier).padding(vertical = 4.dp))
+        }
         }
         return
     }
