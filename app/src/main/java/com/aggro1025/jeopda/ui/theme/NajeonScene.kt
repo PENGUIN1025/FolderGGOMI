@@ -504,10 +504,10 @@ fun NajeonTigerScene(modifier: Modifier = Modifier, full: Boolean = true) {
             val progress = if (active) age / 1800f else 1f
             val envelope = sin(PI.toFloat() * progress)
             val hit = tap.value
-            val tiger = active && hit.x < .52f && hit.y in .48f..88f
-            val pine = active && hit.x < .65f && hit.y in .20f..48f
-            val moon = active && hit.x > .70f && hit.y in .30f..50f
-            val cloud = active && !moon && hit.x > .52f && hit.y in .45f..90f
+            val tiger = active && hit.x < .60f && hit.y in 0.37f..0.75f
+            val pine = active && !tiger && hit.x < .64f && hit.y in 0.11f..0.49f
+            val moon = active && hit.x in 0.68f..0.85f && hit.y in 0.15f..0.29f
+            val cloud = active && !moon && hit.x > .68f && (hit.y in 0.27f..0.33f || hit.y in 0.51f..0.57f)
             fun warp(l: Float, top: Float, right: Float, bottom: Float, dx: Float, dy: Float, angle: Float) {
                 val x = l * size.width
                 val y = top * size.height
@@ -528,33 +528,33 @@ fun NajeonTigerScene(modifier: Modifier = Modifier, full: Boolean = true) {
             val phase = idleAge / 1000f
             if (energy > 0f) {
                 if (!tiger) {
-                    warp(.12f,.57f,.48f,.84f,0f,.003f*sin(phase*1.7f)*energy,0f)
-                    warp(.025f,.52f,.25f,.76f,0f,0f,2.5f*sin(phase*1.2f)*energy)
+                    warp(.14f,.48f,.51f,.67f,0f,.003f*sin(phase*1.7f)*energy,0f)
+                    warp(.10f,.40f,.29f,.61f,0f,0f,2.5f*sin(phase*1.2f)*energy)
                 }
-                if (!pine) warp(.02f,.20f,.65f,.49f,0f,0f,.7f*sin(phase*1.1f)*energy)
-                if (!cloud) warp(.53f,.625f,.99f,.715f,.008f*sin(phase*.8f)*energy,0f,0f)
+                if (!pine) warp(.04f,.11f,.64f,.33f,0f,0f,.7f*sin(phase*1.1f)*energy)
+                if (!cloud) warp(.68f,.50f,.91f,.57f,.008f*sin(phase*.8f)*energy,0f,0f)
                 if (!moon) {
-                    val c = Offset(.81f*size.width,.42f*size.height)
+                    val c = Offset(.765f*size.width,.22f*size.height)
                     val radius = size.width*.17f
                     drawCircle(Brush.radialGradient(listOf(Color(0xFFFFE8C4).copy(alpha=.07f*(1f+sin(phase*1.3f))*energy),Color.Transparent),center=c,radius=radius),radius,c)
                 }
             }
             if (tiger) {
-                warp(.32f,.47f,.54f,.67f,0f,-.012f*envelope,-7f*envelope)
-                warp(.025f,.52f,.25f,.76f,.012f*sin(progress*PI.toFloat()*4f)*envelope,0f,5f*sin(progress*PI.toFloat()*4f)*envelope)
+                warp(.40f,.36f,.60f,.48f,0f,-.012f*envelope,-7f*envelope)
+                warp(.10f,.40f,.29f,.61f,.012f*sin(progress*PI.toFloat()*4f)*envelope,0f,5f*sin(progress*PI.toFloat()*4f)*envelope)
             }
-            if (pine) warp(.02f,.20f,.65f,.49f,.008f*sin(progress*PI.toFloat()*4f)*envelope,0f,2f*sin(progress*PI.toFloat()*4f)*envelope)
+            if (pine) warp(.04f,.11f,.64f,.33f,.008f*sin(progress*PI.toFloat()*4f)*envelope,0f,2f*sin(progress*PI.toFloat()*4f)*envelope)
             if (cloud) {
-                val cy = if (hit.y < .59f) .51f else if (hit.y < .75f) .67f else .86f
-                warp(.53f,cy-.045f,.99f,cy+.045f,.035f*envelope,0f,0f)
+                val cy = if (hit.y < .4f) .30f else .54f
+                warp(.68f,cy-.035f,.97f,cy+.035f,.035f*envelope,0f,0f)
             }
             if (moon) {
-                val center = Offset(.81f*size.width,.42f*size.height)
+                val center = Offset(.765f*size.width,.22f*size.height)
                 val radius = size.width*(.10f+.20f*progress)
                 drawCircle(Brush.radialGradient(listOf(Color(0xFFFFE8C4).copy(alpha=.45f*envelope),Color.Transparent),center=center,radius=radius),radius,center)
             }
             val t = (clock.longValue % 60000L) / 1000f
-            val spots = listOf(Offset(.24f,.29f), Offset(.42f,.40f), Offset(.81f,.43f), Offset(.32f,.66f), Offset(.15f,.85f), Offset(.73f,.76f))
+            val spots = listOf(Offset(.24f,.27f), Offset(.42f,.24f), Offset(.765f,.22f), Offset(.32f,.56f), Offset(.15f,.73f), Offset(.49f,.69f))
             spots.forEachIndexed { i, p ->
                 val a = ((sin(t * 1.8f + i * 2.1f) - .85f) / .15f).coerceIn(0f, 1f) * .95f * energy
                 if (a > 0f) {
