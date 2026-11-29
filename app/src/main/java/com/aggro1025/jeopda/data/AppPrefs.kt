@@ -1,5 +1,7 @@
 package com.aggro1025.jeopda.data
 
+import androidx.core.content.edit
+
 import android.content.Context
 import android.content.SharedPreferences
 import org.json.JSONArray
@@ -17,38 +19,38 @@ class AppPrefs(context: Context) {
     /** 최초 설정 완료 여부. 완료 전에는 폴더폰 모드가 아니어서 자유롭게 편집 가능 */
     var setupDone: Boolean
         get() = sp.getBoolean(KEY_SETUP_DONE, false)
-        set(v) = sp.edit().putBoolean(KEY_SETUP_DONE, v).apply()
+        set(v) = sp.edit { putBoolean(KEY_SETUP_DONE, v) }
 
     // 모드·무료 사용 기록은 앱이 곧바로 종료돼도 남도록 commit()으로 즉시 저장한다
 
     /** 스마트폰 모드 종료 시각(벽시계 ms). 0이면 폴더폰 모드 */
     var smartEndAt: Long
         get() = sp.getLong(KEY_SMART_END_AT, 0L)
-        set(v) { sp.edit().putLong(KEY_SMART_END_AT, v).commit() }
+        set(v) { sp.edit(commit = true) { putLong(KEY_SMART_END_AT, v) } }
 
     /** 마지막으로 무료 해제를 쓴 날짜 (yyyy-MM-dd, 기기 현지 날짜) */
     var lastFreeDate: String?
         get() = sp.getString(KEY_LAST_FREE_DATE, null)
-        set(v) { sp.edit().putString(KEY_LAST_FREE_DATE, v).commit() }
+        set(v) { sp.edit(commit = true) { putString(KEY_LAST_FREE_DATE, v) } }
 
     /** lastFreeDate 그날 쓴 무료 해제 횟수 (이전 버전에서 넘어온 기록은 1회로 봄) */
     var freeUsedCount: Int
         get() = sp.getInt(KEY_FREE_USED, 1)
-        set(v) { sp.edit().putInt(KEY_FREE_USED, v).commit() }
+        set(v) { sp.edit(commit = true) { putInt(KEY_FREE_USED, v) } }
 
     /** 이미 무료 횟수를 채워 준 결제 토큰 (같은 결제로 두 번 채우지 않게, 기기 안에만 저장) */
     var grantedPurchaseTokens: Set<String>
         get() = sp.getStringSet(KEY_GRANTED_TOKENS, emptySet()).orEmpty().toSet()
-        set(v) { sp.edit().putStringSet(KEY_GRANTED_TOKENS, v.toList().takeLast(50).toSet()).commit() }
+        set(v) { sp.edit(commit = true) { putStringSet(KEY_GRANTED_TOKENS, v.toList().takeLast(50).toSet()) } }
 
     /** 스마트폰 모드 종료 시점(부팅 후 경과 시간 ms)과 그때의 부팅 번호. 시계를 돌려도 남은 시간이 늘지 않게 */
     var smartEndElapsed: Long
         get() = sp.getLong(KEY_SMART_END_ELAPSED, 0L)
-        set(v) { sp.edit().putLong(KEY_SMART_END_ELAPSED, v).commit() }
+        set(v) { sp.edit(commit = true) { putLong(KEY_SMART_END_ELAPSED, v) } }
 
     var smartBoot: Int
         get() = sp.getInt(KEY_SMART_BOOT, -1)
-        set(v) { sp.edit().putInt(KEY_SMART_BOOT, v).commit() }
+        set(v) { sp.edit(commit = true) { putInt(KEY_SMART_BOOT, v) } }
 
     /** 믿을 수 있는 시각의 기준점 (네트워크 시간 또는 이번 부팅에서 처음 본 시각) */
     var clockAnchor: TrustedTime.Anchor?
@@ -63,7 +65,7 @@ class AppPrefs(context: Context) {
             )
         }
         set(v) {
-            sp.edit().apply {
+            sp.edit(commit = true) {
                 if (v == null) {
                     remove(KEY_ANCHOR_BOOT)
                 } else {
@@ -72,7 +74,7 @@ class AppPrefs(context: Context) {
                     putInt(KEY_ANCHOR_BOOT, v.boot)
                     putBoolean(KEY_ANCHOR_NETWORK, v.fromNetwork)
                 }
-            }.commit()
+            }
         }
 
     /** 폴더폰 모드에서도 알림을 받을 앱 (최대 3개) */
@@ -80,13 +82,13 @@ class AppPrefs(context: Context) {
         get() = sp.getStringSet(KEY_ALLOWED_NOTIF, emptySet()).orEmpty().toSet()
         set(v) {
             require(v.size <= MAX_ALLOWED_NOTIF_APPS)
-            sp.edit().putStringSet(KEY_ALLOWED_NOTIF, v).apply()
+            sp.edit { putStringSet(KEY_ALLOWED_NOTIF, v) }
         }
 
     /** 홈 앱 해제 알림을 마지막으로 보낸 시각 (너무 자주 보내지 않게) */
     var lastHomeWarnAt: Long
         get() = sp.getLong(KEY_HOME_WARN, 0L)
-        set(v) = sp.edit().putLong(KEY_HOME_WARN, v).apply()
+        set(v) = sp.edit { putLong(KEY_HOME_WARN, v) }
 
     /**
      * 스마트폰 모드에서 홈 버튼을 누를 때 원래 홈 앱을 처음 상태(첫 페이지, 앱 서랍 닫힘)로 새로 열지.
@@ -94,19 +96,19 @@ class AppPrefs(context: Context) {
      */
     var smartHomeFresh: Boolean
         get() = sp.getBoolean(KEY_SMART_HOME_FRESH, true)
-        set(v) = sp.edit().putBoolean(KEY_SMART_HOME_FRESH, v).apply()
+        set(v) = sp.edit { putBoolean(KEY_SMART_HOME_FRESH, v) }
 
     /** 스마트폰 모드에서 띄울 원래 홈 앱 (패키지/액티비티). null이면 자동 선택 */
     var smartHomeComponent: String?
         get() = sp.getString(KEY_SMART_HOME, null)
-        set(v) = sp.edit().putString(KEY_SMART_HOME, v).apply()
+        set(v) = sp.edit { putString(KEY_SMART_HOME, v) }
 
     /** 메뉴 6~9번 사용자 선택 앱 패키지명 */
     fun slotPackage(slot: Int): String? = sp.getString("$KEY_SLOT_PREFIX$slot", null)
 
     fun setSlotPackage(slot: Int, pkg: String?) {
         require(slot in USER_SLOTS)
-        sp.edit().apply { if (pkg == null) remove("$KEY_SLOT_PREFIX$slot") else putString("$KEY_SLOT_PREFIX$slot", pkg) }.apply()
+        sp.edit { if (pkg == null) remove("$KEY_SLOT_PREFIX$slot") else putString("$KEY_SLOT_PREFIX$slot", pkg) }
     }
 
     fun addReason(entry: ReasonEntry) {
@@ -118,7 +120,7 @@ class AppPrefs(context: Context) {
             put("reason", entry.reason)
             entry.endedAt?.let { put("endedAt", it) }
         })
-        sp.edit().putString(KEY_REASONS, arr.toString()).apply()
+        sp.edit { putString(KEY_REASONS, arr.toString()) }
     }
 
     fun reasons(): List<ReasonEntry> {
@@ -146,18 +148,18 @@ class AppPrefs(context: Context) {
         if (o.has("endedAt")) return
         val e = ReasonEntry(o.getLong("at"), o.getInt("minutes"), o.getString("method"), o.getString("reason"))
         o.put("endedAt", endedAt(e).coerceIn(e.at, e.plannedEnd))
-        sp.edit().putString(KEY_REASONS, arr.toString()).apply()
+        sp.edit { putString(KEY_REASONS, arr.toString()) }
     }
 
     /** 폴더폰 디자인 테마 (FolderTheme.id). 유료 테마는 산 경우에만 적용된다 */
     var themeId: String
         get() = sp.getString(KEY_THEME, "classic") ?: "classic"
-        set(v) = sp.edit().putString(KEY_THEME, v).apply()
+        set(v) = sp.edit { putString(KEY_THEME, v) }
 
     /** 구글 플레이에서 확인한, 계속 쓰는 유료 상품(테마) ID. 앱을 열 때마다 플레이 기록으로 다시 맞춘다 */
     var ownedProducts: Set<String>
         get() = sp.getStringSet(KEY_OWNED, emptySet()).orEmpty().toSet()
-        set(v) { sp.edit().putStringSet(KEY_OWNED, v).commit() }
+        set(v) { sp.edit(commit = true) { putStringSet(KEY_OWNED, v) } }
 
     /** endedAt: 실제로 폴더폰으로 돌아온 시각 (없으면 아직 사용 중) */
     data class ReasonEntry(val at: Long, val minutes: Int, val method: String, val reason: String, val endedAt: Long? = null) {
