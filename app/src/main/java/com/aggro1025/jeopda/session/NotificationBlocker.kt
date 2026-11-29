@@ -50,11 +50,17 @@ class NotificationBlocker : NotificationListenerService() {
         if (instance === this) instance = null
     }
 
+    override fun onDestroy() {
+        handler.removeCallbacks(guardTick)
+        if (instance === this) instance = null
+        super.onDestroy()
+    }
+
     /** 폴더폰 모드에서 화면 맨 앞에 허용하지 않은 앱이 있으면 폴더폰 화면으로 돌려보낸다 */
     private fun guardOnce() {
-        if (!isFolderMode(this)) return
         val power = getSystemService(android.os.PowerManager::class.java)
         if (power?.isInteractive != true) return // 화면이 꺼져 있으면 쉰다
+        if (!isFolderMode(this)) return
         if (!com.aggro1025.jeopda.apps.AppGuard.isReady(this)) return
         val pkg = com.aggro1025.jeopda.apps.AppGuard.foregroundPackage(this) ?: return
         val now = android.os.SystemClock.elapsedRealtime()
