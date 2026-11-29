@@ -472,7 +472,49 @@ fun NajeonTigerScene(modifier: Modifier = Modifier, full: Boolean = true) {
         }.getOrNull()
     }
     if (full && bitmap != null) {
-        Image(bitmap = bitmap, contentDescription = null, modifier = modifier, contentScale = ContentScale.FillBounds)
+        val tap = remember { androidx.compose.runtime.mutableStateOf(Offset.Zero) }
+        val started = remember { mutableLongStateOf(-1L) }
+        val clock = remember { mutableLongStateOf(0L) }
+        val owner = LocalLifecycleOwner.current
+        LaunchedEffect(owner) {
+            owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    withFrameNanos { clock.longValue = SystemClock.uptimeMillis() }
+                    delay(32)
+                }
+            }
+        }
+        Canvas(modifier.pointerInput(Unit) {
+            detectTapGestures { p ->
+                tap.value = Offset(p.x / size.width, p.y / size.height)
+                started.longValue = SystemClock.uptimeMillis()
+            }
+        }) {
+            drawImage(bitmap, dstSize = androidx.compose.ui.unit.IntSize(size.width.toInt().coerceAtLeast(1), size.height.toInt().coerceAtLeast(1)))
+            val t = (clock.longValue % 60000L) / 1000f
+            val spots = listOf(Offset(.24f,.29f), Offset(.42f,.40f), Offset(.81f,.43f), Offset(.32f,.66f), Offset(.15f,.85f), Offset(.73f,.76f))
+            spots.forEachIndexed { i, p ->
+                val a = ((sin(t * 1.8f + i * 2.1f) - .85f) / .15f).coerceIn(0f, 1f) * .65f
+                if (a > 0f) {
+                    val c = Offset(p.x * size.width, p.y * size.height)
+                    val d = size.width * .012f
+                    drawLine(Color.White.copy(alpha = a), c - Offset(d,0f), c + Offset(d,0f), 1f)
+                    drawLine(Color.White.copy(alpha = a), c - Offset(0f,d), c + Offset(0f,d), 1f)
+                }
+            }
+            val elapsed = clock.longValue - started.longValue
+            if (started.longValue >= 0L && elapsed in 0L..1100L) {
+                val p = elapsed / 1100f
+                val c = Offset(tap.value.x * size.width, tap.value.y * size.height)
+                val radius = size.width * (.035f + .24f * p)
+                drawCircle(Brush.radialGradient(listOf(Color(0xFFDDEFFF).copy(alpha = .22f * (1f-p)), Color.Transparent), center = c, radius = radius), radius, c)
+                for (i in 0..11) {
+                    val angle = i * PI.toFloat() / 6f
+                    val pos = c + Offset(cos(angle), sin(angle)) * radius
+                    drawCircle(NJ.pearl[i % NJ.pearl.size].copy(alpha = .8f * (1f-p)), size.width * .004f, pos)
+                }
+            }
+        }
         return
     }
     val art = remember { TigerArt() }
