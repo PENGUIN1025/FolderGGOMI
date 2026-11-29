@@ -49,36 +49,43 @@ import androidx.compose.ui.unit.sp
 
 private object PearlKp {
     val plateTop: Color @Composable get() = when (com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current) {
+        com.aggro1025.jeopda.ui.theme.FolderTheme.PIXEL_CHICK -> Color(0xFFFFF8E1)
         com.aggro1025.jeopda.ui.theme.FolderTheme.KKODOL -> Color(0xFF333333)
         com.aggro1025.jeopda.ui.theme.FolderTheme.KKOMI, com.aggro1025.jeopda.ui.theme.FolderTheme.KKOMI_DUO -> Color(0xFFFFFAF2)
         else -> Color(0xFFFAFCFF)
     }
     val plateBottom: Color @Composable get() = when (com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current) {
+        com.aggro1025.jeopda.ui.theme.FolderTheme.PIXEL_CHICK -> Color(0xFFF5E3AD)
         com.aggro1025.jeopda.ui.theme.FolderTheme.KKODOL -> Color(0xFF242424)
         com.aggro1025.jeopda.ui.theme.FolderTheme.KKOMI, com.aggro1025.jeopda.ui.theme.FolderTheme.KKOMI_DUO -> Color(0xFFF1E9DD)
         else -> Color(0xFFDFE9F5)
     }
     val rim: Color @Composable get() = when (com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current) {
+        com.aggro1025.jeopda.ui.theme.FolderTheme.PIXEL_CHICK -> Color(0xFFD9C38D)
         com.aggro1025.jeopda.ui.theme.FolderTheme.KKODOL -> Color(0xFF666666)
         com.aggro1025.jeopda.ui.theme.FolderTheme.KKOMI, com.aggro1025.jeopda.ui.theme.FolderTheme.KKOMI_DUO -> Color(0xFFC9BFB0)
         else -> Color(0xFFB9C5D4)
     }
     val divider: Color @Composable get() = when (com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current) {
+        com.aggro1025.jeopda.ui.theme.FolderTheme.PIXEL_CHICK -> Color(0xFFE0CFA3)
         com.aggro1025.jeopda.ui.theme.FolderTheme.KKODOL -> Color(0xFF555555)
         com.aggro1025.jeopda.ui.theme.FolderTheme.KKOMI, com.aggro1025.jeopda.ui.theme.FolderTheme.KKOMI_DUO -> Color(0xFFD6CEC2)
         else -> Color(0xFFC7D4E3)
     }
     val glow: Color @Composable get() = when (com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current) {
+        com.aggro1025.jeopda.ui.theme.FolderTheme.PIXEL_CHICK -> Color(0xFF59422C)
         com.aggro1025.jeopda.ui.theme.FolderTheme.KKODOL -> Color(0xFFF5EEE3)
         com.aggro1025.jeopda.ui.theme.FolderTheme.KKOMI, com.aggro1025.jeopda.ui.theme.FolderTheme.KKOMI_DUO -> Color(0xFF242120)
         else -> Color(0xFF182C48)
     }
     val sub: Color @Composable get() = when (com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current) {
+        com.aggro1025.jeopda.ui.theme.FolderTheme.PIXEL_CHICK -> Color(0xFF796447)
         com.aggro1025.jeopda.ui.theme.FolderTheme.KKODOL -> Color(0xFFDDDDDD)
         com.aggro1025.jeopda.ui.theme.FolderTheme.KKOMI, com.aggro1025.jeopda.ui.theme.FolderTheme.KKOMI_DUO -> Color(0xFF55504A)
         else -> Color(0xFF465E79)
     }
     val soft: Color @Composable get() = when (com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current) {
+        com.aggro1025.jeopda.ui.theme.FolderTheme.PIXEL_CHICK -> Color(0xFF92713A)
         com.aggro1025.jeopda.ui.theme.FolderTheme.KKODOL -> Color(0xFFD1C3AF)
         com.aggro1025.jeopda.ui.theme.FolderTheme.KKOMI, com.aggro1025.jeopda.ui.theme.FolderTheme.KKOMI_DUO -> Color(0xFF766A59)
         else -> Color(0xFF2867A8)
