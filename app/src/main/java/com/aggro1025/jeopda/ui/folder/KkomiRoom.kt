@@ -22,7 +22,7 @@ private data class CatProp(val kind: String, val x: Float, val y: Float)
 internal fun KkomiRoom(theme: FolderTheme, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val artwork = remember(theme, context) {
-        runCatching { context.assets.open(theme.id + "_v3.webp").use { BitmapFactory.decodeStream(it)?.let { bitmap ->
+        runCatching { context.assets.open(theme.id + "_final.webp").use { BitmapFactory.decodeStream(it)?.let { bitmap ->
             bitmap.asImageBitmap()
         } } }.getOrNull()
     }
@@ -153,6 +153,7 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
                 val t=System.currentTimeMillis();events[it.id]=t
                 if(it.id=="lamp") lampOn=!lampOn
                 if(it.id=="food"){events["white"]=t;events["black"]=t}
+                if(it.id=="yarn") events["white"]=t
             }
         }
     }) {
@@ -162,7 +163,7 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
         translate((size.width-w)/2,size.height-h) {
             drawImage(art,dstSize=IntSize(w.toInt().coerceAtLeast(1),h.toInt().coerceAtLeast(1)))
             val unit=w/540f
-            fun point(x:Float,y:Float)=Offset((x-13f)/519f*w,y/644f*h)
+            fun point(x:Float,y:Float)=Offset(x/540f*w,y/644f*h)
             if(!duo && !lampOn) {
                 if(dark) {
                     val beam=Path().apply { val a=point(396f,344f);moveTo(a.x,a.y);val b=point(460f,371f);lineTo(b.x,b.y);val c=point(443f,518f);lineTo(c.x,c.y);val d=point(366f,518f);lineTo(d.x,d.y);val e=point(347f,410f);lineTo(e.x,e.y);close() }
@@ -174,10 +175,14 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
             for(hit in hits) {
                 val age=(now-(events[hit.id]?:0L)).coerceAtLeast(0L)
                 if(hit.id=="white" || hit.id=="black") {
-                    if(age < if(hit.id=="white") 2000L else 3000L) {
+                    if(age < (if(hit.id=="white") 2000L else 3000L)) {
+                        val z=when { duo && hit.id=="black" -> floatArrayOf(.665f,.425f,.735f,.480f);duo -> floatArrayOf(.428f,.425f,.499f,.480f);dark -> floatArrayOf(.574f,.358f,.646f,.416f);else -> floatArrayOf(.270f,.348f,.358f,.439f) }
+                        val px=art.toPixelMap(); val bg=px[((z[0]-.015f)*art.width).toInt(),(z[1]*art.height).toInt()]
+                        drawRect(bg,Offset(z[0]*w,z[1]*h),Size((z[2]-z[0])*w,(z[3]-z[1])*h))
                         val black=hit.id=="black"
-                        val xy=when { duo && black -> floatArrayOf(.608f,.628f,.680f,.628f);duo -> floatArrayOf(.354f,.626f,.418f,.626f);dark -> floatArrayOf(.479f,.582f,.571f,.582f);else -> floatArrayOf(.474f,.549f,.569f,.549f) }
-                        val fur=if(black) Color(0xFF242322) else Color(0xFFFFFAF2)
+                        val xy=when { duo && black -> floatArrayOf(.582f,.593f,.662f,.589f);duo -> floatArrayOf(.337f,.580f,.420f,.579f);dark -> floatArrayOf(.437f,.550f,.534f,.546f);else -> floatArrayOf(.459f,.490f,.558f,.488f) }
+                        val pixels=art.toPixelMap()
+                        val fur=pixels[(xy[0]*art.width).toInt(),((xy[1]-.018f)*art.height).toInt()]
                         val ink=if(black) Color(0xFFF8F2E9) else Color(0xFF242120)
                         for(j in 0..1) {
                             val c=Offset(xy[j*2]*w,xy[j*2+1]*h)
@@ -187,7 +192,7 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
                         }
                     } else {
                         val black=hit.id=="black"
-                        val base=Offset(w*(if(duo) {if(black) .68f else .35f} else .57f),h*(if(duo) .49f else .42f))
+                        val base=Offset(w*(if(duo) {if(black) .69f else .45f} else if(dark) .60f else .31f),h*(if(duo) .43f else if(dark) .36f else .35f))
                         val ink=if(dark) Color(0xFFF8F2E9) else Color(0xFF242120)
                         for(j in 0..2) {
                             val phase=(now%2400/2400f+j/3f)%1f
