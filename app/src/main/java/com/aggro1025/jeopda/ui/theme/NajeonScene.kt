@@ -531,7 +531,9 @@ fun NajeonTigerScene(modifier: Modifier = Modifier, full: Boolean = true) {
             // Sparse stars in the lacquer negative space, away from the clock.
             val stars = listOf(
                 Offset(.66f,.36f), Offset(.91f,.39f), Offset(.73f,.44f),
-                Offset(.88f,.62f), Offset(.66f,.66f), Offset(.91f,.74f)
+                Offset(.88f,.62f), Offset(.66f,.66f), Offset(.91f,.74f),
+                Offset(.12f,.035f), Offset(.28f,.085f), Offset(.43f,.015f),
+                Offset(.19f,.12f), Offset(.51f,.075f)
             )
             stars.forEachIndexed { index, p ->
                 val pulse = ((1f + sin(phase * 2.1f + index * 2.4f)) / 2f)
