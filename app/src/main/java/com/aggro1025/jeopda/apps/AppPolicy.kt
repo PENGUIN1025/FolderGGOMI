@@ -5,7 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
-import android.net.Uri
+import androidx.core.net.toUri
 
 /**
  * 폴더폰 모드 규칙 (요구사항 5장).
@@ -59,7 +59,7 @@ object AppPolicy {
 
     /** 아무 웹 주소나 열 수 있는 앱 = 브라우저 */
     fun browserPackages(context: Context): Set<String> {
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.example.com/"))
+        val intent = Intent(Intent.ACTION_VIEW, "https://www.example.com/".toUri())
             .addCategory(Intent.CATEGORY_BROWSABLE)
         return context.packageManager.queryIntentActivities(intent, PackageManager.MATCH_ALL)
             .map { it.activityInfo.packageName }.toSet()
