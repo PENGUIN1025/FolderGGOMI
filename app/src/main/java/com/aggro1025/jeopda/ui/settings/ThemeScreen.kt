@@ -66,8 +66,8 @@ fun ThemeScreen(
                 Text("폴더폰 테마", style = t(19.sp, weight = FontWeight.Bold))
             }
             // 테마 고르기
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items.forEach { it ->
+            items.chunked(2).forEach { pair -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                pair.forEach { it ->
                     val on = it.theme.id == selectedId
                     val base = Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
                     Column(
@@ -88,7 +88,8 @@ fun ThemeScreen(
                         )
                     }
                 }
-            }
+                if (pair.size == 1) Box(Modifier.weight(1f))
+            } }
             // 움직이는 미리보기 (남은 높이에 맞춤)
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                 val w = min(maxWidth, maxHeight * (384f / 832f))

@@ -1,0 +1,440 @@
+package com.aggro1025.jeopda.ui.theme
+
+import android.os.SystemClock
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sin
+import kotlin.random.Random
+
+/** 나전칠기 색 */
+object NJ {
+    val gap = Color(0xFF070505)
+    val lacquer = Color(0xFF0B0908)
+    val panel = Color(0xFF08080A)
+    val red = Color(0xFFA8322A)
+    val gold = Color(0xFFD9B877)
+    val pearl = listOf(
+        Color(0xFFFFD9EE), Color(0xFFC6F3E6), Color(0xFFD8CCFF), Color(0xFFBEE2FF), Color(0xFFFFF0CC),
+        Color(0xFFF6F2FF), Color(0xFFDDFFF3), Color(0xFFFFE2D8), Color(0xFFCFEFFF), Color(0xFFEBD6FF),
+    )
+    val pink = listOf(Color(0xFFFFE6EF), Color(0xFFFBD3E2), Color(0xFFFFF3F6), Color(0xFFF4D9F0), Color(0xFFFFEADF))
+    val bark = listOf(Color(0xFFE6DCCB), Color(0xFFF2EADB), Color(0xFFD9CDB8))
+    val callGreen = Color(0xFFBDE7C8)
+    val endRed = Color(0xFFC9463C)
+
+    /** 이어진 가는 자개 선 */
+    val pearlLine: Brush = Brush.linearGradient(
+        0f to Color(0xFFFBEFFF), 0.25f to Color(0xFFBFF0E2), 0.5f to Color(0xFFFFD6EA), 0.75f to Color(0xFFC9DCFF), 1f to Color(0xFFFFF2D6),
+        start = Offset.Zero, end = Offset(90f, 30f), tileMode = TileMode.Mirror,
+    )
+    /** 옻칠 금선 */
+    val goldLine: Brush = Brush.linearGradient(
+        0f to Color(0xFF8A6A3A), 0.5f to Color(0xFFE6CB8E), 1f to Color(0xFFA4824B),
+        start = Offset.Zero, end = Offset(120f, 40f), tileMode = TileMode.Mirror,
+    )
+    /** 진주빛 글자 */
+    val pearlText: Brush = Brush.linearGradient(
+        0f to Color.White, 0.3f to Color(0xFFE8EEF3), 0.55f to Color(0xFFF3E3EE), 0.8f to Color(0xFFDDEFF0), 1f to Color(0xFFE4E2F6),
+        start = Offset.Zero, end = Offset(160f, 60f), tileMode = TileMode.Mirror,
+    )
+    /** 모든 자개에 같은 방향(왼쪽 위)에서 비치는 빛 */
+    val sheen: Brush = Brush.linearGradient(
+        0f to Color.White.copy(alpha = 0.45f), 0.45f to Color.White.copy(alpha = 0.08f), 0.8f to Color(0x1FAADCFF), 1f to Color(0x2EFFC8E6),
+        start = Offset.Zero, end = Offset(384f, 470f),
+    )
+}
+
+/**
+ * 깨뜨려 붙이기: 모양 안을 같은 크기의 자개 조각(삼각형)으로 채운다. 조각 사이는 옻칠 틈.
+ * 조각은 색·밝기별로 몇 개의 경로로 묶어 그리기 부담을 줄인다.
+ */
+class Crackle(val motif: Path, val pieces: List<Pair<Color, Path>>, val spots: List<Offset>)
+
+fun crackle(motif: Path, box: Rect, pal: List<Color>, seed: Int, cell: Float = 4.6f, lightScale: Float = 900f): Crackle {
+    val rnd = Random(seed)
+    val nx = kotlin.math.ceil(box.width / cell).toInt() + 1
+    val ny = kotlin.math.ceil(box.height / cell).toInt() + 1
+    val px = FloatArray((nx + 1) * (ny + 1)); val py = FloatArray((nx + 1) * (ny + 1))
+    for (j in 0..ny) for (i in 0..nx) {
+        px[j * (nx + 1) + i] = box.left + (i - 0.5f + rnd.nextFloat()) * cell
+        py[j * (nx + 1) + i] = box.top + (j - 0.5f + rnd.nextFloat()) * cell
+    }
+    val buckets = HashMap<Int, Path>()
+    val colors = HashMap<Int, Color>()
+    val spots = ArrayList<Offset>()
+    fun tri(a: Int, b: Int, c: Int) {
+        val cx = (px[a] + px[b] + px[c]) / 3; val cy = (py[a] + py[b] + py[c]) / 3
+        val k = 0.86f // 조각을 조금 줄여서 틈을 만든다
+        val ci = rnd.nextInt(pal.size)
+        val light = 0.8f + 0.2f * (1 - min(1f, (cx + cy) / lightScale))
+        val lv = ((light * (0.9f + rnd.nextFloat() * 0.1f) - 0.7f) / 0.3f * 3).toInt().coerceIn(0, 3)
+        val key = ci * 4 + lv
+        val path = buckets.getOrPut(key) { Path() }
+        colors.getOrPut(key) { lerp(NJ.gap, pal[ci], 0.74f + lv * 0.085f) }
+        path.moveTo(cx + (px[a] - cx) * k, cy + (py[a] - cy) * k)
+        path.lineTo(cx + (px[b] - cx) * k, cy + (py[b] - cy) * k)
+        path.lineTo(cx + (px[c] - cx) * k, cy + (py[c] - cy) * k)
+        path.close()
+        if (rnd.nextFloat() < 0.05f) spots += Offset(cx, cy)
+    }
+    for (j in 0 until ny) for (i in 0 until nx) {
+        val a = j * (nx + 1) + i; val b = a + 1; val c = a + nx + 2; val e = a + nx + 1
+        if (rnd.nextFloat() < 0.5f) { tri(a, b, c); tri(a, c, e) } else { tri(a, b, e); tri(b, c, e) }
+    }
+    return Crackle(motif, buckets.keys.sorted().map { colors[it]!! to buckets[it]!! }, spots)
+}
+
+fun crackle(d: String, box: Rect, pal: List<Color>, seed: Int, cell: Float = 4.6f) = crackle(pathOf(d), box, pal, seed, cell)
+
+/** 자개 조각 모양을 그린다. sweep: 지나가는 빛 띠의 위치(대각선 좌표), sweepA: 그 세기 */
+fun DrawScope.drawCrackle(c: Crackle, sweep: Float = 0f, sweepA: Float = 0f, alpha: Float = 1f) {
+    clipPath(c.motif) {
+        drawPath(c.motif, NJ.gap, alpha)
+        c.pieces.forEach { (col, p) -> drawPath(p, col, alpha) }
+        drawPath(c.motif, NJ.sheen, alpha)
+        if (sweepA > 0.01f) {
+            val d = 0.7071f
+            drawPath(
+                c.motif,
+                Brush.linearGradient(
+                    0f to Color.Transparent, 0.5f to Color.White.copy(alpha = 0.55f * sweepA), 1f to Color.Transparent,
+                    start = Offset((sweep - 26) * d, (sweep - 26) * d), end = Offset((sweep + 26) * d, (sweep + 26) * d),
+                ),
+            )
+        }
+    }
+}
+
+fun circlePath(cx: Float, cy: Float, r: Float) = Path().apply { addOval(Rect(cx - r, cy - r, cx + r, cy + r)) }
+
+fun ringPath(cx: Float, cy: Float, r: Float, inner: Float) = Path().apply {
+    addOval(Rect(cx - r, cy - r, cx + r, cy + r))
+    addOval(Rect(cx - inner, cy - inner, cx + inner, cy + inner))
+    fillType = PathFillType.EvenOdd
+}
+
+private fun f(v: Float) = f1(v)
+
+/** 학 한 마리 (자기 좌표, 원점 = 몸 가운데) */
+class Crane(seed: Int) {
+    val wingUp = crackle("M-10,-4C-20,-44 12,-74 44,-84C34,-60 30,-32 14,-4Z", Rect(-24f, -90f, 50f, 2f), NJ.pearl, seed + 2)
+    val wingDown = crackle("M2,4C22,20 46,30 74,30C56,18 36,6 18,0Z", Rect(-10f, -10f, 80f, 36f), NJ.pearl, seed + 1)
+    val body = crackle("M-24,-2C-14,-12 18,-10 30,2C18,10 -12,10 -24,-2Z", Rect(-26f, -14f, 32f, 12f), NJ.pearl, seed + 3)
+    val neck = pathOf("M-22,-3C-34,-6 -44,-14 -52,-16")
+    val legs = pathOf("M26,2L58,8M24,4L56,12")
+    val tips = pathOf("M44,-84L36,-70M40,-78L30,-66")
+    val beak = pathOf("M-57,-16L-68,-14")
+}
+
+/** 나전칠기 · 학 장면 (좌표는 시안 docs/design/najeon-theme.html 과 같다: 화면 판 x 12~372, y 14~452) */
+class NajeonCraneArt {
+    private val rnd = Random(3)
+    val moon = crackle(circlePath(92f, 126f, 38f), Rect(52f, 86f, 132f, 166f), NJ.pearl, 11)
+    val dots = ArrayList<Triple<Offset, Float, Color>>()
+    val cranes = listOf(Crane(40) to floatArrayOf(262f, 248f, 1f), Crane(60) to floatArrayOf(168f, 196f, 0.5f))
+    val clouds = ArrayList<Pair<Crackle, Path>>()
+    val cloudBoxes = ArrayList<Rect>()
+    val branch = crackle(
+        "M372,446C352,428 336,412 318,402C302,394 286,380 272,360C262,346 250,338 232,332L234,328C252,333 266,342 276,356C290,375 305,389 321,397C340,407 356,422 372,438Z",
+        Rect(228f, 324f, 374f, 448f), NJ.bark, 100,
+    )
+    val twig = pathOf("M300,384C296,368 296,350 306,334")
+    val flowers = ArrayList<Pair<Crackle, Offset>>()
+    val flowerSizes = ArrayList<Float>()
+    // 글자 화면용 옅은 장식
+    val faintMoon = crackle(circlePath(360f, 420f, 30f), Rect(328f, 388f, 392f, 452f), NJ.pearl, 5)
+    val faintCloud: Pair<Crackle, Path>
+    /** 반짝일 자리 */
+    val spots: List<Offset>
+
+    private fun cloudMotif(x: Float, y: Float, s: Float, seed: Int): Pair<Crackle, Path> {
+        val d = "M${f(x)},${f(y)}a${f(10 * s)},${f(10 * s)} 0 0 1 ${f(16 * s)},${f(-9 * s)}a${f(13 * s)},${f(13 * s)} 0 0 1 ${f(24 * s)},${f(2 * s)}" +
+            "a${f(10 * s)},${f(10 * s)} 0 0 1 ${f(12 * s)},${f(13 * s)}a${f(7 * s)},${f(7 * s)} 0 0 1 ${f(-4 * s)},${f(12 * s)}h${f(-46 * s)}" +
+            "a${f(9 * s)},${f(9 * s)} 0 0 1 ${f(-2 * s)},${f(-18 * s)}Z"
+        val tail = "M${f(x + 50 * s)},${f(y + 18 * s)}c${f(10 * s)},${f(2 * s)} ${f(20 * s)},${f(-2 * s)} ${f(22 * s)},${f(-10 * s)}c${f(2 * s)},${f(-7 * s)} ${f(-6 * s)},${f(-10 * s)} ${f(-10 * s)},${f(-6 * s)}"
+        return crackle(d, Rect(x - 12 * s, y - 24 * s, x + 56 * s, y + 20 * s), NJ.pearl, seed) to pathOf(tail)
+    }
+
+    init {
+        repeat(26) { i ->
+            val x = 30 + rnd.nextFloat() * 324; val y = 34 + rnd.nextFloat() * 250
+            if (!(x > 200 && y < 170)) dots += Triple(Offset(x, y), 0.8f + rnd.nextFloat() * 1.2f, NJ.pearl[i % NJ.pearl.size])
+        }
+        listOf(Triple(34f, 336f, 1.15f), Triple(118f, 392f, 0.9f), Triple(250f, 292f, 0.75f)).forEachIndexed { i, (x, y, s) ->
+            clouds += cloudMotif(x, y, s, 70 + i * 10)
+            cloudBoxes += Rect(x - 12 * s, y - 24 * s, x + 76 * s, y + 20 * s)
+        }
+        listOf(Triple(262f, 344f, 1f), Triple(234f, 330f, 0.85f), Triple(306f, 332f, 0.9f), Triple(322f, 398f, 1.05f), Triple(348f, 422f, 0.9f), Triple(290f, 372f, 0.7f))
+            .forEachIndexed { i, (cx, cy, s) ->
+                val p = Path()
+                for (k in 0 until 5) {
+                    val a = -PI.toFloat() / 2 + k * 2 * PI.toFloat() / 5
+                    p.addOval(Rect(cx + cos(a) * 5.2f * s - 4.6f * s, cy + sin(a) * 5.2f * s - 4.6f * s, cx + cos(a) * 5.2f * s + 4.6f * s, cy + sin(a) * 5.2f * s + 4.6f * s))
+                }
+                flowers += crackle(p, Rect(cx - 12 * s, cy - 12 * s, cx + 12 * s, cy + 12 * s), NJ.pink, 110 + i) to Offset(cx, cy)
+                flowerSizes += s
+            }
+        faintCloud = cloudMotif(20f, 430f, 0.9f, 7)
+        spots = (moon.spots + clouds.flatMap { it.first.spots } + flowers.flatMap { it.first.spots }).take(40)
+    }
+
+    companion object {
+        const val LEFT = 12f
+        const val TOP = 14f
+        const val WIDTH = 360f
+        const val HEIGHT = 438f
+        val instance: NajeonCraneArt by lazy { NajeonCraneArt() }
+    }
+}
+
+/** 움직임 상태: 화면이 켜지거나 누르면 10초 움직이고 쉰다 */
+class NajeonState {
+    class P(val kind: Int, var x: Float, var y: Float, var vx: Float, var vy: Float, var rot: Float, val vr: Float, var age: Float, val life: Float, val size: Float, val color: Color)
+
+    val frame = mutableLongStateOf(0L)
+    var t = 0f
+    var energy = 1f
+    private var activeUntil = 0L
+    private val rnd = Random(SystemClock.uptimeMillis())
+    private fun r(a: Float, b: Float) = a + (b - a) * rnd.nextFloat()
+    val craneBoost = FloatArray(2) { -1f }
+    val cloudKick = FloatArray(3) { -1f }
+    var moonFlash = 0f
+    var sweep = -200f
+    private var nextPetal = 1f
+    val parts = ArrayList<P>()
+
+    fun wake(now: Long) { activeUntil = now + 10_000L }
+    fun busy(now: Long) = now < activeUntil || energy > 0.02f || parts.isNotEmpty() || craneBoost.any { it >= 0f } || cloudKick.any { it >= 0f }
+
+    fun tap(x: Float, y: Float, now: Long, art: NajeonCraneArt, still: Boolean) {
+        wake(now)
+        if (still) return
+        when {
+            x in 190f..345f && y in 160f..285f -> { craneBoost[0] = 0f; dust(262f, 240f, 14) }
+            x in 130f..210f && y in 150f..215f -> { craneBoost[1] = 0f; dust(168f, 192f, 8) }
+            hypot(x - 92f, y - 126f) < 46f -> {
+                moonFlash = 1f
+                repeat(3) { i -> parts += P(1, 92f, 126f, 0f, 0f, 0f, 0f, -i * 0.25f, 1.6f, 38f, Color.White) }
+            }
+            x in 225f..375f && y in 320f..452f -> repeat(14) { petal(art, burst = true) }
+            else -> {
+                val hit = art.cloudBoxes.indexOfFirst { it.contains(Offset(x, y)) }
+                if (hit >= 0) cloudKick[hit] = 0f else dust(x, y, 9)
+            }
+        }
+    }
+
+    private fun dust(x: Float, y: Float, n: Int) {
+        repeat(n) { i ->
+            val a = i * 2 * PI.toFloat() / n + r(-0.3f, 0.3f); val sp = r(30f, 80f)
+            parts += P(0, x, y, cos(a) * sp, sin(a) * sp, r(0f, 90f), r(-200f, 200f), 0f, 1f, r(2f, 3.6f), NJ.pearl[rnd.nextInt(NJ.pearl.size)])
+        }
+    }
+
+    private fun petal(art: NajeonCraneArt, burst: Boolean) {
+        val (_, c) = art.flowers[rnd.nextInt(art.flowers.size)]
+        parts += P(2, c.x + r(-4f, 4f), c.y, r(-14f, 4f) * (if (burst) 2f else 1f), r(6f, 16f), r(0f, 180f), r(-90f, 90f), 0f, r(3f, 4.5f), r(2.4f, 3.4f), NJ.pink[rnd.nextInt(NJ.pink.size)])
+    }
+
+    fun step(dt: Float, now: Long, still: Boolean, art: NajeonCraneArt) {
+        val resting = still || now > activeUntil
+        energy += ((if (resting) 0f else 1f) - energy) * (1 - exp(-dt * 1.6f))
+        val e = if (still) 0f else energy
+        t += dt * (if (still) 0f else 0.35f + 0.65f * e)
+        for (i in craneBoost.indices) if (craneBoost[i] >= 0f) { craneBoost[i] += dt / 1.4f; if (craneBoost[i] >= 1f) craneBoost[i] = -1f }
+        for (i in cloudKick.indices) if (cloudKick[i] >= 0f) { cloudKick[i] += dt / 2.4f; if (cloudKick[i] >= 1f) cloudKick[i] = -1f }
+        moonFlash = max(0f, moonFlash - dt)
+        // 자개 위를 지나가는 빛 (움직이는 동안 4초마다)
+        sweep = if (e > 0.05f) ((t * 190f) % 900f) - 150f else -200f
+        // 매화 꽃잎이 한두 장씩
+        if (!still && e > 0.5f && t > nextPetal) { petal(art, burst = false); nextPetal = t + r(0.6f, 1.4f) }
+        parts.removeAll { q ->
+            q.age += dt
+            if (q.age >= 0f) {
+                when (q.kind) {
+                    0 -> { q.vx *= 0.94f; q.vy = q.vy * 0.94f + 10 * dt; q.rot += q.vr * dt }
+                    2 -> { q.vx += sin(q.age * 2.2f + q.rot) * 10 * dt; q.rot += q.vr * dt }
+                }
+                q.x += q.vx * dt; q.y += q.vy * dt
+            }
+            q.age >= q.life || q.y > 470f
+        }
+    }
+}
+
+/**
+ * 나전칠기 · 학 화면 그림.
+ * full = true: 홈 (보름달, 학 두 마리, 구름무늬, 매화 가지 + 움직임·누르기 반응)
+ * full = false: 글자 화면 (검은 옻칠 바탕에 옅은 달·구름만)
+ */
+@Composable
+fun NajeonScene(modifier: Modifier = Modifier, full: Boolean = true) {
+    val art = remember { NajeonCraneArt.instance }
+    val context = LocalContext.current
+    val inspection = LocalInspectionMode.current
+    val still = inspection || remember { animationsOff(context) }
+    val st = remember { NajeonState().also { it.step(0f, SystemClock.uptimeMillis(), still, art) } }
+    if (full && !still) {
+        val lifecycle = LocalLifecycleOwner.current.lifecycle
+        LaunchedEffect(st) {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                st.wake(SystemClock.uptimeMillis())
+                var last = withFrameNanos { it }
+                while (true) {
+                    delay(if (st.busy(SystemClock.uptimeMillis())) 28L else 250L)
+                    val now = withFrameNanos { it }
+                    val dt = ((now - last) / 1e9f).coerceIn(0f, 0.3f)
+                    last = now
+                    st.step(dt, SystemClock.uptimeMillis(), false, art)
+                    st.frame.longValue++
+                }
+            }
+        }
+    }
+    val tapMod = if (full) Modifier.pointerInput(still) {
+        detectTapGestures { o ->
+            val s = size.width / NajeonCraneArt.WIDTH
+            val offY = size.height - NajeonCraneArt.HEIGHT * s
+            st.tap(o.x / s + NajeonCraneArt.LEFT, (o.y - offY) / s + NajeonCraneArt.TOP, SystemClock.uptimeMillis(), art, still)
+        }
+    } else Modifier
+    Canvas(modifier.then(tapMod)) {
+        st.frame.longValue
+        drawNajeon(art, st, full)
+    }
+}
+
+private fun DrawScope.drawNajeon(art: NajeonCraneArt, st: NajeonState, full: Boolean) {
+    drawRect(Brush.verticalGradient(listOf(Color(0xFF0E0D10), NJ.panel)))
+    val s = size.width / NajeonCraneArt.WIDTH
+    val offY = size.height - NajeonCraneArt.HEIGHT * s
+    val e = st.energy
+    withTransform({
+        translate(-NajeonCraneArt.LEFT * s, offY - NajeonCraneArt.TOP * s)
+        scale(s, s, Offset.Zero)
+    }) {
+        if (!full) {
+            drawCrackle(art.faintMoon, alpha = 0.35f)
+            drawCrackle(art.faintCloud.first, alpha = 0.35f)
+            drawPath(art.faintCloud.second, NJ.pearlLine, 0.35f, Stroke(1.2f, cap = StrokeCap.Round))
+            return@withTransform
+        }
+        val sw = st.sweep
+        val swA = e
+        // 달무리와 보름달
+        val glow = 0.22f + 0.25f * st.moonFlash
+        drawCircle(Brush.radialGradient(0.5f to Color(0xFFEAF2FF).copy(alpha = glow), 1f to Color.Transparent, center = Offset(92f, 126f), radius = 70f), 70f, Offset(92f, 126f))
+        art.dots.forEach { (p, r, c) ->
+            val k = 0.65f + 0.35f * sin(st.t * 2.4f + p.x)
+            drawCircle(c, r, p, 0.85f * (0.5f + 0.5f * k))
+        }
+        drawCrackle(art.moon, sw, swA)
+        // 구름무늬 (누르면 옆으로 흘러갔다 돌아옴, 꼬리가 살랑)
+        art.clouds.forEachIndexed { i, (c, tail) ->
+            val kick = st.cloudKick[i]
+            val dx = (if (kick >= 0f) 34f * sin(PI.toFloat() * kick) else 0f) + 2f * sin(st.t * 0.6f + i) * e
+            translate(dx, 0f) {
+                drawCrackle(c, sw - dx, swA)
+                val b = art.cloudBoxes[i]
+                rotate(4f * sin(st.t * 1.6f + i) * e, Offset(b.right - 22f, b.bottom - 4f)) {
+                    drawPath(tail, NJ.pearlLine, 0.9f, Stroke(1.2f, cap = StrokeCap.Round))
+                }
+            }
+        }
+        // 학 (먼 학 먼저)
+        for (idx in art.cranes.indices.reversed()) {
+            val (cr, pos) = art.cranes[idx]
+            val boost = st.craneBoost[idx]
+            val bp = if (boost >= 0f) sin(PI.toFloat() * boost) else 0f
+            val flapSpeed = 2.2f + 7f * bp
+            val flapAmp = 9f * e + 14f * bp
+            val ph = sin(st.t * flapSpeed + idx * 1.7f)
+            val dx = 4f * sin(st.t * 0.4f + idx) * e
+            val dy = -18f * bp + 2f * sin(st.t * 0.9f + idx) * e
+            withTransform({ translate(pos[0] + dx, pos[1] + dy); scale(pos[2], pos[2], Offset.Zero) }) {
+                rotate(-ph * flapAmp * 0.6f, Offset(10f, 2f)) { drawCrackle(cr.wingDown, sw, swA) }
+                drawCrackle(cr.body, sw, swA)
+                drawPath(cr.legs, NJ.pearlLine, 0.9f, Stroke(1f, cap = StrokeCap.Round))
+                drawPath(cr.neck, NJ.pearlLine, 0.95f, Stroke(2.6f, cap = StrokeCap.Round))
+                drawCircle(Color(0xFFF4F0FA), 3.6f, Offset(-54f, -16f))
+                drawCircle(NJ.red, 1.6f, Offset(-54f, -18.5f))
+                drawPath(cr.beak, NJ.gold, style = Stroke(1.3f, cap = StrokeCap.Round))
+                rotate(ph * flapAmp, Offset(2f, -4f)) {
+                    drawCrackle(cr.wingUp, sw, swA)
+                    drawPath(cr.tips, NJ.gold, 0.8f, Stroke(1f))
+                }
+            }
+        }
+        // 매화 가지
+        drawCrackle(art.branch, sw, swA)
+        drawPath(art.twig, NJ.pearlLine, 0.9f, Stroke(2f, cap = StrokeCap.Round))
+        art.flowers.forEachIndexed { i, (c, center) ->
+            drawCrackle(c, sw, swA)
+            drawCircle(NJ.gold, 2f * art.flowerSizes[i], center)
+        }
+        // 자개 반짝임
+        val tw = e + st.moonFlash
+        if (tw > 0.02f) {
+            art.spots.forEachIndexed { i, p ->
+                val k = sin(st.t * 3.1f + i * 1.7f)
+                if (k > 0.6f) {
+                    val a = ((k - 0.6f) / 0.4f) * min(1f, tw)
+                    val r = 2.6f * a + 0.6f
+                    drawLine(Color.White.copy(alpha = a), Offset(p.x - r, p.y), Offset(p.x + r, p.y), 0.8f)
+                    drawLine(Color.White.copy(alpha = a), Offset(p.x, p.y - r), Offset(p.x, p.y + r), 0.8f)
+                }
+            }
+        }
+        // 효과: 자개 가루, 달빛 물결, 꽃잎
+        st.parts.forEach { q ->
+            if (q.age < 0f) return@forEach
+            val p = (q.age / q.life).coerceIn(0f, 1f)
+            when (q.kind) {
+                0 -> withTransform({ translate(q.x, q.y); rotate(q.rot, Offset.Zero) }) {
+                    drawRect(q.color, Offset(-q.size / 2, -q.size / 2), Size(q.size, q.size * 0.7f), 1 - p)
+                }
+                1 -> drawCircle(NJ.pearlLine, q.size + p * 46f, Offset(q.x, q.y), 0.8f * (1 - p), Stroke(1.4f))
+                else -> withTransform({ translate(q.x, q.y); rotate(q.rot, Offset.Zero) }) {
+                    drawOval(q.color, Offset(-q.size, -q.size * 0.6f), Size(q.size * 2, q.size * 1.2f), min(1f, (1 - p) * 3))
+                }
+            }
+        }
+    }
+}

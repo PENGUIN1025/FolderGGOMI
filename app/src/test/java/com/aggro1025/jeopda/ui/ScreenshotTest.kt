@@ -52,6 +52,14 @@ class ScreenshotTest {
         com.aggro1025.jeopda.ui.theme.ProvideFolderTheme(com.aggro1025.jeopda.ui.theme.FolderTheme.CLOUD_CAT) { PreviewScreen(screen) }
     }
     @Test fun catHome() = shootCat("20_cat_home", Screen.Home)
+    private fun shootNajeon(name: String, screen: Screen) = shootContent(name) {
+        com.aggro1025.jeopda.ui.theme.ProvideFolderTheme(com.aggro1025.jeopda.ui.theme.FolderTheme.NAJEON_CRANE) { PreviewScreen(screen) }
+    }
+    @Test fun najeonHome() = shootNajeon("40_najeon_home", Screen.Home)
+    @Test fun najeonMenu() = shootNajeon("41_najeon_menu", Screen.Menu(selected = 6))
+    @Test fun najeonUnlockMethod() = shootNajeon("42_najeon_unlock_method", Screen.UnlockMethod())
+    @Test fun najeonUnlockReason() = shootNajeon("43_najeon_unlock_reason", Screen.UnlockInput(com.aggro1025.jeopda.session.UnlockMethod.FREE, minutes = 90, step = 1))
+    @Test fun najeonContacts() = shootNajeon("44_najeon_contacts", Screen.Contacts(selected = 2))
     @Test fun dogHome() = shootContent("32_dog_home") {
         com.aggro1025.jeopda.ui.theme.ProvideFolderTheme(com.aggro1025.jeopda.ui.theme.FolderTheme.CLOUD_DOG) { PreviewScreen(Screen.Home) }
     }
@@ -62,6 +70,7 @@ class ScreenshotTest {
                 com.aggro1025.jeopda.ui.settings.ThemeItem(T[0], owned = true, applied = false, price = null),
                 com.aggro1025.jeopda.ui.settings.ThemeItem(T[1], owned = false, applied = false, price = "₩4,900"),
                 com.aggro1025.jeopda.ui.settings.ThemeItem(T[2], owned = false, applied = false, price = "₩4,900"),
+                com.aggro1025.jeopda.ui.settings.ThemeItem(T[3], owned = false, applied = false, price = "₩4,900"),
             ).let { l -> l.map { it } },
             busy = false, onBack = {}, onApply = {}, onBuy = {}, onRestore = {},
         )

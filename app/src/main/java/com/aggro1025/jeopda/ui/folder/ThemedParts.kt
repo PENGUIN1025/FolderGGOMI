@@ -32,6 +32,10 @@ import kotlin.random.Random
 @Composable
 internal fun isCatTheme(): Boolean = LocalFolderTheme.current.cloud
 
+/** 칸·버튼 테두리 모양: 0 없음, 1 손그림 펜 선(구름), 2 가는 자개 선(나전칠기) */
+@Composable
+internal fun frameStyle(): Int = LocalFolderTheme.current.let { if (it.cloud) 1 else if (it.najeon) 2 else 0 }
+
 private fun roundRectPath(w: Float, h: Float, r: Float, inset: Float = 1f) =
     Path().apply { addRoundRect(RoundRect(inset, inset, w - inset, h - inset, CornerRadius(r))) }
 
@@ -40,7 +44,21 @@ private fun roundRectPath(w: Float, h: Float, r: Float, inset: Float = 1f) =
  * on이 false면 아무것도 하지 않는다.
  */
 internal fun Modifier.inkFrame(on: Boolean, radius: Dp, strong: Boolean, seed: Int = 0): Modifier =
-    if (!on) this else drawWithCache {
+    inkFrame(if (on) 1 else 0, radius, strong, seed)
+
+internal fun Modifier.inkFrame(style: Int, radius: Dp, strong: Boolean, seed: Int = 0): Modifier =
+    if (style == 0) this else if (style == 2) drawWithCache {
+        val d = density
+        onDrawWithContent {
+            drawContent()
+            drawRoundRect(
+                com.aggro1025.jeopda.ui.theme.NJ.pearlLine,
+                Offset(0.8f * d, 0.8f * d), androidx.compose.ui.geometry.Size(size.width - 1.6f * d, size.height - 1.6f * d),
+                CornerRadius(radius.value * d), alpha = if (strong) 0.95f else 0.5f,
+                style = androidx.compose.ui.graphics.drawscope.Stroke((if (strong) 1.2f else 0.8f) * d),
+            )
+        }
+    } else drawWithCache {
         val d = density
         val w = size.width / d; val h = size.height / d
         val ink = InkStroke(sample(roundRectPath(w, h, radius.value), 3f), closed = true, w = if (strong) 1.3f else 0.9f, color = CC.paper, alpha = if (strong) 0.95f else 0.55f, rnd = Random(40 + seed))

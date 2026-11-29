@@ -112,6 +112,10 @@ fun FolderPhone(
         CloudCatPhone(title, soft, onKey, scene, applyInsets, display)
         return
     }
+    if (com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current.najeon) {
+        NajeonPhone(title, soft, onKey, scene, applyInsets, display)
+        return
+    }
     val imeVisible = WindowInsets.isImeVisible
     Column(
         Modifier

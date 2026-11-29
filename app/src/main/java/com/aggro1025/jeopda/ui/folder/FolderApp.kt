@@ -255,7 +255,10 @@ internal fun HomeDisplay(freeLeft: Int, notifBlockOn: Boolean, onFixNotif: () ->
     val date = remember(now / 60_000) { Date(now) }
 
     // 구름 고양이 테마: 글자는 오른쪽 위에 모으고 아래는 그림에 양보. 무료 해제 표시는 넣지 않음(그림과 안 어울림)
-    if (com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current.cloud) {
+    val homeTheme = com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current
+    if (homeTheme.cloud || homeTheme.najeon) {
+        // 나전칠기: 시계에 진주빛, 숫자 사이를 조금 넓게
+        val clockStyle = if (homeTheme.najeon) scrText(52.sp, weight = FontWeight.Light).copy(brush = com.aggro1025.jeopda.ui.theme.NJ.pearlText, letterSpacing = 1.5.sp) else scrText(52.sp, weight = FontWeight.Light)
         Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 2.dp), horizontalAlignment = Alignment.End) {
             Text("폴더폰 모드", style = scrText(15.sp, weight = FontWeight.Bold))
             Text(SimpleDateFormat("M월 d일 (E)", Locale.KOREA).format(date), style = scrText(12.sp, Scr.text.copy(alpha = 0.9f)))
@@ -265,7 +268,7 @@ internal fun HomeDisplay(freeLeft: Int, notifBlockOn: Boolean, onFixNotif: () ->
                     style = scrText(15.sp),
                     modifier = Modifier.padding(bottom = 10.dp, end = 6.dp),
                 )
-                Text(SimpleDateFormat("h:mm", Locale.KOREA).format(date), style = scrText(52.sp, weight = FontWeight.Light))
+                Text(SimpleDateFormat("h:mm", Locale.KOREA).format(date), style = clockStyle)
             }
             Spacer(Modifier.weight(1f))
             if (!notifBlockOn) {
@@ -357,11 +360,11 @@ private fun MenuDisplay(menu: List<MenuEntry>, selected: Int, onTap: (Int) -> Un
 private fun MenuCell(entry: MenuEntry, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val shape = RoundedCornerShape(12.dp)
     val base = modifier.padding(3.dp).clip(shape)
-    val cat = isCatTheme()
+    val fs = frameStyle()
     val framed = if (selected) {
         base
             .background(Brush.verticalGradient(listOf(Scr.accent.copy(alpha = 0.4f), Scr.accentDeep.copy(alpha = 0.2f))))
-            .then(if (cat) Modifier.inkFrame(true, 12.dp, strong = true, seed = entry.slot) else Modifier.border(2.dp, Scr.accent, shape))
+            .then(if (fs != 0) Modifier.inkFrame(fs, 12.dp, strong = true, seed = entry.slot) else Modifier.border(2.dp, Scr.accent, shape))
     } else {
         base
     }
@@ -401,6 +404,10 @@ private fun MenuCell(entry: MenuEntry, selected: Boolean, modifier: Modifier, on
 private fun MenuIcon(entry: MenuEntry, size: Dp) {
     if (isCatTheme()) {
         CatMenuIcon(entry.slot, entry.icon, entry.empty, size, entry.label)
+        return
+    }
+    if (frameStyle() == 2) {
+        NajeonMenuIcon(entry.slot, entry.icon, entry.empty, size, entry.label)
         return
     }
     when {
@@ -454,7 +461,7 @@ private fun ListRow(
 ) {
     val shape = RoundedCornerShape(8.dp)
     val base = Modifier.fillMaxWidth().padding(vertical = 2.dp).clip(shape)
-    val bar = if (selected) base.background(Brush.verticalGradient(listOf(Scr.accent, Scr.accentDeep))).inkFrame(isCatTheme(), 8.dp, strong = true, seed = number) else base
+    val bar = if (selected) base.background(Brush.verticalGradient(listOf(Scr.accent, Scr.accentDeep))).inkFrame(frameStyle(), 8.dp, strong = true, seed = number) else base
     Row(
         bar
             .clickable(onClick = onClick)
@@ -594,7 +601,7 @@ private fun UnlockInputScreen(
                     .padding(vertical = 6.dp)
                     .clip(RoundedCornerShape(8.dp))
                     .background(Color(0x59000000))
-                    .then(if (isCatTheme()) Modifier.inkFrame(true, 8.dp, strong = false) else Modifier.border(1.dp, Scr.dim.copy(alpha = 0.6f), RoundedCornerShape(8.dp)))
+                    .then(if (frameStyle() != 0) Modifier.inkFrame(frameStyle(), 8.dp, strong = false) else Modifier.border(1.dp, Scr.dim.copy(alpha = 0.6f), RoundedCornerShape(8.dp)))
                     .padding(10.dp),
                 minLines = 2,
                 maxLines = 3,
@@ -776,7 +783,7 @@ private fun Chip(text: String, selected: Boolean = false, onClick: () -> Unit) {
                 if (selected) Brush.verticalGradient(listOf(Scr.accent, Scr.accentDeep))
                 else Brush.verticalGradient(listOf(Scr.panel, Scr.panel)),
             )
-            .inkFrame(isCatTheme(), 14.dp, strong = selected, seed = text.length)
+            .inkFrame(frameStyle(), 14.dp, strong = selected, seed = text.length)
             .clickable(onClick = onClick)
             .padding(horizontal = 11.dp, vertical = 5.dp),
     )
@@ -791,7 +798,7 @@ private fun Button(text: String, modifier: Modifier, primary: Boolean, onClick: 
                 if (primary) Brush.verticalGradient(listOf(Scr.accent, Scr.accentDeep))
                 else Brush.verticalGradient(listOf(Scr.panel, Scr.panel)),
             )
-            .inkFrame(isCatTheme(), 10.dp, strong = primary, seed = text.length + 3)
+            .inkFrame(frameStyle(), 10.dp, strong = primary, seed = text.length + 3)
             .clickable(onClick = onClick)
             .padding(vertical = 11.dp),
         contentAlignment = Alignment.Center,

@@ -66,6 +66,20 @@ val CloudCatScr = ScrPalette(
     statusBg = Color(0x00000000),
 )
 
+/** 나전칠기: 검은 옻칠 + 진주빛 글자, 강조는 옻칠 금빛 (흰 글자가 읽히게 짙은 금) */
+val NajeonScr = ScrPalette(
+    wallTop = Color(0xFF141012),
+    wallBottom = Color(0xFF070607),
+    text = Color(0xFFF7F3FA),
+    dim = Color(0xFFD9D2DE),
+    faint = Color(0xFF8E8794),
+    accent = Color(0xFFC29A5B),
+    accentDeep = Color(0xFF6E5124),
+    warn = Color(0xFFF0C987),
+    panel = Color(0x1FFFFFFF),
+    statusBg = Color(0x00000000),
+)
+
 val LocalScr = androidx.compose.runtime.staticCompositionLocalOf { ClassicScr }
 
 /** 폴더폰 화면 색: 지금 테마의 팔레트를 읽는다 */
