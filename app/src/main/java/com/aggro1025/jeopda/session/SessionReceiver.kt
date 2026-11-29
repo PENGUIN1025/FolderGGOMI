@@ -30,7 +30,7 @@ class SessionReceiver : BroadcastReceiver() {
 /** 재부팅, 앱 업데이트, 시계 변경 후 저장된 모드와 남은 시간을 복구한다 */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action in HANDLED) { SmartSession.sync(context); Bedtime.schedule(context) }
+        if (intent.action in HANDLED) { SmartSession.sync(context); Bedtime.fire(context) }
     }
 
     private companion object {
