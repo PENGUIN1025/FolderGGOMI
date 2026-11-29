@@ -22,6 +22,13 @@ object Bedtime {
     private fun pending(c: Context) = PendingIntent.getBroadcast(c, 8391,
         Intent(c, SessionReceiver::class.java).setAction(ACTION),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    internal fun nextStart(now: ZonedDateTime, minute: Int, mask: Int): ZonedDateTime? =
+        (0L..7L).map { now.toLocalDate().plusDays(it).atTime(minute/60,minute%60).atZone(now.zone) }
+            .firstOrNull { it.isAfter(now) && mask and (1 shl (it.dayOfWeek.value-1)) != 0 }
+
+    internal fun shouldReturn(now: Long, scheduled: Long, endAt: Long, sessionStart: Long?): Boolean =
+        scheduled > 0 && now >= scheduled && now < endAt && sessionStart != null && sessionStart <= scheduled
+
     fun schedule(c: Context) {
         val am = c.getSystemService(AlarmManager::class.java) ?: return
         val pi = pending(c)
@@ -29,8 +36,7 @@ object Bedtime {
         if (!enabled(c)) return
         val now = ZonedDateTime.now()
         val minute = start(c)
-        val next = (0L..7L).map { now.toLocalDate().plusDays(it).atTime(minute/60,minute%60).atZone(now.zone) }
-            .firstOrNull { it.isAfter(now) && days(c) and (1 shl (it.dayOfWeek.value-1)) != 0 } ?: return
+        val next = nextStart(now, minute, days(c)) ?: return
         val at = next.toInstant().toEpochMilli()
         prefs(c).edit().putLong("scheduled",at).apply()
         try {
@@ -48,7 +54,7 @@ object Bedtime {
             val e = end(c)
             val date = if(e <= start(c)) startAt.toLocalDate().plusDays(1) else startAt.toLocalDate()
             val endAt = date.atTime(e/60,e%60).atZone(zone).toInstant().toEpochMilli()
-            if (now < endAt && SmartSession.isSmart(c) && com.aggro1025.jeopda.data.AppPrefs(c).reasons().lastOrNull()?.let { it.at <= scheduled } == true) {
+            if (SmartSession.isSmart(c) && shouldReturn(now, scheduled, endAt, com.aggro1025.jeopda.data.AppPrefs(c).reasons().lastOrNull()?.at)) {
                 SmartSession.end(c)
                 SmartSession.showExpired(c)
             }
