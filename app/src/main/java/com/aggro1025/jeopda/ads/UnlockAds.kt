@@ -29,6 +29,14 @@ object UnlockAds {
 
     enum class Result { DONE, CANCELLED, FAILED }
 
+    internal fun dismissalResult(earned: Boolean, index: Int): Result? =
+        if (!earned) Result.CANCELLED else if (index >= COUNT) Result.DONE else null
+
+    internal fun once(onResult: (Result) -> Unit): (Result) -> Unit {
+        var finished = false
+        return { result -> if (!finished) { finished = true; onResult(result) } }
+    }
+
     @Volatile
     private var initialized = false
 
@@ -50,13 +58,7 @@ object UnlockAds {
      */
     fun play(activity: Activity, onProgress: (Int) -> Unit, onResult: (Result) -> Unit) {
         init(activity)
-        var finished = false
-        val finish: (Result) -> Unit = { r ->
-            if (!finished) {
-                finished = true
-                onResult(r)
-            }
-        }
+        val finish = once(onResult)
         gatherConsent(activity) { canRequest ->
             if (!canRequest) finish(Result.FAILED) else showNext(activity, 1, onProgress, finish)
         }
@@ -102,7 +104,8 @@ object UnlockAds {
                     var earned = false
                     ad.fullScreenContentCallback = object : FullScreenContentCallback() {
                         override fun onAdDismissedFullScreenContent() {
-                            if (earned) showNext(activity, index + 1, onProgress, finish) else finish(Result.CANCELLED)
+                            val result = dismissalResult(earned, index)
+                            if (result == null) showNext(activity, index + 1, onProgress, finish) else finish(result)
                         }
 
                         override fun onAdFailedToShowFullScreenContent(error: AdError) {
