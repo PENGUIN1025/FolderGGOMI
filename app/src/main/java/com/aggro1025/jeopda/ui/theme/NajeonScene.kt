@@ -630,3 +630,89 @@ fun NajeonTigerScene(modifier: Modifier = Modifier, full: Boolean = true) {
         }
     }
 }
+
+@Composable
+fun NajeonSansuScene(modifier: Modifier = Modifier, full: Boolean = true) {
+    val context = LocalContext.current
+    val bitmap = remember(context) {
+        runCatching { context.assets.open("najeon_sansu_art.webp").use { BitmapFactory.decodeStream(it)?.asImageBitmap() } }.getOrNull()
+    }
+    val still = LocalInspectionMode.current || remember { animationsOff(context) }
+    val owner = LocalLifecycleOwner.current
+    val wake = remember { mutableLongStateOf(SystemClock.uptimeMillis()) }
+    val clock = remember { mutableLongStateOf(0L) }
+    val tap = remember { androidx.compose.runtime.mutableStateOf(Offset(-1f,-1f)) }
+    val pressed = remember { mutableLongStateOf(-1L) }
+    LaunchedEffect(owner, full, still) {
+        if (!full || still) return@LaunchedEffect
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            wake.longValue = SystemClock.uptimeMillis()
+            while (true) {
+                withFrameNanos { clock.longValue = SystemClock.uptimeMillis() }
+                delay(if (clock.longValue - wake.longValue < 11500L) 32L else 250L)
+            }
+        }
+    }
+    Canvas(modifier.then(if (full && !still) Modifier.pointerInput(Unit) {
+        detectTapGestures { p ->
+            tap.value = Offset(p.x / size.width, p.y / size.height)
+            pressed.longValue = SystemClock.uptimeMillis()
+            wake.longValue = pressed.longValue
+        }
+    } else Modifier)) {
+        drawRect(Color.Black)
+        if (!full || bitmap == null) return@Canvas
+        val age = (clock.longValue - wake.longValue).coerceAtLeast(0L)
+        val energy = if (still) 0f else ((11500L-age)/1500f).coerceIn(0f,1f)
+        val t = age / 1000f
+        val elapsed = clock.longValue - pressed.longValue
+        val boost = if (pressed.longValue >= 0L && elapsed in 0L..1800L) sin(PI.toFloat()*elapsed/1800f) else 0f
+        fun point(x: Float,y: Float) = Offset(x*size.width,y*size.height)
+        val dst = androidx.compose.ui.unit.IntSize(size.width.toInt().coerceAtLeast(1),size.height.toInt().coerceAtLeast(1))
+        drawImage(bitmap,dstSize=dst)
+        fun glow(x: Float,y: Float,r: Float,a: Float,color: Color) {
+            if (a <= 0f) return
+            val c = point(x,y)
+            val radius = size.width*r
+            drawCircle(Brush.radialGradient(listOf(color.copy(alpha=a.coerceIn(0f,1f)),Color.Transparent),center=c,radius=radius),radius,c)
+        }
+        fun sway(l: Float,top: Float,right: Float,bottom: Float,dx: Float,angle: Float) {
+            val mask = Path().apply { addOval(Rect(l*size.width,top*size.height,right*size.width,bottom*size.height)) }
+            clipPath(mask) {
+                withTransform({ translate(dx*size.width,0f); rotate(angle,point((l+right)/2f,(top+bottom)/2f)) }) {
+                    drawImage(bitmap,dstSize=dst)
+                }
+            }
+        }
+        if (energy > 0f) {
+            val pine = if (tap.value.x < .44f && tap.value.y in 0.32f..0.60f) boost else 0f
+            val cloud = if (tap.value.x > .55f && tap.value.y in 0.30f..0.37f) boost else 0f
+            sway(.02f,.32f,.44f,.55f,0f,sin(t*1.4f)*(.65f*energy+2f*pine))
+            sway(.74f,.33f,.94f,.37f,.008f*sin(t)*energy+.025f*cloud,0f)
+            val water = if (tap.value.x in 0.64f..0.80f && tap.value.y in 0.60f..0.73f) boost else 0f
+            for (j in 0..3) {
+                val p = (t*.65f+j*.25f)%1f
+                val x = .716f+j*.008f
+                val y = .623f+p*.08f
+                drawLine(Color(0xFFD8F5FF).copy(alpha=(.35f*energy+.35f*water).coerceAtMost(1f)),point(x,y),point(x,y+.018f),size.width*.0025f,StrokeCap.Round)
+            }
+            val river = if (tap.value.y > .77f) boost else 0f
+            for (j in 0..3) {
+                val p = (t*.35f+j*.25f)%1f
+                val y = .79f+p*.10f
+                val x = .55f+.12f*sin(p*PI.toFloat()*2f)
+                drawOval(Color(0xFFC9F2E8).copy(alpha=(.24f*energy+.35f*river)*(1f-p)),point(x-.045f,y),Size(size.width*.09f,size.height*.008f),style=Stroke(size.width*.002f))
+            }
+            val moon = if (tap.value.x > .69f && tap.value.y in 0.23f..0.33f) boost else 0f
+            glow(.77f,.28f,.13f,.07f*(1f+sin(t))*energy+.32f*moon,Color(0xFFFFE8C4))
+            if (tap.value.x in 0.17f..0.34f && tap.value.y in 0.62f..0.76f) {
+                glow(.255f,.70f,.075f,.65f*boost,Color(0xFFFFC56C))
+            }
+            listOf(Offset(.07f,.105f),Offset(.17f,.087f),Offset(.13f,.15f),Offset(.25f,.18f),Offset(.90f,.21f),Offset(.94f,.24f),Offset(.88f,.42f)).forEachIndexed { j,p ->
+                val a = ((1f+sin(t*2f+j*2.4f))/2f)*energy
+                glow(p.x,p.y,.018f,.55f*a,NJ.pearl[j % NJ.pearl.size])
+            }
+            if (boost > 0f) glow(tap.value.x,tap.value.y,.10f,.18f*boost,Color(0xFFDDEFFF))
+        }
+    }
+}
