@@ -81,4 +81,15 @@ class DevicePolicyTest {
         p.smartBoot = Clock.bootCount(c) xor 1
         assertEquals(1, SmartSession.freeRemainingToday(c))
     }
+
+    @Test fun refillTokenCannotGrantTwice() = isolated { c, p ->
+        val day = SmartSession.today(c).toString()
+        p.freeUsedCount = 3
+        assertTrue(p.grantRefill("test-token", day))
+        assertEquals(0, AppPrefs(c).freeUsedCount)
+        assertTrue("test-token" in AppPrefs(c).grantedPurchaseTokens)
+        p.freeUsedCount = 1
+        assertFalse(AppPrefs(c).grantRefill("test-token", day))
+        assertEquals(1, AppPrefs(c).freeUsedCount)
+    }
 }
