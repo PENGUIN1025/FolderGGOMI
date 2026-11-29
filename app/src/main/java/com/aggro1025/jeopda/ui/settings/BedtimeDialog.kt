@@ -14,9 +14,9 @@ import com.aggro1025.jeopda.session.Bedtime
 fun BedtimeDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
     var enabled by remember { mutableStateOf(Bedtime.enabled(context)) }
-    var start by remember { mutableStateOf(Bedtime.start(context)) }
-    var end by remember { mutableStateOf(Bedtime.end(context)) }
-    var days by remember { mutableStateOf(Bedtime.days(context)) }
+    var start by remember { mutableIntStateOf(Bedtime.start(context)) }
+    var end by remember { mutableIntStateOf(Bedtime.end(context)) }
+    var days by remember { mutableIntStateOf(Bedtime.days(context)) }
     fun label(m: Int) = "%02d:%02d".format(m/60,m%60)
     AlertDialog(
         onDismissRequest = onDismiss,
