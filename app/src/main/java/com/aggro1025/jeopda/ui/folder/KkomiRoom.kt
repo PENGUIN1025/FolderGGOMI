@@ -22,10 +22,8 @@ private data class CatProp(val kind: String, val x: Float, val y: Float)
 internal fun KkomiRoom(theme: FolderTheme, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val artwork = remember(theme, context) {
-        runCatching { context.assets.open(theme.id + "_clean.webp").use { BitmapFactory.decodeStream(it)?.let { bitmap ->
-            val left = (bitmap.width * 0.025f).toInt()
-            val right = (bitmap.width * 0.015f).toInt()
-            android.graphics.Bitmap.createBitmap(bitmap, left, 0, bitmap.width - left - right, bitmap.height).asImageBitmap()
+        runCatching { context.assets.open(theme.id + "_v3.webp").use { BitmapFactory.decodeStream(it)?.let { bitmap ->
+            bitmap.asImageBitmap()
         } } }.getOrNull()
     }
     if (artwork != null) {
@@ -178,18 +176,18 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
                 if(hit.id=="white" || hit.id=="black") {
                     if(age < if(hit.id=="white") 2000L else 3000L) {
                         val black=hit.id=="black"
-                        val xy=when { duo && black -> floatArrayOf(318f,390f,361f,390f);duo -> floatArrayOf(183f,383f,226f,383f);dark -> floatArrayOf(235f,354f,289f,351f);else -> floatArrayOf(251f,342f,302f,340f) }
+                        val xy=when { duo && black -> floatArrayOf(.608f,.628f,.680f,.628f);duo -> floatArrayOf(.354f,.626f,.418f,.626f);dark -> floatArrayOf(.479f,.582f,.571f,.582f);else -> floatArrayOf(.474f,.549f,.569f,.549f) }
                         val fur=if(black) Color(0xFF242322) else Color(0xFFFFFAF2)
                         val ink=if(black) Color(0xFFF8F2E9) else Color(0xFF242120)
                         for(j in 0..1) {
-                            val c=point(xy[j*2],xy[j*2+1])
-                            drawOval(fur,c-Offset(16*unit,8*unit),Size(32*unit,17*unit))
+                            val c=Offset(xy[j*2]*w,xy[j*2+1]*h)
+                            drawOval(fur,c-Offset(19*unit,9*unit),Size(38*unit,18*unit))
                             if(black) {drawOval(ink,c-Offset(12*unit,4*unit),Size(24*unit,8*unit));drawCircle(fur,3*unit,c)}
                             else {drawCircle(ink,10*unit,c,style=Stroke(2.5f*unit));drawCircle(ink,3.5f*unit,c)}
                         }
                     } else {
                         val black=hit.id=="black"
-                        val base=when { duo && black -> point(370f,305f);duo -> point(240f,305f);dark -> point(315f,260f);else -> point(155f,290f) }
+                        val base=Offset(w*(if(duo) {if(black) .68f else .35f} else .57f),h*(if(duo) .49f else .42f))
                         val ink=if(dark) Color(0xFFF8F2E9) else Color(0xFF242120)
                         for(j in 0..2) {
                             val phase=(now%2400/2400f+j/3f)%1f
