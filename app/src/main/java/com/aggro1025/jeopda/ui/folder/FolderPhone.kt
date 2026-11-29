@@ -122,7 +122,7 @@ fun FolderPhone(
     Column(
         Modifier
             .fillMaxSize()
-            .background(if (theme.character) Scr.wallTop else if (pearl) Color(0xFFF1F2F5) else Lcd.body)
+            .background(if (theme.id == "little_ghost") Color(0xFF202139) else if (theme.character) Scr.wallTop else if (pearl) Color(0xFFF1F2F5) else Lcd.body)
             .then(if (applyInsets) Modifier.safeDrawingPadding() else Modifier),
     ) {
         Box(
@@ -157,13 +157,14 @@ fun FolderPhone(
 @Composable
 private fun Wallpaper() {
     val pearl = com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current.id == "pearl_white"
+    val ghost = com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current.id == "little_ghost"
     val top = Scr.wallTop
     val bottom = Scr.wallBottom
     Canvas(Modifier.fillMaxSize()) {
         val w = size.width
         val h = size.height
         drawRect(Brush.verticalGradient(listOf(top, bottom)))
-        if (pearl) return@Canvas
+        if (pearl || ghost) return@Canvas
         // 오른쪽 아래 큰 원호 (빛 번짐)
         drawCircle(
             brush = Brush.radialGradient(
