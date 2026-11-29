@@ -2,6 +2,10 @@ package com.aggro1025.jeopda.ui.theme
 
 import android.os.SystemClock
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -461,6 +465,16 @@ private class TigerArt {
 }
 @Composable
 fun NajeonTigerScene(modifier: Modifier = Modifier, full: Boolean = true) {
+    val context = LocalContext.current
+    val bitmap = remember(context) {
+        runCatching {
+            context.assets.open("najeon_tiger_art.webp").use { BitmapFactory.decodeStream(it)?.asImageBitmap() }
+        }.getOrNull()
+    }
+    if (full && bitmap != null) {
+        Image(bitmap = bitmap, contentDescription = null, modifier = modifier, contentScale = ContentScale.FillBounds)
+        return
+    }
     val art = remember { TigerArt() }
     Canvas(modifier) {
         drawRect(Brush.verticalGradient(listOf(Color(0xFF0E0D10), NJ.panel)))
