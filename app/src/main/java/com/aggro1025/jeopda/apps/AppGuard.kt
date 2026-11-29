@@ -35,7 +35,7 @@ object AppGuard {
             AppPrefs.USER_SLOTS.forEach { slot ->
                 prefs.slotPackage(slot)?.takeIf { AppPolicy.menuBlockReason(context, it) == null }?.let(::add)
             }
-            addAll(prefs.allowedNotifApps)
+            prefs.allowedNotifApps.filter { AppPolicy.menuBlockReason(context, it) == null }.forEach(::add)
             context.getSystemService(InputMethodManager::class.java)?.enabledInputMethodList
                 ?.forEach { add(it.packageName) }
         }
