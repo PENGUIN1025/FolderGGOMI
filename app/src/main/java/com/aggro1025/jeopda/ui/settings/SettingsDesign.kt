@@ -98,6 +98,7 @@ interface SettingsCallbacks {
     fun onHistory()
     fun onToggleSmartHomeFresh()
     fun onTheme() = Unit
+    fun onBedtime() = Unit
 }
 
 object NoCallbacks : SettingsCallbacks {
@@ -242,6 +243,7 @@ fun SettingsDesign(
                         HomeMenu("◐", "화면 스타일", when(appearance) { "light" -> "라이트"; "dark" -> "다크"; else -> "시스템" }) { detail = "화면 스타일" }
                         Divider()
                         HomeMenu("◷", "해제 기록", "", cb::onHistory)
+                        HomeMenu("☾", "취침 모드", "", cb::onBedtime)
                         Divider()
                         HomeMenu("⌂", "스마트폰 모드 설정", "") { detail = "기타" }
                     }
@@ -436,6 +438,7 @@ private fun AppSettingsPage(ui: SettingsUi, cb: SettingsCallbacks, detail: Strin
             LinkRow("해제 기록", "사유·사용 시간", cb::onHistory)
             Divider()
         }
+        LinkRow("취침 모드", "자동 전환", cb::onBedtime)
         LinkRow("스마트폰 모드 홈 화면", ui.smartHomeLabel, cb::onSmartHome)
         Divider()
         LinkRow(
