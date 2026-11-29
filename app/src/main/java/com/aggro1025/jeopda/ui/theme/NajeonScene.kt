@@ -189,10 +189,14 @@ class NajeonCraneArt {
     val spots: List<Offset>
 
     private fun cloudMotif(x: Float, y: Float, s: Float, seed: Int): Pair<Crackle, Path> {
-        val d = "M${f(x)},${f(y)}a${f(10 * s)},${f(10 * s)} 0 0 1 ${f(16 * s)},${f(-9 * s)}a${f(13 * s)},${f(13 * s)} 0 0 1 ${f(24 * s)},${f(2 * s)}" +
-            "a${f(10 * s)},${f(10 * s)} 0 0 1 ${f(12 * s)},${f(13 * s)}a${f(7 * s)},${f(7 * s)} 0 0 1 ${f(-4 * s)},${f(12 * s)}h${f(-46 * s)}" +
-            "a${f(9 * s)},${f(9 * s)} 0 0 1 ${f(-2 * s)},${f(-18 * s)}Z"
-        val tail = "M${f(x + 50 * s)},${f(y + 18 * s)}c${f(10 * s)},${f(2 * s)} ${f(20 * s)},${f(-2 * s)} ${f(22 * s)},${f(-10 * s)}c${f(2 * s)},${f(-7 * s)} ${f(-6 * s)},${f(-10 * s)} ${f(-10 * s)},${f(-6 * s)}"
+        val d = "M${f(x - 8 * s)},${f(y + 10 * s)}" +
+            "c${f(10 * s)},${f(-2 * s)} ${f(13 * s)},${f(-9 * s)} ${f(21 * s)},${f(-9 * s)}" +
+            "c${f(-3 * s)},${f(-12 * s)} ${f(19 * s)},${f(-17 * s)} ${f(25 * s)},${f(-5 * s)}" +
+            "c${f(12 * s)},${f(-4 * s)} ${f(23 * s)},${f(8 * s)} ${f(12 * s)},${f(13 * s)}" +
+            "c${f(-8 * s)},${f(5 * s)} ${f(-17 * s)},${f(-4 * s)} ${f(-10 * s)},${f(-7 * s)}" +
+            "c${f(4 * s)},${f(-2 * s)} ${f(7 * s)},${f(2 * s)} ${f(3 * s)},${f(3 * s)}" +
+            "M${f(x - 2 * s)},${f(y + 15 * s)}q${f(17 * s)},${f(-5 * s)} ${f(33 * s)},0t${f(35 * s)},${f(-2 * s)}"
+        val tail = "M${f(x + 8 * s)},${f(y + 19 * s)}q${f(18 * s)},${f(-3 * s)} ${f(32 * s)},0"
         return crackle(d, Rect(x - 12 * s, y - 24 * s, x + 56 * s, y + 20 * s), NJ.pearl, seed) to pathOf(tail)
     }
 
@@ -357,7 +361,7 @@ private fun DrawScope.drawNajeon(art: NajeonCraneArt, st: NajeonState, full: Boo
     }) {
         if (!full) {
             drawCrackle(art.faintMoon, alpha = 0.35f)
-            drawCrackle(art.faintCloud.first, alpha = 0.35f)
+            drawPath(art.faintCloud.first.motif, NJ.pearlLine, 0.35f, Stroke(1.5f, cap = StrokeCap.Round))
             drawPath(art.faintCloud.second, NJ.pearlLine, 0.35f, Stroke(1.2f, cap = StrokeCap.Round))
             return@withTransform
         }
@@ -376,10 +380,10 @@ private fun DrawScope.drawNajeon(art: NajeonCraneArt, st: NajeonState, full: Boo
             val kick = st.cloudKick[i]
             val dx = (if (kick >= 0f) 34f * sin(PI.toFloat() * kick) else 0f) + 2f * sin(st.t * 0.6f + i) * e
             translate(dx, 0f) {
-                drawPath(c.motif, NJ.pearlLine, 0.9f, Stroke(1.8f, cap = StrokeCap.Round))
+                drawPath(c.motif, NJ.pearlLine, 0.82f, Stroke(1.7f, cap = StrokeCap.Round))
                 val b = art.cloudBoxes[i]
                 rotate(4f * sin(st.t * 1.6f + i) * e, Offset(b.right - 22f, b.bottom - 4f)) {
-                    drawPath(tail, NJ.pearlLine, 0.9f, Stroke(1.2f, cap = StrokeCap.Round))
+                    drawPath(tail, NJ.pearlLine, 0.65f, Stroke(1.1f, cap = StrokeCap.Round))
                 }
             }
         }
