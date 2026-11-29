@@ -65,4 +65,20 @@ class DevicePolicyTest {
         }
         assertTrue(p.ownedProducts.isEmpty())
     }
+
+    @Test fun rebootUsesPersistedWallDeadline() = isolated { c, p ->
+        p.smartBoot = Clock.bootCount(c) xor 1
+        p.smartEndElapsed = 0L
+        p.smartEndAt = Clock.now(c) + 300000L
+        assertTrue(SmartSession.remainingMs(c) in 1L..300000L)
+        p.smartEndAt = Clock.now(c) - 1000L
+        assertFalse(SmartSession.isSmart(c))
+    }
+
+    @Test fun rebootDoesNotResetDailyQuota() = isolated { c, p ->
+        p.lastFreeDate = SmartSession.today(c).toString()
+        p.freeUsedCount = 2
+        p.smartBoot = Clock.bootCount(c) xor 1
+        assertEquals(1, SmartSession.freeRemainingToday(c))
+    }
 }
