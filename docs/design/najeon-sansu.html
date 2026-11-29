@@ -291,10 +291,10 @@ function seaWaves(svg, y0, rows) {
 
 function sansu(svg, defs) {
   // 구름과 학
-  // 보름달과 그 아래 걸린 구름
-  mk('circle', { cx: 74, cy: 74, r: 52, fill: 'url(#moonGlow)' }, svg);
-  crackle(svg, defs, 'M48,74A26,26 0 1 1 100,74A26,26 0 1 1 48,74Z', [46, 46, 102, 102], 0, PEARL, 605);
-  cloudMotif(svg, defs, 36, 104, 0.85, 610);
+  // 보름달: 오른쪽 산 너머로 떠오른다 (산이 아랫부분을 가림)
+  mk('circle', { cx: 316, cy: 200, r: 56, fill: 'url(#moonGlow)' }, svg);
+  crackle(svg, defs, 'M288,200A28,28 0 1 1 344,200A28,28 0 1 1 288,200Z', [286, 170, 346, 230], 0, PEARL, 605);
+  cloudMotif(svg, defs, 30, 66, 0.95, 610);
   cloudMotif(svg, defs, 112, 104, 0.7, 611);
   crane(svg, defs, 150, 152, 0.42, 620);
   // 먼 산: 밝은 청록 자개 조각, 봉우리마다 끊음질 능선
@@ -318,13 +318,13 @@ function sansu(svg, defs) {
   // 산과 물 사이 안개 띠
   for (let i = 0; i < 4; i++) { const y = 300 + i * 4; mk('path', { d: `M12,${y}H372`, stroke: '#E9F2FF', 'stroke-width': 2.4 - i * 0.5, opacity: 0.14 - i * 0.03 }, svg); }
   // 아래 물결 (청해파) 먼저: 언덕이 그 위를 덮는다
-  seaWaves(svg, 420, 3);
+  seaWaves(svg, 433, 2);
   // 물: 멀수록 간격이 좁은 끊음질 수평선
   let y = 312;
-  for (let i = 0; i < 16; i++) {
-    const x = 150 + r() * 40 + (i < 5 ? 20 : 0), len = 70 + r() * 150;
+  for (let i = 0; i < 11; i++) {
+    const x = 150 + r() * 40 + (i < 4 ? 20 : 0), len = 70 + r() * 150;
     cutLine(svg, x, y, Math.min(366, x + len), y, 900 + i, 1.1 + i * 0.04, i % 3 === 1);
-    y += 4 + i * 0.9;
+    y += 5.5 + i * 1.3;
   }
   // 왼쪽 언덕: 주름질로 오린 땅 + 끊음질 결
   const shoreD = 'M12,452L12,334C34,326 62,326 90,334C118,342 144,354 172,370C156,382 146,398 138,414C128,430 100,444 56,452Z';

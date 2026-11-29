@@ -67,8 +67,8 @@ function crackle(parent, defs, d, box, _cell, pal, seed) {
 }
 /** 끊음질: 가는 자개 띠를 짧게 끊어 선을 만든다 */
 /** 곡선을 짧은 직선 자개 조각으로 이어 붙인다 (끊음질로 곡선 표현) */
-function segStroke(parent, d, w, seed, gold = false) {
-  if (!CRAFT) return strip(parent, d, w, seed, gold ? 'gold' : 'pearl');
+function segStroke(parent, d, w, seed, gold = false, force = false) {
+  if (!CRAFT && !force) return strip(parent, d, w, seed, gold ? 'gold' : 'pearl');
   const probe = mk('path', { d, fill: 'none', visibility: 'hidden' }, parent);
   const L = probe.getTotalLength(); let out = '';
   const n = Math.max(2, Math.round(L / 4.2));
@@ -299,7 +299,7 @@ function keypad(svg, defs, soft) {
     } else {
       crackle(scene, defs, `M${cx - 26},${cy}A26,26 0 1 1 ${cx + 26},${cy}A26,26 0 1 1 ${cx - 26},${cy}Z`, [cx - 28, cy - 28, cx + 28, cy + 28], 5, PEARL, 30 + i);
       mk('circle', { cx, cy, r: 23.2, fill: '#0B0908' }, scene);
-      if (glyphs[slot]) { if (CRAFT) { const gg = mk('g', { transform: `translate(${cx},${cy})` }, scene); glyphs[slot].split('M').filter(Boolean).forEach((sub, j) => segStroke(gg, 'M' + sub, 2, slot * 10 + j)); } else mk('path', { d: glyphs[slot], transform: `translate(${cx},${cy})`, fill: 'none', stroke: 'url(#pearlLine)', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, scene); }
+      if (glyphs[slot]) { if (true) { const gg = mk('g', { transform: `translate(${cx},${cy})` }, scene); glyphs[slot].split('M').filter(Boolean).forEach((sub, j) => segStroke(gg, 'M' + sub, 2, slot * 10 + j, false, true)); } else mk('path', { d: glyphs[slot], transform: `translate(${cx},${cy})`, fill: 'none', stroke: 'url(#pearlLine)', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, scene); }
       else text(scene, cx, cy + 7, 19, labels[i][0], { 'text-anchor': 'middle', 'font-weight': 700 });
     }
     text(scene, cx, cy + 44, 13, labels[i], { 'text-anchor': 'middle', opacity: empty ? 0.5 : 1, 'font-weight': slot === 6 ? 700 : 400 });

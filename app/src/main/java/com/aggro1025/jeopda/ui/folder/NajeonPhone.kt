@@ -260,6 +260,22 @@ private fun PearlDPad(onKey: (FolderKey) -> Unit, centerLabel: String) {
 @Composable
 private fun RowScope.Gap2() = Box(Modifier.weight(1f))
 
+/** 그림 경로를 4.2 길이의 짧은 직선 조각들로 나눈다 (조각 사이에 아주 좁은 틈) */
+private fun cutSegments(d: String): List<Pair<Offset, Offset>> {
+    val out = ArrayList<Pair<Offset, Offset>>()
+    d.split("M").filter { it.isNotBlank() }.forEach { sub ->
+        val pts = com.aggro1025.jeopda.ui.theme.sample("M$sub", 4.2f)
+        for (i in 0 until pts.n - 1) {
+            val ax = pts.x[i]; val ay = pts.y[i]; val bx = pts.x[i + 1]; val by = pts.y[i + 1]
+            val l = kotlin.math.hypot(bx - ax, by - ay)
+            if (l < 0.5f) continue
+            val g = minOf(0.35f, l * 0.12f) / l
+            out += Offset(ax + (bx - ax) * g, ay + (by - ay) * g) to Offset(bx - (bx - ax) * g, by - (by - ay) * g)
+        }
+    }
+    return out
+}
+
 /** 메뉴 아이콘 1~5번 그림 (자개 원판 안쪽, 원점 기준) */
 private val NJ_GLYPHS = mapOf(
     1 to "M-7,-8Q-6,6 8,8M-10,-6L-5,-11M5,11L10,6",
@@ -278,6 +294,8 @@ internal fun NajeonMenuIcon(slot: Int, icon: ImageBitmap?, empty: Boolean, size:
     Box(Modifier.size(size), contentAlignment = Alignment.Center) {
         val ring = remember(slot) { crackle(ringPath(28f, 28f, 26f, 23f), Rect(0f, 0f, 56f, 56f), NJ.pearl, 30 + slot) }
         val glyph = remember(slot) { NJ_GLYPHS[slot]?.let { pathOf(it) } }
+        // 그림 선은 짧은 직선 자개 조각을 이어 붙여 그린다 (끊음질)
+        val segs = remember(slot) { NJ_GLYPHS[slot]?.let { cutSegments(it) } }
         Canvas(Modifier.size(size)) {
             val k = this.size.width / 56f
             scale(k, k, Offset.Zero) {
@@ -289,7 +307,7 @@ internal fun NajeonMenuIcon(slot: Int, icon: ImageBitmap?, empty: Boolean, size:
                 }
                 drawCircle(NJ.lacquer, 25f, Offset(28f, 28f))
                 drawCrackle(ring)
-                glyph?.let { g -> translate(28f, 28f) { drawPath(g, NJ.pearlLine, style = Stroke(2f, cap = StrokeCap.Round, join = StrokeJoin.Round)) } }
+                segs?.let { list -> translate(28f, 28f) { list.forEach { (a, b) -> drawLine(NJ.pearlLine, a, b, 2f) } } }
             }
         }
         if (glyph == null && !empty) {
