@@ -132,6 +132,12 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
         dark -> listOf(ArtHit("black",.49f,.57f,.29f,.25f),ArtHit("window",.84f,.25f,.20f,.30f),ArtHit("frame",.19f,.37f,.20f,.15f),ArtHit("books",.21f,.77f,.29f,.13f),ArtHit("cup",.23f,.66f,.15f,.12f),ArtHit("fish",.26f,.90f,.22f,.10f),ArtHit("lamp",.84f,.64f,.30f,.38f))
         else -> listOf(ArtHit("white",.53f,.53f,.28f,.25f),ArtHit("lamp",.84f,.28f,.22f,.22f),ArtHit("yarn",.25f,.83f,.22f,.16f),ArtHit("cup",.86f,.85f,.18f,.18f))
     } }
+    val context=LocalContext.current
+    val wakeLayers=remember(theme,context) {
+        listOf("white","black").mapNotNull { id ->
+            runCatching { context.assets.open(theme.id+"_"+id+"_awake.webp").use { stream -> BitmapFactory.decodeStream(stream)?.asImageBitmap() } }.getOrNull()?.let { id to it }
+        }.toMap()
+    }
     val edge = remember(art) { art.toPixelMap()[art.width / 2, 0] }
     val events = remember(theme) { mutableStateMapOf<String, Long>() }
     var lampOn by remember(theme) { mutableStateOf(true) }
@@ -172,42 +178,13 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
                 if(hit.id=="white" || hit.id=="black") {
                     if(age < if(hit.id=="white") 2000L else 3000L) {
                         val black=hit.id=="black"
-                        // Coordinates measured on the supplied 540/542 x 644 originals.
-                        val ow=if(dark) 542f else 540f
-                        val left=(ow*.025f).toInt()
-                        val cropped=ow-left-(ow*.015f).toInt()
-                        fun p(x:Float,y:Float)=Offset((x-left)/cropped*w,y/644f*h)
-                        val pixels=art.toPixelMap()
-                        fun sample(x:Int,y:Int)=pixels[(x-left).coerceIn(0,art.width-1),y.coerceIn(0,art.height-1)]
-                        val z=when { duo && black -> floatArrayOf(365f,278f,403f,314f); duo -> floatArrayOf(234f,280f,272f,316f); dark -> floatArrayOf(310f,230f,351f,270f); else -> floatArrayOf(146f,251f,192f,313f) }
-                        val z0=p(z[0],z[1]);val z1=p(z[2],z[3])
-                        drawRect(sample(z[0].toInt()-3,z[1].toInt()),z0,Size(z1.x-z0.x,z1.y-z0.y))
-                        val face=when { duo && black -> floatArrayOf(318f,390f,361f,390f,280f,396f,329f,423f,295f,403f,305f,420f); duo -> floatArrayOf(183f,383f,226f,383f,138f,387f,190f,414f,160f,392f,174f,411f); dark -> floatArrayOf(235f,354f,289f,351f,189f,360f,244f,389f,204f,364f,222f,386f); else -> floatArrayOf(251f,342f,302f,340f,196f,343f,257f,375f,219f,345f,235f,374f) }
-                        val fur=sample(if(duo) (if(black) 340 else 204) else if(dark) 260 else 275,if(duo) 430 else 400)
-                        val bg=sample(face[4].toInt()-5,face[5].toInt())
-                        val ink=if(black) Color(0xFFF8F2E9) else Color(0xFF242120)
-                        val unit=w/cropped
-                        // Mask only the bubble silhouette, not a rectangular cheek patch.
-                        val bubble=Path().apply {
-                            val a=p(face[4],face[5]+12);moveTo(a.x,a.y)
-                            val b=p(face[4]+2,face[5]-3);val c=p(face[8],face[5]+2);quadraticBezierTo(b.x,b.y,c.x,c.y)
-                            val d=p(face[6],face[5]+8);lineTo(d.x,d.y)
-                            val e=p(face[4]+15,face[7]+3);quadraticBezierTo(e.x,e.y,a.x,a.y);close()
-                        }
-                        drawPath(bubble,bg)
-                        val cheek=Path().apply {
-                            val a=p(face[8],face[5]);moveTo(a.x,a.y)
-                            val b=p(face[8]-4,face[9]+8);val c=p(face[10],face[11]);quadraticBezierTo(b.x,b.y,c.x,c.y)
-                            val d=p(face[6]+2,face[11]);lineTo(d.x,d.y);val e=p(face[6]+2,face[5]);lineTo(e.x,e.y);close()
-                        }
-                        clipPath(bubble) { drawPath(cheek,fur) }
-                        val contour=Path().apply {val a=p(face[8],face[5]);moveTo(a.x,a.y);val b=p(face[8]-4,face[9]+8);val c=p(face[10],face[11]);quadraticBezierTo(b.x,b.y,c.x,c.y)}
-                        drawPath(contour,ink,style=Stroke(3f*unit,cap=StrokeCap.Round))
-                        for(i in 0..1){
-                            val c=p(face[i*2],face[i*2+1])
-                            drawOval(fur,Offset(c.x-16*unit,c.y-8*unit),Size(32*unit,17*unit))
-                            if(black){drawOval(ink,Offset(c.x-12*unit,c.y-4*unit),Size(24*unit,8*unit));drawCircle(fur,3.5f*unit,c)}
-                            else {drawCircle(ink,10*unit,c,style=Stroke(2.5f*unit));drawCircle(ink,3.5f*unit,c)}
+                        val layer=wakeLayers[hit.id]
+                        if(layer!=null) {
+                            val x=when { duo && black -> 276; duo -> 134; dark -> 185; else -> 142 }
+                            val y=when { duo && black -> 274; duo -> 276; dark -> 230-4; else -> 247 }
+                            val originalWidth=if(dark) 542 else 540
+                            val left=(originalWidth*.025f).toInt()
+                            drawImage(layer,dstOffset=androidx.compose.ui.unit.IntOffset(((x-left)*factor).toInt(),(y*factor).toInt()),dstSize=IntSize((layer.width*factor).toInt().coerceAtLeast(1),(layer.height*factor).toInt().coerceAtLeast(1)))
                         }
 
                     } else {
