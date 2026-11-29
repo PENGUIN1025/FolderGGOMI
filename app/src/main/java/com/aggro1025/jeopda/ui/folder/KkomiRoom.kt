@@ -134,6 +134,18 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
     val visibleWidth = art.width - trim
     val pixels = remember(art) { art.toPixelMap() }
     val edge = pixels[art.width / 2, 0]
+    // Prepare a cached mask containing only warm lamp-ray pixels.
+    val lampRays = remember(art, duo, dark) {
+        if (duo || dark) emptyList<Triple<Int,Int,Color>>() else buildList {
+            for (y in (art.height*.329f).toInt() until (art.height*.395f).toInt())
+                for (x in (art.width*.765f).toInt() until (art.width*.925f).toInt()) {
+                    val c=pixels[x,y]
+                    if(c.red>.65f && c.red-c.blue>.10f && c.green-c.blue>.035f)
+                        add(Triple(x,y,pixels[(art.width*.72f).toInt(),y]))
+                }
+        }
+    }
+
     val events = remember(theme) { mutableStateMapOf<String, Long>() }
     var lampOn by remember(theme) { mutableStateOf(true) }
     var tapPoint by remember(theme) { mutableStateOf(Offset.Zero) }
@@ -161,26 +173,18 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
             drawImage(art,srcOffset=androidx.compose.ui.unit.IntOffset(trim,0),srcSize=IntSize(visibleWidth,art.height),dstOffset=androidx.compose.ui.unit.IntOffset((trim*factor).toInt(),0),dstSize=IntSize((visibleWidth*factor).toInt().coerceAtLeast(1),h.toInt().coerceAtLeast(1)))
             val unit=w/540f
             fun point(x:Float,y:Float)=Offset(x/540f*w,y/644f*h)
-            // Only suppress warm-colored ray pixels in the empty space below the white lamp.
-            // The black outline and all other artwork remain untouched.
-            if(!duo && !dark && !lampOn) {
-                val x0=(art.width*.765f).toInt()
-                val x1=(art.width*.925f).toInt()
-                val y0=(art.height*.329f).toInt()
-                val y1=(art.height*.395f).toInt()
+            val lampAge=(now-(events["lamp"]?:0L)).coerceAtLeast(0L)
+            val transition=(lampAge/200f).coerceIn(0f,1f)
+            val brightness=if(!events.containsKey("lamp")) 1f else if(lampOn) transition else 1f-transition
+            if(!duo && !dark && brightness<1f) {
                 val dx=w/art.width; val dy=h/art.height
-                for(py in y0 until y1) for(px in x0 until x1) {
-                    val c=pixels[px,py]
-                    if(c.red> .65f && c.red-c.blue>.10f && c.green-c.blue>.035f) {
-                        val bg=pixels[(art.width*.72f).toInt(),py]
-                        drawRect(bg,Offset(px*dx,py*dy),Size(dx+.15f,dy+.15f))
-                    }
-                }
+                for((px,py,bg) in lampRays)
+                    drawRect(bg.copy(alpha=1f-brightness),Offset(px*dx,py*dy),Size(dx,dy))
             }
-            if(!duo && lampOn) {
+            if(!duo && brightness>0f) {
                 val c=if(dark) Offset(.79f*w,.55f*h) else Offset(.84f*w,.31f*h)
                 val radius=w*.12f
-                drawCircle(Brush.radialGradient(listOf(Color(0xFFFFD58A).copy(alpha=.22f),Color.Transparent),c,radius),radius,c)
+                drawCircle(Brush.radialGradient(listOf(Color(0xFFFFD58A).copy(alpha=.22f*brightness),Color.Transparent),c,radius),radius,c)
             }
             val cupAge=now-(events["cup"]?:0L)
             if(cupAge in 0L..2800L) {
