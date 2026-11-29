@@ -11,6 +11,7 @@ android {
     defaultConfig {
         applicationId = "com.aggro1025.jeopda"
         minSdk = 26
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         targetSdk = 36
         versionCode = 5
         versionName = "0.4.0"
@@ -72,5 +73,7 @@ dependencies {
     // 화면 스냅샷 (./gradlew testDebugUnitTest → app/build/screenshots/)
     testImplementation("org.robolectric:robolectric:4.14.1")
     testImplementation("androidx.compose.ui:ui-test-junit4")
+    androidTestImplementation(composeBom)
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
