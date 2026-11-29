@@ -171,7 +171,7 @@ function keypad(svg, defs, soft) {
   [[192, 494, 0], [192, 574, 180], [152, 534, 270], [232, 534, 90]].forEach(([x, y, r]) =>
     mk('path', { d: 'M-5,3L0,-3L5,3', fill: 'none', stroke: 'url(#pearlLine)', 'stroke-width': 1.6, transform: `translate(${x},${y}) rotate(${r})` }, svg));
   crackle(svg, defs, 'M170,534A22,22 0 1 1 214,534A22,22 0 1 1 170,534Z', [168, 510, 216, 558], 9, PEARL, 6);
-  mk('circle', { cx: 192, cy: 534, r: 13, fill: '#0B0908', opacity: 0.85 }, svg);
+  mk('circle', { cx: 192, cy: 534, r: 18.5, fill: '#0B0908' }, svg);
   text(svg, 192, 539, 13, soft[1], { 'text-anchor': 'middle', 'font-weight': 800 });
   // 통화(초록 자개)·종료(붉은 옻칠)
   mk('path', { d: 'M60,543Q61,561 80,563M56,546L64,539M77,567L84,559', fill: 'none', stroke: '#BDE7C8', 'stroke-width': 3.6, 'stroke-linecap': 'round' }, svg);
@@ -254,7 +254,7 @@ function keypad(svg, defs, soft) {
       text(scene, cx, cy + 8, 22, '+', { 'text-anchor': 'middle', opacity: 0.6 });
     } else {
       crackle(scene, defs, `M${cx - 26},${cy}A26,26 0 1 1 ${cx + 26},${cy}A26,26 0 1 1 ${cx - 26},${cy}Z`, [cx - 28, cy - 28, cx + 28, cy + 28], 5, PEARL, 30 + i);
-      mk('circle', { cx, cy, r: 20, fill: '#0B0908' }, scene);
+      mk('circle', { cx, cy, r: 23.2, fill: '#0B0908' }, scene);
       if (glyphs[slot]) mk('path', { d: glyphs[slot], transform: `translate(${cx},${cy})`, fill: 'none', stroke: 'url(#pearlLine)', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, scene);
       else text(scene, cx, cy + 7, 19, labels[i][0], { 'text-anchor': 'middle', 'font-weight': 700 });
     }
