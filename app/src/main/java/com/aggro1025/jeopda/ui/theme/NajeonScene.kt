@@ -528,6 +528,24 @@ fun NajeonTigerScene(modifier: Modifier = Modifier, full: Boolean = true) {
             val idleAge = (clock.longValue - wake.longValue).coerceAtLeast(0L)
             val energy = if (still) 0f else ((11500L - idleAge) / 1500f).coerceIn(0f,1f)
             val phase = idleAge / 1000f
+            // Sparse stars in the lacquer negative space, away from the clock.
+            val stars = listOf(
+                Offset(.66f,.36f), Offset(.91f,.39f), Offset(.73f,.44f),
+                Offset(.88f,.62f), Offset(.66f,.66f), Offset(.91f,.74f)
+            )
+            stars.forEachIndexed { index, p ->
+                val pulse = ((1f + sin(phase * 2.1f + index * 2.4f)) / 2f)
+                val shine = pulse * pulse * pulse * energy
+                val c = Offset(p.x * size.width, p.y * size.height)
+                val color = NJ.pearl[index % NJ.pearl.size]
+                val radius = size.width * (.003f + .006f * shine)
+                drawCircle(color.copy(alpha = .20f + .65f * shine), radius * .42f, c)
+                if (shine > .15f) {
+                    drawLine(color.copy(alpha = shine * .8f), c - Offset(radius,0f), c + Offset(radius,0f), size.width * .002f, StrokeCap.Round)
+                    drawLine(color.copy(alpha = shine * .8f), c - Offset(0f,radius), c + Offset(0f,radius), size.width * .002f, StrokeCap.Round)
+                }
+            }
+
             if (energy > 0f) {
                 if (!tiger) {
                     warp(.14f,.48f,.51f,.67f,0f,.003f*sin(phase*1.7f)*energy,0f)
