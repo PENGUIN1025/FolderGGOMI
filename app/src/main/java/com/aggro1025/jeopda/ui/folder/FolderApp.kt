@@ -256,9 +256,9 @@ internal fun HomeDisplay(freeLeft: Int, notifBlockOn: Boolean, onFixNotif: () ->
 
     // 구름 고양이 테마: 글자는 오른쪽 위에 모으고 아래는 그림에 양보. 무료 해제 표시는 넣지 않음(그림과 안 어울림)
     val homeTheme = com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current
-    if (homeTheme.character || homeTheme == com.aggro1025.jeopda.ui.theme.FolderTheme.LITTLE_GHOST) {
+    if (homeTheme.id == "pixel_chick" || homeTheme.character || homeTheme == com.aggro1025.jeopda.ui.theme.FolderTheme.LITTLE_GHOST) {
         Box(Modifier.fillMaxSize()) {
-        if (homeTheme.character) KkomiRoom(homeTheme, Modifier.fillMaxSize()) else GhostScene(Modifier.fillMaxSize())
+        if (homeTheme.character) KkomiRoom(homeTheme, Modifier.fillMaxSize()) else if (homeTheme.id == "pixel_chick") ChickScene(Modifier.fillMaxSize()) else GhostScene(Modifier.fillMaxSize())
         Column(Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 2.dp)) {
             Text("폴더폰 모드", style = scrText(15.sp, weight = FontWeight.Bold))
             Text(SimpleDateFormat("M월 d일 (E)", Locale.KOREA).format(date), style = scrText(12.sp, Scr.dim))
