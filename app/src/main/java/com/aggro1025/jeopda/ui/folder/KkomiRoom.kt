@@ -166,7 +166,7 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
         }
     }
     Canvas(modifier.pointerInput(theme, art) {
-        detectTapGestures { p ->
+        fun react(p: Offset, kind: String) {
             tapPoint= p; tapTime=System.currentTimeMillis(); ambientStart=tapTime; now=tapTime
             val factor = min(size.width.toFloat()/visibleWidth,size.height.toFloat()/art.height)
             val w=art.width*factor; val h=art.height*factor
@@ -176,8 +176,15 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
                 if(it.id=="lamp") lampOn=!lampOn
                 if(it.id=="food"){events["white"]=t;events["black"]=t}
                 if(it.id=="yarn") events["white"]=t
+                if(it.id=="fish") events["black"]=t
+                if(it.id=="white" || it.id=="black") {
+                    events["$kind:${it.id}"]=t
+                    if(duo && kind=="double") events[if(it.id=="white") "black" else "white"]=t
+                    if(duo && kind=="pet" && t-(events["pet:"+(if(it.id=="white") "black" else "white")]?:0L)<4000L) events["bond"]=t
+                }
             }
         }
+        detectTapGestures(onTap = { react(it, "tap") }, onDoubleTap = { react(it, "double") }, onLongPress = { react(it, "pet") })
     }) {
         val factor=min(size.width/visibleWidth,size.height/art.height)
         drawRect(edge)
@@ -264,13 +271,18 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
                     }
                 }
             }
+            val bondAge=now-(events["bond"]?:0L)
+            if(duo && bondAge in 0L..2500L) {
+                val p=bondAge/2500f
+                val c=Offset(.51f*w,(.43f-.07f*p)*h)
+                val r=10f*unit
+                val heart=Path().apply { moveTo(c.x,c.y+r); cubicTo(c.x-2*r,c.y-r,c.x-r,c.y-2*r,c.x,c.y-r*.5f); cubicTo(c.x+r,c.y-2*r,c.x+2*r,c.y-r,c.x,c.y+r); close() }
+                drawPath(heart,Color(0xFFE28A91).copy(alpha=1f-p))
+            }
             for(hit in hits) {
                 val age=(now-(events[hit.id]?:0L)).coerceAtLeast(0L)
                 if(hit.id=="white" || hit.id=="black") {
                     if(age < (if(hit.id=="white") 2000L else 3000L)) {
-                        val z=when { duo && hit.id=="black" -> floatArrayOf(.665f,.425f,.735f,.480f);duo -> floatArrayOf(.428f,.425f,.499f,.480f);dark -> floatArrayOf(.574f,.358f,.646f,.416f);else -> floatArrayOf(.270f,.348f,.358f,.439f) }
-                        val bg=pixels[((z[0]-.015f)*art.width).toInt(),(z[1]*art.height).toInt()]
-                        drawRect(bg,Offset(z[0]*w,z[1]*h),Size((z[2]-z[0])*w,(z[3]-z[1])*h))
                         val black=hit.id=="black"
                         // A small floating reaction, independent of the cat silhouette.
                         val reaction=Offset(hit.x*w,(hit.y-hit.h*.60f)*h)
@@ -280,14 +292,23 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
                             drawLine(accent.copy(alpha=fade),reaction-Offset(0f,9*unit),reaction+Offset(0f,3*unit),3*unit,StrokeCap.Round)
                             drawCircle(accent.copy(alpha=fade),1.8f*unit,reaction+Offset(0f,8*unit))
                         }
-                        val xy=when { duo && black -> floatArrayOf(.582f,.593f,.662f,.589f);duo -> floatArrayOf(.337f,.580f,.420f,.579f);dark -> floatArrayOf(.437f,.550f,.534f,.546f);else -> floatArrayOf(.459f,.490f,.558f,.488f) }
-                        val fur=pixels[(xy[0]*art.width).toInt(),((xy[1]-.018f)*art.height).toInt()]
-                        val ink=if(black) Color(0xFFF8F2E9) else Color(0xFF242120)
-                        for(j in 0..1) {
-                            val c=Offset(xy[j*2]*w,xy[j*2+1]*h)
-                            drawOval(fur,c-Offset(19*unit,9*unit),Size(38*unit,18*unit))
-                            if(black) {drawOval(ink,c-Offset(12*unit,4*unit),Size(24*unit,8*unit));drawCircle(fur,3*unit,c)}
-                            else {drawCircle(ink,10*unit,c,style=Stroke(2.5f*unit));drawCircle(ink,3.5f*unit,c)}
+                        // Only independent particles: no painted-over eyes or sleep marks.
+                        val petAge=now-(events["pet:"+hit.id]?:0L)
+                        val doubleAge=now-(events["double:"+hit.id]?:0L)
+                        val pet=petAge in 0L..3000L
+                        val surprised=doubleAge in 0L..2000L
+                        val p=(age/(if(black) 3000f else 2000f)).coerceIn(0f,1f)
+                        for(j in 0..2) {
+                            val c=reaction+Offset((j-1)*22f*unit,-(12f+p*38f+j%2*9f)*unit)
+                            val r=(5f+j%2*2f)*unit
+                            val color=(if(pet || !black) Color(0xFFE28A91) else accent).copy(alpha=fade*.9f)
+                            if(pet || (!black && !surprised)) {
+                                val heart=Path().apply { moveTo(c.x,c.y+r); cubicTo(c.x-2*r,c.y-r,c.x-r,c.y-2*r,c.x,c.y-r*.5f); cubicTo(c.x+r,c.y-2*r,c.x+2*r,c.y-r,c.x,c.y+r); close() }
+                                drawPath(heart,color)
+                            } else {
+                                drawLine(color,c-Offset(r,0f),c+Offset(r,0f),2f*unit,StrokeCap.Round)
+                                if(surprised) drawLine(color,c-Offset(0f,r),c+Offset(0f,r),2f*unit,StrokeCap.Round)
+                            }
                         }
                     }
                 } else if(age<1400L) {
