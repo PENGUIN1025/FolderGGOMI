@@ -293,8 +293,8 @@ private fun SettingsScreen(onStartFolder: () -> Unit, onReturn: () -> Unit) {
         }
         AlertDialog(
             onDismissRequest = { permissionNotice = null },
-            title = { Text("권한 사용 안내") },
-            text = { Text(description) },
+            title = { Text("폴더폰 모드 권한 요청") },
+            text = { Text("접다를 폴더폰 모드로 사용하기 위한 권한 요청입니다.\n\n" + description) },
             confirmButton = { TextButton(onClick = { permissionNotice = null; requestStep(id) }) { Text("동의하고 계속") } },
             dismissButton = { TextButton(onClick = { permissionNotice = null }) { Text("취소") } },
         )
