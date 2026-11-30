@@ -309,7 +309,7 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
                         val reaction=Offset(hit.x*w,(hit.y-hit.h*.60f)*h)
                         val fade=(1f-age/(if(soloWhite) 5000f else if(black) 3000f else 2000f)).coerceIn(0f,1f)
                         val accent=if(dark) Color(0xFFFFE2A8) else Color(0xFFB88A56)
-                        if(!black) {
+                        if(!black && !(soloWhite && (stroking || (now-(events["pet:white"]?:0L)) in 0L..3000L))) {
                             drawLine(accent.copy(alpha=fade),reaction-Offset(0f,9*unit),reaction+Offset(0f,3*unit),3*unit,StrokeCap.Round)
                             drawCircle(accent.copy(alpha=fade),1.8f*unit,reaction+Offset(0f,8*unit))
                         }
