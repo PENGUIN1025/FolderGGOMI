@@ -245,6 +245,8 @@ fun SettingsDesign(
                         Divider()
                         HomeMenu("◐", "화면 스타일", when(appearance) { "light" -> "라이트"; "dark" -> "다크"; else -> "시스템" }) { detail = "화면 스타일" }
                         Divider()
+                        HomeMenu("♪", "소리 및 진동", "") { detail = "소리 및 진동" }
+                        Divider()
                         HomeMenu("◷", "해제 기록", "", cb::onHistory)
                         HomeMenu("☾", "취침 모드", "", cb::onBedtime)
                         Divider()
@@ -264,6 +266,7 @@ fun SettingsDesign(
                         val description = when(detail) {
                             "폴더폰 메뉴" -> "자주 쓰는 앱을 폴더폰 메뉴에 배치하세요."
                             "알림 관리" -> "필요한 알림만 받아보세요."
+                            "소리 및 진동" -> "폴더폰 버튼의 효과음과 진동을 조절하세요."
                             "화면 스타일" -> "편안한 화면 색상을 선택하세요."
                             else -> "스마트폰 모드의 홈 화면을 설정하세요."
                         }
@@ -283,7 +286,8 @@ fun SettingsDesign(
                         }
                     }
                     }
-                    if (!ui.setupDone || detail != "화면 스타일") AppSettingsPage(ui, cb, if(ui.setupDone) detail else null)
+                    if (ui.setupDone && detail == "소리 및 진동") FeedbackSettings()
+                    if (!ui.setupDone || detail !in listOf("화면 스타일", "소리 및 진동")) AppSettingsPage(ui, cb, if(ui.setupDone) detail else null)
                 }
             }
 
@@ -644,3 +648,32 @@ internal val previewSettingsFirstRun = SettingsUi(
     editable = true,
     smartHomeLabel = "One UI 홈",
 )
+
+@Composable
+private fun FeedbackSettings() {
+    val context = LocalContext.current
+    val prefs = remember(context) { context.getSharedPreferences("jeopda_feedback", android.content.Context.MODE_PRIVATE) }
+    var sound by remember { mutableStateOf(prefs.getBoolean("sound", true)) }
+    var vibration by remember { mutableStateOf(prefs.getBoolean("vibration", true)) }
+    var volume by remember { mutableIntStateOf(prefs.getInt("volume", 30).coerceIn(0,100)) }
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Card).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("버튼 효과음", style = t(16.sp, weight = FontWeight.Bold))
+                Text("폴더폰 버튼을 누를 때 소리 재생", style = t(12.sp, ScrFixed.dim))
+            }
+            androidx.compose.material3.Switch(checked = sound, onCheckedChange = { sound=it; prefs.edit { putBoolean("sound",it) } })
+        }
+        Divider()
+        Text("효과음 크기 · ${volume}%", style = t(14.sp))
+        androidx.compose.material3.Slider(value=volume.toFloat(), onValueChange={ volume=it.toInt() }, onValueChangeFinished={ prefs.edit { putInt("volume",volume) } }, valueRange=0f..100f, steps=19, enabled=sound)
+        Divider()
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("터치 진동", style = t(16.sp, weight = FontWeight.Bold))
+                Text("기기의 터치 진동 설정을 따릅니다.", style = t(12.sp, ScrFixed.dim))
+            }
+            androidx.compose.material3.Switch(checked=vibration,onCheckedChange={ vibration=it; prefs.edit { putBoolean("vibration",it) } })
+        }
+    }
+}
