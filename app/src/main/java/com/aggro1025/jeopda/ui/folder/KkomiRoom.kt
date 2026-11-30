@@ -201,7 +201,11 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
                 if(it.id=="white" || it.id=="black") {
                     events["$kind:${it.id}"]=t
                     gazes[it.id]=Offset(((x-it.x)*8f).coerceIn(-1f,1f),((y-it.y+it.h*.25f)*5f).coerceIn(-1f,1f))
-                    if(duo && kind=="double") events[if(it.id=="white") "black" else "white"]=t
+                    if(duo && kind=="double") {
+                        events["white"]=t; events["black"]=t
+                        gazes["white"]=Offset(1f,0f); gazes["black"]=Offset(-1f,0f)
+                        events["mutualGaze"]=t
+                    }
                     if(duo && kind=="pet" && t-(events["pet:"+(if(it.id=="white") "black" else "white")]?:0L)<4000L) events["bond"]=t
                 }
             }
@@ -329,12 +333,13 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
                                     drawPath(lid,ink,style=Stroke(2.5f*unit,cap=StrokeCap.Round))
                                 } else if(black) {
                                     val food=(now-(events["food:black"]?:0L)) in 0L..3000L
-                                    val eyeH=if(food) 16f else 8f
+                                    val mutual=duo && (now-(events["mutualGaze"]?:0L)) in 0L..3000L
+                                    val eyeH=if(food || mutual) 16f else 8f
                                     drawOval(ink,c-Offset(12*unit,eyeH*unit/2),Size(24*unit,eyeH*unit))
-                                    drawCircle(fur,3*unit,c+(gazes[hit.id]?:Offset.Zero)*(2f*unit))
+                                    drawCircle(fur,3*unit,c+(gazes[hit.id]?:Offset.Zero)*((if(mutual) 6f else 2f)*unit))
                                 } else {
                                     drawCircle(ink,10*unit,c,style=Stroke(2.5f*unit))
-                                    drawCircle(ink,3.5f*unit,c+(gazes[hit.id]?:Offset.Zero)*(4f*unit))
+                                    drawCircle(ink,3.5f*unit,c+(gazes[hit.id]?:Offset.Zero)*((if(duo && (now-(events["mutualGaze"]?:0L)) in 0L..3000L) 6f else 4f)*unit))
                                 }
                             }
                         }
