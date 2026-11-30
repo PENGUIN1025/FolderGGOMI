@@ -79,7 +79,7 @@ internal fun KkomiRoom(theme: FolderTheme, modifier: Modifier = Modifier) {
                 translate(p.x,p.y) { rotate(m*8,Offset.Zero) {
                     when(p.kind) {
                         "window" -> { rect(-12f,-14f,24f,28f,Color(0xFF22232C));drawCircle(gold,4f,Offset(3f,-7f));drawCircle(Color(0xFF22232C),3.6f,Offset(5f,-8.5f)); for(i in 0..4) drawCircle(Color.White.copy(alpha=if(age("window")<1000) .5f+abs(m)*.5f else .8f),.35f,Offset(-8f+i*4f,3f+(i%2)*5f));line(Offset(-12f,0f),Offset(12f,0f)); if(duo){rect(-13f,-14f,4f+m,28f);rect(9f-m,-14f,4f+m,28f)} }
-                        "lamp" -> { line(Offset(0f,-20f),Offset(0f,-5f)); val shade=Path().apply{moveTo(-9f,3f);quadraticBezierTo(0f,-15f,9f,3f);close()};drawPath(shade,if(lamp) gold else paper);drawPath(shade,ink,style=Stroke(.7f));if(lamp) for(i in -1..1) line(Offset(i*4f,6f),Offset(i*6f,11f),gold,1f) }
+                        "lamp" -> { line(Offset(0f,-20f),Offset(0f,-5f)); val shade=Path().apply{moveTo(-9f,3f);quadraticTo(0f,-15f,9f,3f);close()};drawPath(shade,if(lamp) gold else paper);drawPath(shade,ink,style=Stroke(.7f));if(lamp) for(i in -1..1) line(Offset(i*4f,6f),Offset(i*6f,11f),gold,1f) }
                         "books" -> for(i in 0..2) { rect(-9f+i, -3f-i*4,18f-i*2,3.5f,if(i==1) gold else paper);line(Offset(-5f,-1f-i*4),Offset(5f,-1f-i*4)) }
                         "cup" -> { oval(5f,-3f,5f,6f,paper);rect(-5f,-5f,11f,10f);oval(-5f,-7f,11f,4f,gold);for(i in 0..1) drawArc(ink,90f,180f,false,Offset(-2f+i*3,-15f-abs(m)*3),Size(3f,6f),style=Stroke(.5f)) }
                         "yarn" -> { translate(m*8,0f){oval(-7f,-7f,14f,14f,gold);for(i in -2..2) line(Offset(i*2f,-5f),Offset(-i*2f,5f));line(Offset(-6f,4f),Offset(-12f,8f))} }
@@ -98,12 +98,12 @@ internal fun KkomiRoom(theme: FolderTheme, modifier: Modifier = Modifier) {
                 translate(c.x,c.y-(if(awake&&!black) abs(motion(c.kind))*2 else 0f)) {
                     val k=if(duo) .83f else 1f
                     scale(k,k,Offset.Zero) {
-                        val tail=Path().apply{moveTo(9f,18f);quadraticBezierTo(24f,28f,23f,17f)}
+                        val tail=Path().apply{moveTo(9f,18f);quadraticTo(24f,28f,23f,17f)}
                         drawPath(tail,outline,style=Stroke(4f,cap=StrokeCap.Round));drawPath(tail,fur,style=Stroke(2.7f,cap=StrokeCap.Round))
-                        val body=Path().apply{moveTo(-8f,-8f);cubicTo(-14f,4f,-15f,19f,-10f,25f);quadraticBezierTo(-6f,29f,-3f,23f);lineTo(2f,23f);quadraticBezierTo(7f,29f,11f,25f);cubicTo(16f,16f,12f,0f,8f,-8f);close()}
+                        val body=Path().apply{moveTo(-8f,-8f);cubicTo(-14f,4f,-15f,19f,-10f,25f);quadraticTo(-6f,29f,-3f,23f);lineTo(2f,23f);quadraticTo(7f,29f,11f,25f);cubicTo(16f,16f,12f,0f,8f,-8f);close()}
                         drawPath(body,fur);drawPath(body,outline,style=Stroke(.8f))
                         for(i in listOf(-1f,1f)) drawArc(face,if(i<0) 70f else -70f,170f,false,Offset(i*5f-2f,1f),Size(4f,14f),style=Stroke(.6f))
-                        val head=Path().apply{moveTo(-11f,-15f);lineTo(-12f,-29f);lineTo(-4f,-23f);quadraticBezierTo(0f,-25f,5f,-23f);lineTo(12f,-29f);lineTo(13f,-15f);cubicTo(18f,-2f,-17f,-2f,-11f,-15f);close()}
+                        val head=Path().apply{moveTo(-11f,-15f);lineTo(-12f,-29f);lineTo(-4f,-23f);quadraticTo(0f,-25f,5f,-23f);lineTo(12f,-29f);lineTo(13f,-15f);cubicTo(18f,-2f,-17f,-2f,-11f,-15f);close()}
                         drawPath(head,fur);drawPath(head,outline,style=Stroke(.8f))
                         for(i in listOf(-1f,1f)) {
                             val x=i*5f
@@ -346,7 +346,7 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
                                 val petting=stroking==hit.id || (now-(events["pet:"+hit.id]?:0L)) in 0L..1200L
                                 val blink=if(black) age in 2400L..2580L || age in 4700L..4880L else age in 1800L..1940L || age in 3500L..3640L
                                 if(petting || blink) {
-                                    val lid=Path().apply { moveTo(c.x-10*unit,c.y); quadraticBezierTo(c.x,c.y+9*unit,c.x+10*unit,c.y) }
+                                    val lid=Path().apply { moveTo(c.x-10*unit,c.y); quadraticTo(c.x,c.y+9*unit,c.x+10*unit,c.y) }
                                     drawPath(lid,ink,style=Stroke(2.5f*unit,cap=StrokeCap.Round))
                                 } else if(black) {
                                     val food=(now-(events["food:black"]?:0L)) in 0L..3000L
