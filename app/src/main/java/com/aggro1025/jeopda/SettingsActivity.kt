@@ -195,6 +195,13 @@ private fun SettingsScreen(onStartFolder: () -> Unit, onReturn: () -> Unit) {
             showHomeChoice = true
         }
 
+        override fun onAdPrivacy() {
+            val activity = context as? android.app.Activity ?: return
+            com.aggro1025.jeopda.ads.UnlockAds.showPrivacyOptions(activity) { message ->
+                message?.let { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
+            }
+        }
+
         override fun onPrivacy() = context.startSafely(Intent(Intent.ACTION_VIEW, PRIVACY_URL.toUri()))
         override fun onLicenses() {
             showLicenses = true
