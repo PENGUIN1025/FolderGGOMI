@@ -168,16 +168,33 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
             }
         }
     }
+    fun lookAt(x: Float, y: Float, t: Long) {
+        events.remove("mutualGaze")
+        for(cat in hits.filter { it.id=="white" || it.id=="black" }) {
+            val eye=when {
+                duo && cat.id=="black" -> Offset(.622f,.591f)
+                duo -> Offset(.3785f,.5795f)
+                dark -> Offset(.4855f,.548f)
+                else -> Offset(.5085f,.489f)
+            }
+            val dx=(x-eye.x)*8f; val dy=(y-eye.y)*6f
+            val length=sqrt(dx*dx+dy*dy).coerceAtLeast(1f)
+            gazes[cat.id]=Offset(dx/length,dy/length)
+            events[cat.id]=t
+        }
+    }
     val dragModifier = Modifier.pointerInput(theme, art) {
         fun petAt(p: Offset) {
             val factor=min(size.width.toFloat()/visibleWidth,size.height.toFloat()/art.height)
             val x=(p.x-((size.width-visibleWidth*factor)/2-trim*factor))/(art.width*factor)
             val y=(p.y-(size.height-art.height*factor))/(art.height*factor)
             val cat=hits.filter { (it.id=="white" || it.id=="black") && abs(x-it.x)<it.w*.65f && abs(y-it.y)<it.h*.65f }.minByOrNull { (x-it.x).pow(2)+(y-it.y).pow(2) }
+            val t=System.currentTimeMillis()
+            lookAt(x,y,t)
+            ambientStart=t; now=t
+            stroking=cat?.id
             if(cat!=null) {
-                val t=System.currentTimeMillis()
                 stroking=cat.id; events[cat.id]=t; events["pet:"+cat.id]=t
-                gazes[cat.id]=Offset(((x-cat.x)*8f).coerceIn(-1f,1f),((y-cat.y+cat.h*.25f)*5f).coerceIn(-1f,1f))
                 if(duo && t-(events["pet:"+(if(cat.id=="white") "black" else "white")]?:0L)<4000L) events["bond"]=t
                 ambientStart=t; now=t
             }
@@ -192,6 +209,7 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
             val factor = min(size.width.toFloat()/visibleWidth,size.height.toFloat()/art.height)
             val w=art.width*factor; val h=art.height*factor
             val x=(p.x-((size.width-visibleWidth*factor)/2-trim*factor))/w; val y=(p.y-(size.height-h))/h
+            lookAt(x,y,tapTime)
             hits.filter { abs(x-it.x)<it.w/2 && abs(y-it.y)<it.h/2 }.minByOrNull { (x-it.x).pow(2)+(y-it.y).pow(2) }?.let {
                 val t=System.currentTimeMillis();events[it.id]=t
                 if(it.id=="lamp") lampOn=!lampOn
@@ -200,7 +218,6 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
                 if(it.id=="fish") { events["black"]=t; gazes["black"]=Offset(-.8f,.65f); events["food:black"]=t }
                 if(it.id=="white" || it.id=="black") {
                     events["$kind:${it.id}"]=t
-                    gazes[it.id]=Offset(((x-it.x)*8f).coerceIn(-1f,1f),((y-it.y+it.h*.25f)*5f).coerceIn(-1f,1f))
                     if(duo && kind=="double") {
                         events["white"]=t; events["black"]=t
                         gazes["white"]=Offset(1f,0f); gazes["black"]=Offset(-1f,0f)
@@ -336,7 +353,7 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
                                     val mutual=duo && (now-(events["mutualGaze"]?:0L)) in 0L..3000L
                                     val eyeH=if(food || mutual) 16f else 8f
                                     drawOval(ink,c-Offset(12*unit,eyeH*unit/2),Size(24*unit,eyeH*unit))
-                                    drawCircle(fur,3*unit,c+(gazes[hit.id]?:Offset.Zero)*((if(mutual) 6f else 2f)*unit))
+                                    drawCircle(fur,3*unit,c+(gazes[hit.id]?:Offset.Zero)*((if(mutual) 6f else 3f)*unit))
                                 } else {
                                     drawCircle(ink,10*unit,c,style=Stroke(2.5f*unit))
                                     drawCircle(ink,3.5f*unit,c+(gazes[hit.id]?:Offset.Zero)*((if(duo && (now-(events["mutualGaze"]?:0L)) in 0L..3000L) 6f else 4f)*unit))
