@@ -292,7 +292,17 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
                             drawLine(accent.copy(alpha=fade),reaction-Offset(0f,9*unit),reaction+Offset(0f,3*unit),3*unit,StrokeCap.Round)
                             drawCircle(accent.copy(alpha=fade),1.8f*unit,reaction+Offset(0f,8*unit))
                         }
-                        // Only independent particles: no painted-over eyes or sleep marks.
+                        // Restore the original localized eye reaction; keep the silhouette intact.
+                        val xy=when { duo && black -> floatArrayOf(.582f,.593f,.662f,.589f);duo -> floatArrayOf(.337f,.580f,.420f,.579f);dark -> floatArrayOf(.437f,.550f,.534f,.546f);else -> floatArrayOf(.459f,.490f,.558f,.488f) }
+                        val fur=pixels[(xy[0]*art.width).toInt(),((xy[1]-.018f)*art.height).toInt()]
+                        val ink=if(black) Color(0xFFF8F2E9) else Color(0xFF242120)
+                        for(j in 0..1) {
+                            val c=Offset(xy[j*2]*w,xy[j*2+1]*h)
+                            drawOval(fur,c-Offset(19*unit,9*unit),Size(38*unit,18*unit))
+                            if(black) {drawOval(ink,c-Offset(12*unit,4*unit),Size(24*unit,8*unit));drawCircle(fur,3*unit,c)}
+                            else {drawCircle(ink,10*unit,c,style=Stroke(2.5f*unit));drawCircle(ink,3.5f*unit,c)}
+                        }
+                        // Additional floating reactions do not modify the bitmap.
                         val petAge=now-(events["pet:"+hit.id]?:0L)
                         val doubleAge=now-(events["double:"+hit.id]?:0L)
                         val pet=petAge in 0L..3000L
