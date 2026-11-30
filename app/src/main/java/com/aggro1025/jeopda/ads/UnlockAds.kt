@@ -57,10 +57,12 @@ object UnlockAds {
      * 끝나면 [onResult]를 한 번 부른다. 모두 메인 스레드에서 호출된다.
      */
     fun play(activity: Activity, onProgress: (Int) -> Unit, onResult: (Result) -> Unit) {
-        init(activity)
         val finish = once(onResult)
         gatherConsent(activity) { canRequest ->
-            if (!canRequest) finish(Result.FAILED) else showNext(activity, 1, onProgress, finish)
+            if (!canRequest) finish(Result.FAILED) else {
+                init(activity)
+                showNext(activity, 1, onProgress, finish)
+            }
         }
     }
 
@@ -77,6 +79,18 @@ object UnlockAds {
             },
             { done(info.canRequestAds()) },
         )
+    }
+
+    fun showPrivacyOptions(activity: Activity, done: (String?) -> Unit) {
+        val info = UserMessagingPlatform.getConsentInformation(activity)
+        info.requestConsentInfoUpdate(activity, ConsentRequestParameters.Builder().build(), {
+            if (info.privacyOptionsRequirementStatus ==
+                com.google.android.ump.ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED) {
+                UserMessagingPlatform.showPrivacyOptionsForm(activity) { error -> done(error?.message) }
+            } else {
+                done("현재 지역에서는 변경할 광고 개인정보 설정이 없어요")
+            }
+        }, { done("광고 개인정보 설정을 불러오지 못했어요. 다시 시도해 주세요") })
     }
 
     private fun showNext(activity: Activity, index: Int, onProgress: (Int) -> Unit, finish: (Result) -> Unit) {
