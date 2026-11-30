@@ -2,13 +2,21 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- 메뉴 앱 선택, 스마트폰 모드에서 원래 홈 앱 찾기 (런처는 정책상 허용 용도) -->
-    <uses-permission
-        android:name="android.permission.QUERY_ALL_PACKAGES"
-        tools:ignore="QueryAllPackagesPermission" />
-    <!-- 종료 5분 전 알림, 남은 시간 상시 알림 (Android 13+) -->
+    <!-- 핵심 기능에 필요한 앱 유형만 조회 -->
+    <queries>
+        <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>
+        <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.HOME" /></intent>
+        <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.APP_MESSAGING" /></intent>
+        <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.APP_CONTACTS" /></intent>
+        <intent><action android:name="android.intent.action.DIAL" /></intent>
+        <intent><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="https" /></intent>
+        <intent><action android:name="android.intent.action.SHOW_ALARMS" /></intent>
+        <intent><action android:name="android.media.action.STILL_IMAGE_CAMERA" /></intent>
+        <package android:name="com.android.vending" />
+    </queries>
+    <!-- 종료 30분·10분 전 알림, 남은 시간 상시 알림 (Android 13+) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- 종료 5분 전 알림을 정확한 시각에 (꺼져 있으면 부정확한 알람으로 대체) -->
+    <!-- 종료 30분·10분 전 알림을 정확한 시각에 (꺼져 있으면 부정확한 알람으로 대체) -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <!-- 폴더폰 화면의 연락처 목록 (기기 안에서만 사용, 저장·전송 안 함) -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
@@ -38,7 +46,7 @@
         android:supportsRtl="false"
         android:theme="@style/Theme.Jeopda">
 
-        <!-- AdMob 앱 ID (지금은 테스트 ID) -->
+        <!-- AdMob 앱 ID (빌드 유형별 설정) -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="${admobAppId}" />
