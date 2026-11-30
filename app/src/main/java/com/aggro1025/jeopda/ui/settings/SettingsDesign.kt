@@ -95,6 +95,7 @@ interface SettingsCallbacks {
     fun onAddNotifApp()
     fun onRemoveNotifApp(pkg: String)
     fun onSmartHome()
+    fun onAdPrivacy() = Unit
     fun onPrivacy()
     fun onLicenses()
     fun onHistory()
@@ -252,6 +253,8 @@ fun SettingsDesign(
                     Section("앱 정보")
                     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Card)) {
                         HomeMenu("·", "개인정보처리방침", "", cb::onPrivacy)
+                        Divider()
+                        HomeMenu("·", "광고 개인정보 설정", "", cb::onAdPrivacy)
                         Divider()
                         HomeMenu("·", "오픈소스 라이선스", "", cb::onLicenses)
                     }
@@ -451,6 +454,8 @@ private fun AppSettingsPage(ui: SettingsUi, cb: SettingsCallbacks, detail: Strin
         if(detail == null) {
             Divider()
             LinkRow("개인정보처리방침", "", cb::onPrivacy)
+            Divider()
+            LinkRow("광고 개인정보 설정", "", cb::onAdPrivacy)
             Divider()
             LinkRow("오픈소스 라이선스", "", cb::onLicenses)
         }
