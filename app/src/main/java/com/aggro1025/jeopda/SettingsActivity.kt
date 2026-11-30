@@ -145,8 +145,8 @@ private fun SettingsScreen(onStartFolder: () -> Unit, onReturn: () -> Unit) {
 
     val ui = remember(tick) { buildUi(context, prefs) }
 
-    val cb = object : SettingsCallbacks {
-        override fun onStep(id: StepId) {
+    var permissionNotice by rememberSaveable { mutableStateOf<StepId?>(null) }
+    fun requestStep(id: StepId) {
             when (id) {
                 StepId.HOME -> requestHomeRole(context, roleLauncher::launch)
                 StepId.NOTIF_ACCESS -> openNotificationAccess(context)
@@ -164,6 +164,11 @@ private fun SettingsScreen(onStartFolder: () -> Unit, onReturn: () -> Unit) {
                 StepId.CONTACTS -> permLauncher.launch(Manifest.permission.READ_CONTACTS)
                 StepId.CALL -> permLauncher.launch(Manifest.permission.CALL_PHONE)
             }
+        }
+
+    val cb = object : SettingsCallbacks {
+        override fun onStep(id: StepId) {
+            permissionNotice = id
         }
 
         override fun onStart() = onStartFolder()
@@ -274,6 +279,26 @@ private fun SettingsScreen(onStartFolder: () -> Unit, onReturn: () -> Unit) {
     }
     if (page == 1) BackHandler { page = 0 }
     SettingsDesign(ui, cb, page = page, onPage = { page = it })
+
+    permissionNotice?.let { id ->
+        val description = when (id) {
+            StepId.NOTIF_ACCESS -> "폴더폰 모드에서 알림을 보낸 앱과 알림 종류를 확인하여 허용하지 않은 알림을 지웁니다. 알림 내용은 읽거나 저장하거나 외부로 전송하지 않습니다. 알림 접근을 끄면 알림 차단과 앱 감시가 중단될 수 있습니다."
+            StepId.USAGE_ACCESS -> "폴더폰 모드에서 최근 실행 앱의 패키지 이름을 확인하여 제한된 앱에서 접다 화면으로 돌아갑니다. 앱 사용 기록은 저장하거나 외부로 전송하지 않습니다."
+            StepId.OVERLAY -> "제한된 앱이 열렸을 때 접다 화면으로 돌아가기 위해 다른 앱 위에 표시 권한이 필요합니다. 다른 앱의 화면 내용은 읽지 않습니다."
+            StepId.CONTACTS -> "기기에 저장된 연락처 이름과 전화번호를 폴더폰 화면에 표시하고 전화 연결에 사용합니다. 연락처는 별도로 저장하거나 외부로 전송하지 않습니다."
+            StepId.CALL -> "사용자가 통화 키를 누른 번호로 직접 전화하기 위해 사용합니다. 통화 기록은 읽지 않습니다."
+            StepId.HOME -> "홈 버튼을 누르면 접다의 폴더폰 화면을 표시합니다. 기본 홈 앱은 기기 설정에서 다시 변경할 수 있습니다."
+            StepId.POST_NOTIF -> "스마트폰 모드의 남은 시간과 종료 안내를 알림으로 표시합니다."
+            StepId.EXACT_ALARM -> "스마트폰 모드 종료 및 취침 시간 안내를 정확한 시각에 처리하기 위해 사용합니다."
+        }
+        AlertDialog(
+            onDismissRequest = { permissionNotice = null },
+            title = { Text("권한 사용 안내") },
+            text = { Text(description) },
+            confirmButton = { TextButton(onClick = { permissionNotice = null; requestStep(id) }) { Text("동의하고 계속") } },
+            dismissButton = { TextButton(onClick = { permissionNotice = null }) { Text("취소") } },
+        )
+    }
 
     picker?.let { (mode, slot) ->
         AppPickerDialog(
