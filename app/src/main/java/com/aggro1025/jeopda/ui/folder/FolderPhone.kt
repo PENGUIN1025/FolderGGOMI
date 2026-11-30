@@ -108,12 +108,23 @@ fun FolderPhone(
     applyInsets: Boolean = true,
     display: @Composable () -> Unit,
 ) {
+    val context = LocalContext.current
+    val view = androidx.compose.ui.platform.LocalView.current
+    val feedback = remember(context) { context.getSharedPreferences("jeopda_feedback", Context.MODE_PRIVATE) }
+    val volume = feedback.getInt("volume", 30).coerceIn(0,100)
+    val tone = remember(volume) { if (volume > 0) runCatching { android.media.ToneGenerator(android.media.AudioManager.STREAM_MUSIC, volume) }.getOrNull() else null }
+    DisposableEffect(tone) { onDispose { tone?.release() } }
+    val keyAction: (FolderKey) -> Unit = { key ->
+        if (feedback.getBoolean("sound", true)) runCatching { tone?.startTone(android.media.ToneGenerator.TONE_PROP_BEEP, 45) }
+        if (feedback.getBoolean("vibration", true)) view.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+        onKey(key)
+    }
     if (com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current.cloud) {
-        CloudCatPhone(title, soft, onKey, scene, applyInsets, display)
+        CloudCatPhone(title, soft, keyAction, scene, applyInsets, display)
         return
     }
     if (com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current.najeon) {
-        NajeonPhone(title, soft, onKey, scene, applyInsets, display)
+        NajeonPhone(title, soft, keyAction, scene, applyInsets, display)
         return
     }
     val theme = com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current
@@ -147,8 +158,8 @@ fun FolderPhone(
             }
         }
         if (!imeVisible) {
-            if (pearl) PearlKeypad(onKey = onKey, modifier = Modifier.weight(0.45f), soft = soft)
-            else Keypad(onKey = onKey, modifier = Modifier.weight(0.45f), soft = soft)
+            if (pearl) PearlKeypad(onKey = keyAction, modifier = Modifier.weight(0.45f), soft = soft)
+            else Keypad(onKey = keyAction, modifier = Modifier.weight(0.45f), soft = soft)
         }
     }
 }
