@@ -74,10 +74,21 @@ fun ThemeScreen(
     val dark = when(mode) { "light" -> false; "dark" -> true; else -> isSystemInDarkTheme() }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     var filter by rememberSaveable { mutableIntStateOf(0) }
+    var fullPreview by rememberSaveable { mutableStateOf(false) }
     val sel = items.firstOrNull { it.theme.id == selectedId }
-    androidx.activity.compose.BackHandler(enabled = sel != null) { selectedId = null }
+    androidx.activity.compose.BackHandler(enabled = sel != null) { if (fullPreview) fullPreview = false else selectedId = null }
     CompositionLocalProvider(LocalShop provides if(dark) ShopDark else ShopLight) {
-    Box(Modifier.fillMaxSize().background(ScrFixed.wallTop)) {
+    if (fullPreview && sel != null) {
+        Column(Modifier.fillMaxSize().background(ScrFixed.wallTop).safeDrawingPadding()) {
+            Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("‹ 체험 종료", style = t(16.sp, ScrFixed.accent), modifier = Modifier.clickable { fullPreview = false }.padding(8.dp))
+                Text(sel.theme.label + " · 무료 체험", style = t(14.sp, weight = FontWeight.Bold), modifier = Modifier.weight(1f))
+            }
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                LiveThemeExperience(sel.theme)
+            }
+        }
+    } else Box(Modifier.fillMaxSize().background(ScrFixed.wallTop)) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("‹", style = t(26.sp, ScrFixed.accent), modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(ShopSoft).clickable { if(sel != null) selectedId = null else onBack() }.padding(horizontal = 14.dp, vertical = 4.dp))
@@ -115,12 +126,15 @@ fun ThemeScreen(
                     }
                 }
             } else {
-                Text("직접 눌러 움직이는 테마를 체험해 보세요.", style = t(13.sp, ScrFixed.dim))
+                Text("구매 전에도 무료로 터치와 움직임을 체험할 수 있어요.", style = t(13.sp, ScrFixed.dim))
             // 움직이는 미리보기 (남은 높이에 맞춤)
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                 val w = min(maxWidth, maxHeight * (384f / 832f))
                 ThemePreview(sel.theme, w)
             }
+            Text("전체 화면 무료 체험", style = t(15.sp, ScrFixed.accent, FontWeight.Bold),
+                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                    .background(ShopSoft).clickable { fullPreview = true }.padding(12.dp))
             Text(sel.theme.note, style = t(13.sp, ScrFixed.dim), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             val label = when {
                 busy -> "결제 창을 여는 중…"
@@ -173,6 +187,22 @@ private fun ShopTile(item: ThemeItem, modifier: Modifier, onClick: () -> Unit) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Text(item.theme.label, style = t(14.sp, weight = FontWeight.Bold))
             Text(when { item.applied -> "✓ 적용 중"; !item.theme.paid -> "무료"; item.owned -> "보유 중"; else -> item.price ?: item.theme.fallbackPrice.orEmpty() }, style = t(12.sp, ScrFixed.accent))
+        }
+    }
+}
+
+/** 실제 홈 장면을 사용하되 전화, 해제, 설정 및 구매 동작은 실행하지 않는다. */
+@Composable
+private fun LiveThemeExperience(theme: FolderTheme) {
+    com.aggro1025.jeopda.ui.theme.ProvideFolderTheme(theme) {
+        com.aggro1025.jeopda.ui.folder.FolderPhone(
+            title = null,
+            soft = com.aggro1025.jeopda.ui.folder.SoftLabels("해제", "메뉴", "설정"),
+            onKey = {},
+            scene = true,
+            applyInsets = false,
+        ) {
+            com.aggro1025.jeopda.ui.folder.HomeDisplay(3, true, onFixNotif = {})
         }
     }
 }
