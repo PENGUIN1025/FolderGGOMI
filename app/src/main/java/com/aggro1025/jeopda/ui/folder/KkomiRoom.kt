@@ -5,6 +5,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -125,12 +126,13 @@ internal fun KkomiRoom(theme: FolderTheme, modifier: Modifier = Modifier) {
 private data class ArtHit(val id: String, val x: Float, val y: Float, val w: Float, val h: Float)
 @Composable
 private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifier) {
+    val soloWhite = theme == FolderTheme.KKOMI
     val duo = theme == FolderTheme.KKOMI_DUO
     val dark = theme == FolderTheme.KKODOL
     val hits = remember(theme) { when {
         duo -> listOf(ArtHit("white",.37f,.65f,.22f,.35f),ArtHit("black",.64f,.66f,.23f,.35f),ArtHit("window",.21f,.34f,.35f,.28f),ArtHit("frame",.78f,.30f,.12f,.12f),ArtHit("books",.92f,.45f,.17f,.16f),ArtHit("box",.16f,.80f,.25f,.18f),ArtHit("cushion",.89f,.74f,.22f,.18f),ArtHit("cup",.90f,.86f,.19f,.17f),ArtHit("food",.51f,.81f,.24f,.12f))
         dark -> listOf(ArtHit("black",.49f,.64f,.29f,.39f),ArtHit("window",.84f,.25f,.20f,.30f),ArtHit("frame",.19f,.37f,.20f,.15f),ArtHit("books",.21f,.77f,.29f,.13f),ArtHit("cup",.23f,.66f,.15f,.12f),ArtHit("fish",.26f,.90f,.22f,.10f),ArtHit("lamp",.84f,.64f,.30f,.38f))
-        else -> listOf(ArtHit("white",.53f,.61f,.28f,.40f),ArtHit("lamp",.84f,.27f,.26f,.25f),ArtHit("yarn",.25f,.79f,.22f,.19f),ArtHit("cup",.87f,.82f,.23f,.25f))
+        else -> listOf(ArtHit("white",.53f,.60f,.38f,.46f),ArtHit("lamp",.84f,.27f,.26f,.25f),ArtHit("yarn",.25f,.79f,.22f,.19f),ArtHit("cup",.87f,.82f,.23f,.25f))
     } }
     val trim = if (duo || dark) (art.width * .018f).toInt() else 0
     val visibleWidth = art.width - trim
@@ -151,6 +153,8 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
     val events = remember(theme) { mutableStateMapOf<String, Long>() }
     var lampOn by remember(theme) { mutableStateOf(true) }
     val lampBrightness by androidx.compose.animation.core.animateFloatAsState(if(lampOn) 1f else 0f, animationSpec=androidx.compose.animation.core.tween(200), label="catLamp")
+    var gaze by remember(theme) { mutableStateOf(Offset.Zero) }
+    var stroking by remember(theme) { mutableStateOf(false) }
     var tapPoint by remember(theme) { mutableStateOf(Offset.Zero) }
     var tapTime by remember(theme) { mutableLongStateOf(0L) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -165,7 +169,23 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
             }
         }
     }
-    Canvas(modifier.pointerInput(theme, art) {
+    val dragModifier = if(soloWhite) Modifier.pointerInput(theme, art) {
+        fun petAt(p: Offset) {
+            val factor=min(size.width.toFloat()/visibleWidth,size.height.toFloat()/art.height)
+            val x=(p.x-(size.width-visibleWidth*factor)/2)/(art.width*factor)
+            val y=(p.y-(size.height-art.height*factor))/(art.height*factor)
+            if(x in 0.32f..0.74f && y in 0.35f..0.84f) {
+                val t=System.currentTimeMillis()
+                stroking=true; events["white"]=t; events["pet:white"]=t
+                gaze=Offset(((x-.51f)*8f).coerceIn(-1f,1f),((y-.49f)*5f).coerceIn(-1f,1f))
+                ambientStart=t; now=t
+            }
+        }
+        detectDragGestures(onDragStart={ petAt(it) }, onDragEnd={ stroking=false }, onDragCancel={ stroking=false }) { change, _ ->
+            petAt(change.position)
+        }
+    } else Modifier
+    Canvas(modifier.then(dragModifier).pointerInput(theme, art) {
         fun react(p: Offset, kind: String) {
             tapPoint= p; tapTime=System.currentTimeMillis(); ambientStart=tapTime; now=tapTime
             val factor = min(size.width.toFloat()/visibleWidth,size.height.toFloat()/art.height)
@@ -175,10 +195,11 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
                 val t=System.currentTimeMillis();events[it.id]=t
                 if(it.id=="lamp") lampOn=!lampOn
                 if(it.id=="food"){events["white"]=t;events["black"]=t}
-                if(it.id=="yarn") events["white"]=t
+                if(it.id=="yarn") { events["white"]=t; if(soloWhite) gaze=Offset(-.8f,.65f) }
                 if(it.id=="fish") events["black"]=t
                 if(it.id=="white" || it.id=="black") {
                     events["$kind:${it.id}"]=t
+                    if(soloWhite) gaze=Offset(((x-.51f)*8f).coerceIn(-1f,1f),((y-.49f)*5f).coerceIn(-1f,1f))
                     if(duo && kind=="double") events[if(it.id=="white") "black" else "white"]=t
                     if(duo && kind=="pet" && t-(events["pet:"+(if(it.id=="white") "black" else "white")]?:0L)<4000L) events["bond"]=t
                 }
@@ -236,7 +257,7 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
                 // Floating sleep dots supplement the existing Zzz without masking artwork.
                 for(cat in hits.filter { it.id=="white" || it.id=="black" }) {
                     val wake=now-(events[cat.id]?:0L)
-                    if(wake >= (if(cat.id=="white") 2000L else 3000L)) {
+                    if(wake >= (if(soloWhite) 5000L else if(cat.id=="white") 2000L else 3000L)) {
                         val phase=(seconds*.40f+(if(cat.id=="black") .5f else 0f))%1f
                         val c=Offset((cat.x-.08f)*w,(cat.y-cat.h*.52f-phase*.035f)*h)
                         val tint=if(dark) Color(0xFFFFE8B5) else Color(0xFFB88A56)
@@ -282,11 +303,11 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
             for(hit in hits) {
                 val age=(now-(events[hit.id]?:0L)).coerceAtLeast(0L)
                 if(hit.id=="white" || hit.id=="black") {
-                    if(age < (if(hit.id=="white") 2000L else 3000L)) {
+                    if(age < (if(soloWhite) 5000L else if(hit.id=="white") 2000L else 3000L)) {
                         val black=hit.id=="black"
                         // A small floating reaction, independent of the cat silhouette.
                         val reaction=Offset(hit.x*w,(hit.y-hit.h*.60f)*h)
-                        val fade=(1f-age/(if(black) 3000f else 2000f)).coerceIn(0f,1f)
+                        val fade=(1f-age/(if(soloWhite) 5000f else if(black) 3000f else 2000f)).coerceIn(0f,1f)
                         val accent=if(dark) Color(0xFFFFE2A8) else Color(0xFFB88A56)
                         if(!black) {
                             drawLine(accent.copy(alpha=fade),reaction-Offset(0f,9*unit),reaction+Offset(0f,3*unit),3*unit,StrokeCap.Round)
@@ -300,14 +321,24 @@ private fun KkomiArtwork(art: ImageBitmap, theme: FolderTheme, modifier: Modifie
                             val c=Offset(xy[j*2]*w,xy[j*2+1]*h)
                             drawOval(fur,c-Offset(19*unit,9*unit),Size(38*unit,18*unit))
                             if(black) {drawOval(ink,c-Offset(12*unit,4*unit),Size(24*unit,8*unit));drawCircle(fur,3*unit,c)}
-                            else {drawCircle(ink,10*unit,c,style=Stroke(2.5f*unit));drawCircle(ink,3.5f*unit,c)}
+                            else if(soloWhite) {
+                                val petting=stroking || (now-(events["pet:white"]?:0L)) in 0L..1200L
+                                val blink=age in 1800L..1940L || age in 3500L..3640L
+                                if(petting || blink) {
+                                    val lid=Path().apply { moveTo(c.x-10*unit,c.y); quadraticBezierTo(c.x,c.y+9*unit,c.x+10*unit,c.y) }
+                                    drawPath(lid,ink,style=Stroke(2.5f*unit,cap=StrokeCap.Round))
+                                } else {
+                                    drawCircle(ink,10*unit,c,style=Stroke(2.5f*unit))
+                                    drawCircle(ink,3.5f*unit,c+gaze*(4f*unit))
+                                }
+                            } else {drawCircle(ink,10*unit,c,style=Stroke(2.5f*unit));drawCircle(ink,3.5f*unit,c)}
                         }
                         // Additional floating reactions do not modify the bitmap.
                         val petAge=now-(events["pet:"+hit.id]?:0L)
                         val doubleAge=now-(events["double:"+hit.id]?:0L)
                         val pet=petAge in 0L..3000L
                         val surprised=doubleAge in 0L..2000L
-                        val p=(age/(if(black) 3000f else 2000f)).coerceIn(0f,1f)
+                        val p=(age/(if(soloWhite) 5000f else if(black) 3000f else 2000f)).coerceIn(0f,1f)
                         for(j in 0..2) {
                             val c=reaction+Offset((j-1)*22f*unit,-(12f+p*38f+j%2*9f)*unit)
                             val r=(5f+j%2*2f)*unit
