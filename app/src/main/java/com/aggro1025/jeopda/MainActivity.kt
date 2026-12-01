@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toBitmap
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -93,7 +94,9 @@ class MainActivity : ComponentActivity() {
     private val revealRelayButtons = Runnable {
         if (mode == Mode.RELAY) showRelayButtons = true
     }
+    private var homeRelayPending = false
     private val deferredHomeRelay = Runnable {
+        homeRelayPending = false
         if (SmartSession.isSmart(this)) {
             enterSmart()
         } else {
@@ -211,7 +214,17 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        // 첫 실행에서는 onResume 때 내비게이션 영역 정보가 아직 없을 수 있다.
+        if (hasFocus && homeRelayPending && hasButtonNavigation()) {
+            homeRelayHandler.removeCallbacks(deferredHomeRelay)
+            deferredHomeRelay.run()
+        }
+    }
+
     override fun onPause() {
+        homeRelayPending = false
         homeRelayHandler.removeCallbacks(deferredHomeRelay)
         hideRelayButtons()
         super.onPause()
@@ -300,12 +313,16 @@ class MainActivity : ComponentActivity() {
         homeRelayHandler.postDelayed(revealRelayButtons, RELAY_FALLBACK_DELAY_MS)
     }
 
+    private fun hasButtonNavigation(): Boolean =
+        Build.VERSION.SDK_INT >= 30 && hasButtonNavigation(ViewCompat.getRootWindowInsets(window.decorView))
+
     private fun enterSmart(fromHome: Boolean = false) {
         hideRelayButtons()
         val target = smartHomeTarget()
-        if (fromHome && target?.packageName == SAMSUNG_HOME) {
+        if (fromHome && target?.packageName == SAMSUNG_HOME && !hasButtonNavigation()) {
             // One UI의 홈 제스처 전환 중에 다른 화면을 열면 전환이 겹칠 수 있다.
             mode = Mode.RELAY
+            homeRelayPending = true
             homeRelayHandler.postDelayed(deferredHomeRelay, ONE_UI_HOME_RELAY_DELAY_MS)
             return
         }
@@ -489,8 +506,13 @@ class MainActivity : ComponentActivity() {
         private fun isHomeIntent(intent: Intent?): Boolean =
             intent?.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)
 
+        internal fun hasButtonNavigation(insets: WindowInsetsCompat?): Boolean {
+            val tappable = insets?.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.tappableElement()) ?: return false
+            return tappable.bottom > 0 || tappable.left > 0 || tappable.right > 0
+        }
+
         private const val SAMSUNG_HOME = "com.sec.android.app.launcher"
-        private const val ONE_UI_HOME_RELAY_DELAY_MS = 400L
+        private const val ONE_UI_HOME_RELAY_DELAY_MS = 300L
         private const val RELAY_FALLBACK_DELAY_MS = 1_500L
 
         /** 한국 긴급·신고 번호 (기기 판별이 실패해도 막히지 않게) */

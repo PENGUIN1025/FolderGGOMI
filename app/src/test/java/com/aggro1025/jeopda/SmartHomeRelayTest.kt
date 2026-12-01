@@ -7,12 +7,16 @@ import android.content.pm.ActivityInfo
 import android.content.pm.ApplicationInfo
 import android.content.pm.ResolveInfo
 import android.os.Looper
+import androidx.core.graphics.Insets
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ApplicationProvider
 import com.aggro1025.jeopda.data.AppPrefs
 import com.aggro1025.jeopda.session.SmartSession
 import com.aggro1025.jeopda.session.UnlockMethod
 import java.time.Duration
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -52,20 +56,34 @@ class SmartHomeRelayTest {
         Robolectric.buildActivity(MainActivity::class.java, Intent(homeIntent)).use { controller ->
             controller.create().start().resume()
             val activity = shadowOf(controller.get())
-            mainLooper.idleFor(Duration.ofMillis(399))
+            mainLooper.idleFor(Duration.ofMillis(299))
             assertNull(activity.nextStartedActivity)
 
             controller.pause()
-            mainLooper.idleFor(Duration.ofMillis(400))
+            mainLooper.idleFor(Duration.ofMillis(300))
             assertNull(activity.nextStartedActivity)
 
             controller.newIntent(Intent(homeIntent)).resume()
-            mainLooper.idleFor(Duration.ofMillis(399))
+            mainLooper.idleFor(Duration.ofMillis(299))
             assertNull(activity.nextStartedActivity)
             mainLooper.idleFor(Duration.ofMillis(1))
             assertEquals(target, activity.nextStartedActivity?.component)
             assertNull(activity.nextStartedActivity)
         }
+    }
+
+    @Test fun onlyTappableNavigationSkipsTheRelayDelay() {
+        val type = WindowInsetsCompat.Type.tappableElement()
+        val gestureInsets = WindowInsetsCompat.Builder()
+            .setInsetsIgnoringVisibility(type, Insets.of(0, 24, 0, 0))
+            .build()
+        val buttonInsets = WindowInsetsCompat.Builder()
+            .setInsetsIgnoringVisibility(type, Insets.of(0, 24, 0, 48))
+            .build()
+
+        assertFalse(MainActivity.hasButtonNavigation(null))
+        assertFalse(MainActivity.hasButtonNavigation(gestureInsets))
+        assertTrue(MainActivity.hasButtonNavigation(buttonInsets))
     }
 
     private fun prepareSmartHome(target: ComponentName): Intent {
