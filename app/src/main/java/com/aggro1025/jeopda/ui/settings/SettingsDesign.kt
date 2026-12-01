@@ -80,8 +80,6 @@ data class SettingsUi(
     val allowedNotifApps: List<NotifApp>,
     val editable: Boolean,
     val smartHomeLabel: String,
-    /** 홈 버튼 누르면 원래 홈 화면을 처음 상태로 새로 열기 */
-    val smartHomeFresh: Boolean = true,
     /** 지금 적용된 폴더폰 테마 이름 */
     val themeLabel: String = "기본",
 )
@@ -99,7 +97,6 @@ interface SettingsCallbacks {
     fun onPrivacy()
     fun onLicenses()
     fun onHistory()
-    fun onToggleSmartHomeFresh()
     fun onTheme() = Unit
     fun onBedtime() = Unit
 }
@@ -116,7 +113,6 @@ object NoCallbacks : SettingsCallbacks {
     override fun onPrivacy() = Unit
     override fun onLicenses() = Unit
     override fun onHistory() = Unit
-    override fun onToggleSmartHomeFresh() = Unit
 }
 
 @Composable
@@ -449,12 +445,6 @@ private fun AppSettingsPage(ui: SettingsUi, cb: SettingsCallbacks, detail: Strin
         }
         LinkRow("취침 모드", "자동 전환", cb::onBedtime)
         LinkRow("스마트폰 모드 홈 화면", ui.smartHomeLabel, cb::onSmartHome)
-        Divider()
-        LinkRow(
-            "홈 버튼 → 원래 홈 첫 화면",
-            if (ui.smartHomeFresh) "켜짐" else "꺼짐",
-            cb::onToggleSmartHomeFresh,
-        )
         if(detail == null) {
             Divider()
             LinkRow("개인정보처리방침", "", cb::onPrivacy)

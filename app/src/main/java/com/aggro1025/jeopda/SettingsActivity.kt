@@ -215,11 +215,6 @@ private fun SettingsScreen(onStartFolder: () -> Unit, onReturn: () -> Unit) {
         override fun onTheme() {
             showThemes = true
         }
-
-        override fun onToggleSmartHomeFresh() {
-            prefs.smartHomeFresh = !prefs.smartHomeFresh
-            tick++
-        }
     }
 
     if (showThemes) {
@@ -420,7 +415,6 @@ private fun buildUi(context: Context, prefs: AppPrefs): SettingsUi {
         allowedNotifApps = prefs.allowedNotifApps.map { NotifApp(it, Apps.entry(context, it)?.label ?: it) },
         editable = !setupDone || smart,
         smartHomeLabel = homeLabel,
-        smartHomeFresh = prefs.smartHomeFresh,
         themeLabel = FolderTheme.current(prefs).label,
     )
 }

@@ -29,6 +29,9 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class SmartHomeRelayTest {
     @Test fun repeatedHomeRequestsRelayWhileOrdinaryResumeDoesNot() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        assertTrue(context.getSharedPreferences("jeopda", Context.MODE_PRIVATE).edit()
+            .putBoolean("smart_home_fresh", false).commit())
         val target = ComponentName("example.launcher", "example.launcher.HomeActivity")
         val homeIntent = prepareSmartHome(target)
 
@@ -39,7 +42,10 @@ class SmartHomeRelayTest {
 
             repeat(6) {
                 controller.pause().newIntent(Intent(homeIntent)).resume()
-                assertEquals(target, activity.nextStartedActivity?.component)
+                val relay = activity.nextStartedActivity
+                assertEquals(target, relay?.component)
+                val requiredFlags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                assertEquals(requiredFlags, relay!!.flags and requiredFlags)
                 assertNull(activity.nextStartedActivity)
             }
 

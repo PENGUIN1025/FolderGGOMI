@@ -341,11 +341,8 @@ class MainActivity : ComponentActivity() {
                 Intent(Intent.ACTION_MAIN)
                     .addCategory(Intent.CATEGORY_HOME)
                     .setComponent(target)
-                    .addFlags(
-                        Intent.FLAG_ACTIVITY_NEW_TASK or
-                            // 처음 상태로 새로 열기: 앱 서랍이 열린 채로 남는 문제 대응 (설정에서 끌 수 있음)
-                            (if (prefs.smartHomeFresh) Intent.FLAG_ACTIVITY_CLEAR_TASK else 0),
-                    ),
+                    // 이전에 열린 앱 서랍 대신 홈 첫 화면을 띄운다.
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
             )
             @Suppress("DEPRECATION")
             overridePendingTransition(0, 0)
