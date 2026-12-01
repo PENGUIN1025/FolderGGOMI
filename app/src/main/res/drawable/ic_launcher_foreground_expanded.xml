@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 기존 그림을 확대하고 원형 마스크 안에서 가운데를 맞춘다. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@mipmap/ic_launcher_foreground"
+    android:insetLeft="-9.5dp"
+    android:insetTop="-11dp"
+    android:insetRight="-6.5dp"
+    android:insetBottom="-5dp" />
