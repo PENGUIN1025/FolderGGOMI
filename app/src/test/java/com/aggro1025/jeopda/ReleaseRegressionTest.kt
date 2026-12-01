@@ -66,19 +66,17 @@ class ReleaseRegressionTest {
         assertFalse(AppGuard.isAllowed("com.samsung.android.spay.unrelated", allowed))
     }
 
-    @Test fun playStoreRequiresMenuRegistrationForGeneralAccess() {
+    @Test fun playStoreWorksWithoutMenuOrNotificationRegistration() {
         val prefs = AppPrefs(context)
         val playStore = "com.android.vending"
-        val slot = AppPrefs.USER_SLOTS.first()
-        assertNull(AppPolicy.menuBlockReason(context, playStore, setOf(playStore)))
-        assertFalse(AppGuard.isAllowed(playStore, AppGuard.allowedPackages(context)))
+        AppPrefs.USER_SLOTS.forEach { assertNull(prefs.slotPackage(it)) }
+        assertTrue(prefs.allowedNotifApps.isEmpty())
 
-        prefs.allowedNotifApps = setOf(playStore)
-        assertFalse(AppGuard.isAllowed(playStore, AppGuard.allowedPackages(context)))
-        prefs.setSlotPackage(slot, playStore)
-        assertTrue(AppGuard.isAllowed(playStore, AppGuard.allowedPackages(context)))
-        prefs.setSlotPackage(slot, null)
-        assertFalse(AppGuard.isAllowed(playStore, AppGuard.allowedPackages(context)))
+        assertNull(AppPolicy.menuBlockReason(context, playStore, setOf(playStore)))
+        val allowed = AppGuard.allowedPackages(context)
+        assertTrue(AppGuard.isAllowed(playStore, allowed))
+        assertFalse(AppGuard.isAllowed("com.sec.android.app.samsungapps", allowed))
+        assertFalse(AppPolicy.isNotificationAllowed(playStore, null, emptySet(), emptySet()))
     }
 
     @Test fun notificationPolicy() {

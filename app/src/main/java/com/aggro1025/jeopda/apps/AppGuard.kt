@@ -32,14 +32,12 @@ object AppGuard {
             add(context.packageName)
             addAll(SYSTEM_ALLOWED)
             addAll(AppPolicy.SAMSUNG_PAYMENT_PACKAGES)
+            add(AppPolicy.PLAY_STORE)
             BuiltIn.entries.forEach { Apps.builtInPackage(context, it)?.let(::add) }
             AppPrefs.USER_SLOTS.forEach { slot ->
                 prefs.slotPackage(slot)?.takeIf { AppPolicy.menuBlockReason(context, it) == null }?.let(::add)
             }
-            // 스토어 실행은 메뉴에 직접 등록했을 때만 허용한다.
-            prefs.allowedNotifApps.filter {
-                it != AppPolicy.PLAY_STORE && AppPolicy.menuBlockReason(context, it) == null
-            }.forEach(::add)
+            prefs.allowedNotifApps.filter { AppPolicy.menuBlockReason(context, it) == null }.forEach(::add)
             context.getSystemService(InputMethodManager::class.java)?.enabledInputMethodList
                 ?.forEach { add(it.packageName) }
         }
@@ -47,9 +45,7 @@ object AppGuard {
 
     fun isAllowed(pkg: String, allowed: Set<String>): Boolean =
         pkg in allowed ||
-            pkg.contains("cellbroadcast", ignoreCase = true) ||
-            // 500원 결제 창은 플레이스토어 화면으로 뜬다
-            (pkg == AppPolicy.PLAY_STORE && com.aggro1025.jeopda.billing.RefillBilling.isPurchasing())
+            pkg.contains("cellbroadcast", ignoreCase = true)
 
     /** 지금 화면 맨 앞 앱. 최근 [lookbackMs] 동안 바뀐 게 없으면 null */
     fun foregroundPackage(context: Context, lookbackMs: Long = 10_000L): String? {

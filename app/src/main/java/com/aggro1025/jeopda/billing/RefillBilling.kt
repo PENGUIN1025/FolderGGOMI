@@ -38,13 +38,6 @@ object RefillBilling {
 
     private enum class Granted { NONE, REFILL, THEME }
 
-    /** 결제 창(플레이스토어 화면)이 떠 있는 동안: 다른 앱 막기가 결제 창을 닫지 않게 (부팅 후 경과 시간 ms) */
-    @Volatile
-    var purchaseUntil = 0L
-        private set
-
-    fun isPurchasing(): Boolean = android.os.SystemClock.elapsedRealtime() < purchaseUntil
-
     private var client: BillingClient? = null
     private var appContext: Context? = null
     private var onResult: ((Result) -> Unit)? = null
@@ -100,7 +93,6 @@ object RefillBilling {
     /** 결제 창 띄우기. 결과는 [done]으로 한 번 온다 (메인 스레드) */
     fun buy(activity: Activity, productId: String = PRODUCT_ID, done: (Result) -> Unit) {
         onResult = done
-        purchaseUntil = android.os.SystemClock.elapsedRealtime() + 5 * 60_000L
         withConnection(activity, { c ->
             details(c, productId) { product ->
                 if (product == null) {
@@ -202,7 +194,6 @@ object RefillBilling {
     }
 
     private fun finish(r: Result) {
-        purchaseUntil = 0L
         val cb = onResult ?: return
         onResult = null
         cb(r)
