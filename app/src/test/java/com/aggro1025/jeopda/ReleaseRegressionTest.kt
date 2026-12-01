@@ -3,6 +3,7 @@ package com.aggro1025.jeopda
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.aggro1025.jeopda.ads.UnlockAds
+import com.aggro1025.jeopda.apps.AppGuard
 import com.aggro1025.jeopda.apps.AppPolicy
 import com.aggro1025.jeopda.data.AppPrefs
 import com.aggro1025.jeopda.data.UnlockRules
@@ -49,10 +50,35 @@ class ReleaseRegressionTest {
 
     @Test fun blockedPackagesAndMessengerException() {
         for (pkg in AppPolicy.BLOCKLIST) assertNotNull(pkg, AppPolicy.menuBlockReason(context,pkg,emptySet()))
-        for (pkg in listOf("com.android.vending","com.sec.android.app.samsungapps","com.onestore.android"))
+        for (pkg in listOf("com.sec.android.app.samsungapps", "com.skt.skaf.A000Z00040", "com.onestore.android"))
             assertNotNull(pkg,AppPolicy.menuBlockReason(context,pkg,emptySet()))
         assertEquals("웹 브라우저", AppPolicy.menuBlockReason(context,"example.browser",setOf("example.browser")))
         for (pkg in AppPolicy.MESSENGERS) assertNull(pkg,AppPolicy.menuBlockReason(context,pkg,setOf(pkg)))
+    }
+
+    @Test fun samsungPaymentWorksWithoutUsingMenuSlots() {
+        val allowed = AppGuard.allowedPackages(context)
+        for (pkg in listOf("com.samsung.android.spay", "com.samsung.android.spayfw")) {
+            assertNull(AppPolicy.menuBlockReason(context, pkg, setOf(pkg)))
+            assertTrue(AppGuard.isAllowed(pkg, allowed))
+            assertFalse(AppPolicy.isNotificationAllowed(pkg, null, emptySet(), emptySet()))
+        }
+        assertFalse(AppGuard.isAllowed("com.samsung.android.spay.unrelated", allowed))
+    }
+
+    @Test fun playStoreRequiresMenuRegistrationForGeneralAccess() {
+        val prefs = AppPrefs(context)
+        val playStore = "com.android.vending"
+        val slot = AppPrefs.USER_SLOTS.first()
+        assertNull(AppPolicy.menuBlockReason(context, playStore, setOf(playStore)))
+        assertFalse(AppGuard.isAllowed(playStore, AppGuard.allowedPackages(context)))
+
+        prefs.allowedNotifApps = setOf(playStore)
+        assertFalse(AppGuard.isAllowed(playStore, AppGuard.allowedPackages(context)))
+        prefs.setSlotPackage(slot, playStore)
+        assertTrue(AppGuard.isAllowed(playStore, AppGuard.allowedPackages(context)))
+        prefs.setSlotPackage(slot, null)
+        assertFalse(AppGuard.isAllowed(playStore, AppGuard.allowedPackages(context)))
     }
 
     @Test fun notificationPolicy() {

@@ -11,7 +11,6 @@ import android.os.Bundle
 import android.provider.Settings
 import android.telephony.PhoneNumberUtils
 import android.telephony.TelephonyManager
-import android.os.SystemClock
 import android.view.KeyEvent
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -85,7 +84,7 @@ class MainActivity : ComponentActivity() {
     private var freeTick by mutableIntStateOf(0)
     /** 폴더폰 디자인 테마 (설정에서 바꾸면 돌아올 때 다시 읽음) */
     private var theme by mutableStateOf(com.aggro1025.jeopda.ui.theme.FolderTheme.CLASSIC)
-    private val relayTimes = ArrayDeque<Long>()
+    private var homeRequested = false
 
     /** 전화 걸기 권한을 묻는 동안 걸려던 번호 */
     private var pendingCall: String? = null
@@ -107,6 +106,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        homeRequested = isHomeIntent(intent)
         handleReturnExtra(intent)
         handleBlockedExtra(intent)
 
@@ -143,7 +143,7 @@ class MainActivity : ComponentActivity() {
                     Mode.SETUP -> SetupPending(onOpen = { actions.openSettings() })
                     // 보통은 바로 원래 홈 화면이 덮어서 보이지 않음. 원래 홈 앱이 안 열리면 잠시 뒤 버튼이 나온다
                     Mode.RELAY -> RelayWaiting(
-                        onOpen = { relayTimes.clear(); enterSmart() },
+                        onOpen = { enterSmart() },
                         onDrawer = { mode = Mode.DRAWER },
                         onReturn = { returnToFolder() },
                     )
@@ -156,6 +156,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        homeRequested = isHomeIntent(intent)
         handleReturnExtra(intent)
         // 홈 버튼을 누르면 폴더폰 대기 화면으로
         screen = Screen.Home
@@ -172,6 +173,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        val requestedHome = homeRequested
+        homeRequested = false
         SmartSession.sync(this)
         if (!prefs.setupDone) {
             // 최초 설정 전: 처음 한 번만 설정 화면을 자동으로 연다 (뒤로 가기로 갇히지 않게)
@@ -180,7 +183,9 @@ class MainActivity : ComponentActivity() {
             return
         }
         if (SmartSession.isSmart(this)) {
-            enterSmart()
+            // 복귀·화면 켜짐 등 일반 재개에서는 원래 홈을 다시 시작하지 않는다.
+            if (requestedHome) enterSmart()
+            else if (mode == Mode.FOLDER || mode == Mode.SETUP) mode = Mode.DRAWER
         } else {
             mode = Mode.FOLDER
             menu = buildMenu()
@@ -259,13 +264,8 @@ class MainActivity : ComponentActivity() {
         if (relayToSmartHome()) mode = Mode.RELAY else mode = Mode.DRAWER
     }
 
-    /** 원래 홈 앱을 띄운다. 실패하거나 짧은 시간에 반복되면(원래 홈 앱이 바로 닫히는 경우) 대체 화면을 쓴다 */
+    /** 원래 홈 앱을 띄운다. 실행할 수 없으면 대체 화면을 쓴다. */
     private fun relayToSmartHome(): Boolean {
-        val now = SystemClock.elapsedRealtime()
-        relayTimes.addLast(now)
-        while (relayTimes.isNotEmpty() && relayTimes.first() < now - 3000) relayTimes.removeFirst()
-        if (relayTimes.size > 4) return false
-
         val target = smartHomeTarget() ?: return false
         return try {
             startActivity(
@@ -423,6 +423,9 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val EXTRA_RETURN_TO_FOLDER = "return_to_folder"
         const val EXTRA_BLOCKED_PACKAGE = "blocked_package"
+        private fun isHomeIntent(intent: Intent?): Boolean =
+            intent?.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)
+
         private const val SAMSUNG_HOME = "com.sec.android.app.launcher"
 
         /** 한국 긴급·신고 번호 (기기 판별이 실패해도 막히지 않게) */

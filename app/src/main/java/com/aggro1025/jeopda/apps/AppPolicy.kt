@@ -9,7 +9,7 @@ import androidx.core.net.toUri
 
 /**
  * 폴더폰 모드 규칙 (요구사항 5장).
- * - 메뉴에 넣을 수 없는 앱: 소셜·영상·게임 카테고리(메신저 예외), 차단 목록, 웹 브라우저, 앱 스토어
+ * - 메뉴에 넣을 수 없는 앱: 소셜·영상·게임 카테고리(메신저 예외), 차단 목록, 웹 브라우저, 기타 앱 스토어
  * - 알림 기본 허용: 전화, 문자, 알람, 재난·긴급 알림, 시스템 알림, 접다 + 사용자 허용 앱 3개
  */
 object AppPolicy {
@@ -32,13 +32,20 @@ object AppPolicy {
         "com.whatsapp", "com.facebook.orca", "com.google.android.apps.messaging", "com.samsung.android.messaging",
     )
 
-    private val APP_STORES = setOf("com.android.vending", "com.sec.android.app.samsungapps", "com.skt.skaf.A000Z00040", "com.onestore.android")
+    internal const val PLAY_STORE = "com.android.vending"
+
+    internal val SAMSUNG_PAYMENT_PACKAGES = setOf(
+        "com.samsung.android.spay",
+        "com.samsung.android.spayfw",
+    )
+
+    private val APP_STORES = setOf("com.sec.android.app.samsungapps", "com.skt.skaf.A000Z00040", "com.onestore.android")
 
     const val BLOCKED_MESSAGE = "이 앱은 폴더폰 모드에서 사용할 수 없어요. 스마트폰 모드에서 쓰세요"
 
     /** 메뉴에 넣을 수 없으면 이유, 넣을 수 있으면 null */
     fun menuBlockReason(context: Context, pkg: String, browsers: Set<String> = browserPackages(context)): String? {
-        if (pkg in MESSENGERS) return null
+        if (pkg in MESSENGERS || pkg in SAMSUNG_PAYMENT_PACKAGES || pkg == PLAY_STORE) return null
         if (pkg in BLOCKLIST) return "차단 목록에 있는 앱"
         if (pkg in APP_STORES) return "앱 스토어"
         if (pkg in browsers) return "웹 브라우저"
