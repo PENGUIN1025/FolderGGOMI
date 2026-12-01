@@ -115,14 +115,9 @@ fun SetupPending(onOpen: () -> Unit) {
  * 평소에는 원래 홈 화면이 바로 덮어서 보이지 않고, 1.5초가 지나도 남아 있으면 버튼을 보여 준다 (갇히지 않게).
  */
 @Composable
-fun RelayWaiting(onOpen: () -> Unit, onDrawer: () -> Unit, onReturn: () -> Unit) {
-    var showButtons by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        kotlinx.coroutines.delay(1500)
-        showButtons = true
-    }
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        if (showButtons) {
+fun RelayWaiting(showButtons: Boolean, onOpen: () -> Unit, onDrawer: () -> Unit, onReturn: () -> Unit) {
+    if (showButtons) {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(
                 Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),

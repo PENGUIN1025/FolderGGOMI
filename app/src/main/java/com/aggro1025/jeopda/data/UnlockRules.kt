@@ -9,8 +9,8 @@ object UnlockRules {
     /** 스마트폰 모드 최대 유지 시간(분). 출시 후 조정할 수 있게 한 곳에만 둔다. */
     const val MAX_MINUTES = 12 * 60
 
-    /** 시간 입력 최소값과 분 단위 간격 */
-    const val MIN_MINUTES = 5
+    /** 최소 해제 시간과 시계 바늘·방향키의 조정 간격 */
+    const val MIN_MINUTES = 1
     const val MINUTE_STEP = 5
 
     /** 사유 최소 글자 수 (공백 제외). 문서의 10글자에서 사용자 결정으로 6글자로 변경 */

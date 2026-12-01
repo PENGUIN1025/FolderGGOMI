@@ -33,7 +33,8 @@ class UnlockRulesTest {
     @Test
     fun durationLimits() {
         assertFalse(UnlockRules.isValidDuration(0))
-        assertFalse(UnlockRules.isValidDuration(4))
+        assertTrue(UnlockRules.isValidDuration(1))
+        assertTrue(UnlockRules.isValidDuration(4))
         assertTrue(UnlockRules.isValidDuration(5))
         assertTrue(UnlockRules.isValidDuration(12 * 60))
         assertFalse(UnlockRules.isValidDuration(12 * 60 + 1))

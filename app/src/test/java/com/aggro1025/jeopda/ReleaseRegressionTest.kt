@@ -38,7 +38,8 @@ class ReleaseRegressionTest {
     }
 
     @Test fun durationAndAds() {
-        assertFalse(UnlockRules.isValidDuration(4))
+        assertFalse(UnlockRules.isValidDuration(0))
+        assertTrue(UnlockRules.isValidDuration(1))
         assertTrue(UnlockRules.isValidDuration(5))
         assertTrue(UnlockRules.isValidDuration(720))
         assertFalse(UnlockRules.isValidDuration(721))

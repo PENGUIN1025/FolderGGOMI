@@ -561,7 +561,7 @@ private fun UnlockInputScreen(
         BindKeys(router, onKey)
         FolderPhone(title, SoftLabels("다음", "다음", "취소"), onKey) {
             Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 6.dp)) {
-                Label("1/2 · 스마트폰 모드를 얼마 동안 쓸까요? (최대 ${UnlockRules.MAX_MINUTES / 60}시간)", Modifier.fillMaxWidth())
+                Label("1/2 · 스마트폰 모드를 얼마 동안 쓸까요? (${UnlockRules.MIN_MINUTES}분~${UnlockRules.MAX_MINUTES / 60}시간)", Modifier.fillMaxWidth())
                 BoxWithConstraints(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                     val size = minOf(maxWidth, maxHeight, 270.dp)
                     DialPicker(minutes, onChange = { setMinutes(it) }, size = size)

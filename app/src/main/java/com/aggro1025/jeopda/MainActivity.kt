@@ -8,10 +8,13 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.telephony.PhoneNumberUtils
 import android.telephony.TelephonyManager
 import android.view.KeyEvent
+import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
@@ -85,6 +88,19 @@ class MainActivity : ComponentActivity() {
     /** 폴더폰 디자인 테마 (설정에서 바꾸면 돌아올 때 다시 읽음) */
     private var theme by mutableStateOf(com.aggro1025.jeopda.ui.theme.FolderTheme.CLASSIC)
     private var homeRequested = false
+    private val homeRelayHandler = Handler(Looper.getMainLooper())
+    private var showRelayButtons by mutableStateOf(false)
+    private val revealRelayButtons = Runnable {
+        if (mode == Mode.RELAY) showRelayButtons = true
+    }
+    private val deferredHomeRelay = Runnable {
+        if (SmartSession.isSmart(this)) {
+            enterSmart()
+        } else {
+            SmartSession.sync(this)
+            resumeFolder()
+        }
+    }
 
     /** 전화 걸기 권한을 묻는 동안 걸려던 번호 */
     private var pendingCall: String? = null
@@ -128,6 +144,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             JeopdaTheme {
                 LaunchedEffect(mode) { applySystemBars(mode == Mode.FOLDER) }
+                val showRelayWallpaper = mode == Mode.RELAY && !showRelayButtons
+                LaunchedEffect(showRelayWallpaper) { applyRelayWallpaper(showRelayWallpaper) }
                 when (mode) {
                     Mode.FOLDER -> com.aggro1025.jeopda.ui.theme.ProvideFolderTheme(theme) {
                         FolderApp(
@@ -143,6 +161,7 @@ class MainActivity : ComponentActivity() {
                     Mode.SETUP -> SetupPending(onOpen = { actions.openSettings() })
                     // 보통은 바로 원래 홈 화면이 덮어서 보이지 않음. 원래 홈 앱이 안 열리면 잠시 뒤 버튼이 나온다
                     Mode.RELAY -> RelayWaiting(
+                        showButtons = showRelayButtons,
                         onOpen = { enterSmart() },
                         onDrawer = { mode = Mode.DRAWER },
                         onReturn = { returnToFolder() },
@@ -184,23 +203,34 @@ class MainActivity : ComponentActivity() {
         }
         if (SmartSession.isSmart(this)) {
             // 복귀·화면 켜짐 등 일반 재개에서는 원래 홈을 다시 시작하지 않는다.
-            if (requestedHome) enterSmart()
+            if (requestedHome) enterSmart(fromHome = true)
+            else if (mode == Mode.RELAY) scheduleRelayButtons()
             else if (mode == Mode.FOLDER || mode == Mode.SETUP) mode = Mode.DRAWER
         } else {
-            mode = Mode.FOLDER
-            menu = buildMenu()
-            reloadContacts()
-            notifBlockOn = NotificationBlocker.isEnabled(this)
-            appGuardOn = AppGuard.isReady(this)
-            // 결제는 끝났는데 앱이 꺼져서 못 채운 경우 마저 처리
-            theme = com.aggro1025.jeopda.ui.theme.FolderTheme.current(prefs)
-            RefillBilling.restorePending(
-                this,
-                onRefilled = { freeTick++ },
-                onOwnedChanged = { theme = com.aggro1025.jeopda.ui.theme.FolderTheme.current(prefs) },
-            )
-            NotificationBlocker.sweepNow()
+            resumeFolder()
         }
+    }
+
+    override fun onPause() {
+        homeRelayHandler.removeCallbacks(deferredHomeRelay)
+        hideRelayButtons()
+        super.onPause()
+    }
+
+    private fun resumeFolder() {
+        mode = Mode.FOLDER
+        menu = buildMenu()
+        reloadContacts()
+        notifBlockOn = NotificationBlocker.isEnabled(this)
+        appGuardOn = AppGuard.isReady(this)
+        // 결제는 끝났는데 앱이 꺼져서 못 채운 경우 마저 처리
+        theme = com.aggro1025.jeopda.ui.theme.FolderTheme.current(prefs)
+        RefillBilling.restorePending(
+            this,
+            onRefilled = { freeTick++ },
+            onOwnedChanged = { theme = com.aggro1025.jeopda.ui.theme.FolderTheme.current(prefs) },
+        )
+        NotificationBlocker.sweepNow()
     }
 
     /** 연락처를 백그라운드에서 다시 읽는다 (권한이 있을 때만) */
@@ -260,13 +290,35 @@ class MainActivity : ComponentActivity() {
         menu = buildMenu()
     }
 
-    private fun enterSmart() {
-        if (relayToSmartHome()) mode = Mode.RELAY else mode = Mode.DRAWER
+    private fun hideRelayButtons() {
+        homeRelayHandler.removeCallbacks(revealRelayButtons)
+        showRelayButtons = false
+    }
+
+    private fun scheduleRelayButtons() {
+        hideRelayButtons()
+        homeRelayHandler.postDelayed(revealRelayButtons, RELAY_FALLBACK_DELAY_MS)
+    }
+
+    private fun enterSmart(fromHome: Boolean = false) {
+        hideRelayButtons()
+        val target = smartHomeTarget()
+        if (fromHome && target?.packageName == SAMSUNG_HOME) {
+            // One UI의 홈 제스처 전환 중에 다른 화면을 열면 전환이 겹칠 수 있다.
+            mode = Mode.RELAY
+            homeRelayHandler.postDelayed(deferredHomeRelay, ONE_UI_HOME_RELAY_DELAY_MS)
+            return
+        }
+        if (target != null && relayToSmartHome(target)) {
+            mode = Mode.RELAY
+            scheduleRelayButtons()
+        } else {
+            mode = Mode.DRAWER
+        }
     }
 
     /** 원래 홈 앱을 띄운다. 실행할 수 없으면 대체 화면을 쓴다. */
-    private fun relayToSmartHome(): Boolean {
-        val target = smartHomeTarget() ?: return false
+    private fun relayToSmartHome(target: ComponentName): Boolean {
         return try {
             startActivity(
                 Intent(Intent.ACTION_MAIN)
@@ -308,6 +360,17 @@ class MainActivity : ComponentActivity() {
             }
         }
         return builtIns + user
+    }
+
+    /** 홈 화면을 여는 동안에는 검은 창 배경 대신 시스템 배경화면을 보여 준다. */
+    private fun applyRelayWallpaper(show: Boolean) {
+        if (show) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
+            window.setBackgroundDrawableResource(android.R.color.transparent)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
+            window.setBackgroundDrawableResource(R.color.body)
+        }
     }
 
     /** 폴더폰 모드에서는 화면 안에 자체 상태 표시줄이 있으므로 시스템 상태 표시줄을 숨긴다 (위에서 쓸어내리면 잠깐 보임) */
@@ -427,6 +490,8 @@ class MainActivity : ComponentActivity() {
             intent?.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)
 
         private const val SAMSUNG_HOME = "com.sec.android.app.launcher"
+        private const val ONE_UI_HOME_RELAY_DELAY_MS = 400L
+        private const val RELAY_FALLBACK_DELAY_MS = 1_500L
 
         /** 한국 긴급·신고 번호 (기기 판별이 실패해도 막히지 않게) */
         private val KR_EMERGENCY = setOf("112", "119", "113", "117", "118", "122", "125", "111", "911")
