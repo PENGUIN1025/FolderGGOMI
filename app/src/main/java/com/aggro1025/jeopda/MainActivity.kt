@@ -373,7 +373,7 @@ class MainActivity : ComponentActivity() {
                 MenuEntry(slot, "비어 있음", empty = true)
             }
         }
-        return builtIns + user
+        return (builtIns + user).sortedBy { it.slot }
     }
 
     /** 홈 화면을 여는 동안에는 검은 창 배경 대신 시스템 배경화면을 보여 준다. */
@@ -413,7 +413,7 @@ class MainActivity : ComponentActivity() {
             val pkg = prefs.slotPackage(slot)
             when {
                 pkg == null || Apps.entry(this@MainActivity, pkg) == null ->
-                    Toast.makeText(this@MainActivity, "${slot}번은 비어 있어요. 스마트폰 모드의 설정에서 정할 수 있어요", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@MainActivity, "이 칸은 비어 있어요. 스마트폰 모드의 설정에서 정할 수 있어요", Toast.LENGTH_SHORT).show()
                 // 이전 버전에서 넣어 둔 앱이 지금 규칙으로 막히는 경우
                 AppPolicy.menuBlockReason(this@MainActivity, pkg) != null ->
                     Toast.makeText(this@MainActivity, AppPolicy.BLOCKED_MESSAGE, Toast.LENGTH_LONG).show()

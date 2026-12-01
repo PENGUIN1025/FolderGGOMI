@@ -62,7 +62,22 @@ import java.util.Locale
 /** 폴더폰 화면(디스플레이)에 뜨는 화면들 */
 sealed interface Screen {
     data object Home : Screen
-    data class Menu(val selected: Int = 1) : Screen
+    data class Menu(val selected: Int = 1) : Screen {
+        val page: Int get() = if (selected <= 9) 0 else 1
+        val slots: IntRange get() = PAGES[page]
+
+        fun otherPage(): Menu = Menu(PAGES[1 - page].first)
+        fun slotForKey(digit: Int): Int? = slots.elementAtOrNull(digit - 1)
+
+        fun move(offset: Int): Menu {
+            val index = Math.floorMod(selected - slots.first + offset, slots.count())
+            return Menu(slots.first + index)
+        }
+
+        companion object {
+            val PAGES = listOf(1..9, 10..12)
+        }
+    }
     data class UnlockMethod(val selected: Int = 0) : Screen
     /** step 0: 시간(시계), step 1: 사유 */
     data class UnlockInput(

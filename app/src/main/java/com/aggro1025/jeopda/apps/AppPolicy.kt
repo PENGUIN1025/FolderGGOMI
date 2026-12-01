@@ -23,6 +23,7 @@ object AppPolicy {
         "com.twitter.android", // X
         "com.netflix.mediaclient", // 넷플릭스
         "com.snapchat.android", // 스냅챗
+        "com.reddit.frontpage", "com.pinterest", "com.linkedin.android", "xyz.blueskyweb.app",
         "tv.twitch.android.app", // 트위치
     )
 

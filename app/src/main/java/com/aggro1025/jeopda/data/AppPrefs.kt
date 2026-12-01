@@ -106,7 +106,7 @@ class AppPrefs(context: Context) {
         get() = sp.getString(KEY_SMART_HOME, null)
         set(v) = sp.edit { putString(KEY_SMART_HOME, v) }
 
-    /** 메뉴 6~9번 사용자 선택 앱 패키지명 */
+    /** 두 메뉴 페이지의 사용자 선택 앱 패키지명 */
     fun slotPackage(slot: Int): String? = sp.getString("$KEY_SLOT_PREFIX$slot", null)
 
     fun setSlotPackage(slot: Int, pkg: String?) {
@@ -170,7 +170,7 @@ class AppPrefs(context: Context) {
     }
 
     companion object {
-        val USER_SLOTS = 6..9
+        val USER_SLOTS = listOf(6, 7, 8, 9, 11, 12)
         const val MAX_ALLOWED_NOTIF_APPS = 3
         private const val KEY_SMART_END_ELAPSED = "smart_end_elapsed"
         private const val KEY_FREE_USED = "free_used_count"

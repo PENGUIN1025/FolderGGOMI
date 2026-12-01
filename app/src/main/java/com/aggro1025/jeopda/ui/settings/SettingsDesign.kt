@@ -44,6 +44,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.aggro1025.jeopda.data.AppPrefs
+import com.aggro1025.jeopda.ui.folder.Screen
 import com.aggro1025.jeopda.R
 import com.aggro1025.jeopda.ui.Lcd
 import com.aggro1025.jeopda.ui.ScrPalette
@@ -390,15 +392,21 @@ private fun AppSettingsPage(ui: SettingsUi, cb: SettingsCallbacks, detail: Strin
         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Card).padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        ui.slots.chunked(3).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                row.forEach { item ->
-                    SlotCell(item, ui.editable, Modifier.weight(1f), onClick = { cb.onSlot(item.slot) }, onLong = { cb.onClearSlot(item.slot) })
+        Screen.Menu.PAGES.forEachIndexed { page, slots ->
+            Text("메뉴 ${page + 1}/2", style = t(12.sp, ScrFixed.dim), modifier = Modifier.padding(horizontal = 4.dp))
+            ui.slots.filter { it.slot in slots }.chunked(3).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    row.forEach { item ->
+                        SlotCell(
+                            item, item.slot - slots.first + 1, ui.editable, Modifier.weight(1f),
+                            onClick = { cb.onSlot(item.slot) }, onLong = { cb.onClearSlot(item.slot) },
+                        )
+                    }
                 }
             }
         }
         Text(
-            if (ui.editable) "6~9번 누르면 고르기, 길게 누르면 비우기 (게임·소셜·영상·브라우저 제외)"
+            if (ui.editable) "은행·교육 앱을 추가할 수 있어요. 소셜·게임·영상·브라우저는 제한돼요.\n길게 누르면 칸을 비워요."
             else "폴더폰 모드에서는 보기만 할 수 있어요",
             style = t(11.sp, ScrFixed.dim),
             modifier = Modifier.padding(horizontal = 4.dp),
@@ -536,8 +544,8 @@ private fun StepRow(n: Int, s: SetupStep, onClick: () -> Unit) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun SlotCell(item: SlotItem, editable: Boolean, modifier: Modifier, onClick: () -> Unit, onLong: () -> Unit) {
-    val userSlot = item.slot >= 6
+private fun SlotCell(item: SlotItem, shortcut: Int, editable: Boolean, modifier: Modifier, onClick: () -> Unit, onLong: () -> Unit) {
+    val userSlot = item.slot in AppPrefs.USER_SLOTS
     val base = modifier
         .clip(RoundedCornerShape(10.dp))
         .background(if (userSlot && editable) SoftFill else Color.Transparent)
@@ -561,7 +569,7 @@ private fun SlotCell(item: SlotItem, editable: Boolean, modifier: Modifier, onCl
         }
         Spacer(Modifier.height(2.dp))
         Text(
-            "${item.slot} ${item.label}",
+            "$shortcut ${item.label}",
             style = t(12.sp, if (item.empty) ScrFixed.faint else ScrFixed.text),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

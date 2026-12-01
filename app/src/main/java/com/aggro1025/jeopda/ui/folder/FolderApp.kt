@@ -135,23 +135,24 @@ fun FolderApp(
         }
 
         is Screen.Menu -> {
-            val sel = screen.selected
-            val onKey: (FolderKey) -> Unit = { k ->
-                val d = k.digit
+            val onKey: (FolderKey) -> Unit = { key ->
+                val slot = key.digit?.let(screen::slotForKey)
                 when {
-                    d != null && d in 1..9 -> actions.openMenuSlot(d)
-                    k == FolderKey.OK || k == FolderKey.SOFT_LEFT -> actions.openMenuSlot(sel)
-                    k == FolderKey.SOFT_RIGHT || k == FolderKey.END -> onScreen(Screen.Home)
-                    k == FolderKey.UP -> onScreen(Screen.Menu(if (sel > 3) sel - 3 else sel + 6))
-                    k == FolderKey.DOWN -> onScreen(Screen.Menu(if (sel < 7) sel + 3 else sel - 6))
-                    k == FolderKey.LEFT -> onScreen(Screen.Menu(if (sel == 1) 9 else sel - 1))
-                    k == FolderKey.RIGHT -> onScreen(Screen.Menu(if (sel == 9) 1 else sel + 1))
-                    k == FolderKey.CALL -> onScreen(Screen.Dialer())
+                    slot != null -> actions.openMenuSlot(slot)
+                    key == FolderKey.OK -> actions.openMenuSlot(screen.selected)
+                    key == FolderKey.SOFT_LEFT -> onScreen(screen.otherPage())
+                    key == FolderKey.SOFT_RIGHT || key == FolderKey.END -> onScreen(Screen.Home)
+                    key == FolderKey.UP -> onScreen(screen.move(-3))
+                    key == FolderKey.DOWN -> onScreen(screen.move(3))
+                    key == FolderKey.LEFT -> onScreen(screen.move(-1))
+                    key == FolderKey.RIGHT -> onScreen(screen.move(1))
+                    key == FolderKey.CALL -> onScreen(Screen.Dialer())
                 }
             }
             BindKeys(router, onKey)
-            FolderPhone("메뉴", SoftLabels("", "열기", "뒤로"), onKey) {
-                MenuDisplay(menu, sel, onTap = { actions.openMenuSlot(it) })
+            val pageLabel = if (screen.page == 0) "다음" else "이전"
+            FolderPhone("메뉴 ${screen.page + 1}/2", SoftLabels(pageLabel, "열기", "뒤로"), onKey) {
+                MenuDisplay(menu, screen, onTap = actions::openMenuSlot)
             }
         }
 
@@ -358,22 +359,24 @@ internal fun HomeDisplay(freeLeft: Int, notifBlockOn: Boolean, onFixNotif: () ->
 // ---------------- 메뉴 (아이콘 격자) ----------------
 
 @Composable
-private fun MenuDisplay(menu: List<MenuEntry>, selected: Int, onTap: (Int) -> Unit) {
+private fun MenuDisplay(menu: List<MenuEntry>, screen: Screen.Menu, onTap: (Int) -> Unit) {
     Column(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 6.dp)) {
-        (0 until 3).forEach { r ->
+        screen.slots.chunked(3).forEach { row ->
             Row(Modifier.fillMaxWidth().weight(1f)) {
-                (1..3).forEach { c ->
-                    val slot = r * 3 + c
+                row.forEach { slot ->
                     val entry = menu.firstOrNull { it.slot == slot } ?: MenuEntry(slot, "", empty = true)
-                    MenuCell(entry, slot == selected, Modifier.weight(1f).fillMaxHeight()) { onTap(slot) }
+                    MenuCell(entry, slot - screen.slots.first + 1, slot == screen.selected, Modifier.weight(1f).fillMaxHeight()) {
+                        onTap(slot)
+                    }
                 }
             }
         }
+        if (screen.page == 1) Spacer(Modifier.weight(2f))
     }
 }
 
 @Composable
-private fun MenuCell(entry: MenuEntry, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun MenuCell(entry: MenuEntry, shortcut: Int, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val shape = RoundedCornerShape(12.dp)
     val base = modifier.padding(3.dp).clip(shape)
     val fs = frameStyle()
@@ -408,7 +411,7 @@ private fun MenuCell(entry: MenuEntry, selected: Boolean, modifier: Modifier, on
         }
         // 숫자키 번호
         Text(
-            "${entry.slot}",
+            "$shortcut",
             style = scrText(11.sp, if (selected) Scr.text else Scr.dim, FontWeight.Bold),
             modifier = Modifier.padding(start = 7.dp, top = 4.dp),
         )

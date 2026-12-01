@@ -25,7 +25,7 @@ object AppGuard {
         "com.android.emergency", "com.samsung.android.emergency", "com.google.android.gms",
     )
 
-    /** 허용 목록: 접다, 메뉴 1~9번, 알림 허용 앱, 키보드, 시스템 화면 */
+    /** 허용 목록: 접다, 두 페이지의 메뉴 앱, 알림 허용 앱, 키보드, 시스템 화면 */
     fun allowedPackages(context: Context): Set<String> {
         val prefs = AppPrefs(context)
         return buildSet {

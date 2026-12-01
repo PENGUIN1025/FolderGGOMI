@@ -411,7 +411,7 @@ private fun buildUi(context: Context, prefs: AppPrefs): SettingsUi {
         smartEndText = if (smart) "${SmartSession.formatTime(SmartSession.endAt(context))}에 끝나요" else null,
         homeLost = setupDone && !isHome,
         steps = steps,
-        slots = slots,
+        slots = slots.sortedBy { it.slot },
         allowedNotifApps = prefs.allowedNotifApps.map { NotifApp(it, Apps.entry(context, it)?.label ?: it) },
         editable = !setupDone || smart,
         smartHomeLabel = homeLabel,

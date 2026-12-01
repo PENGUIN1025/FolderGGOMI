@@ -1,13 +1,18 @@
 package com.aggro1025.jeopda
 
 import android.content.Context
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageInfo
 import androidx.test.core.app.ApplicationProvider
 import com.aggro1025.jeopda.ads.UnlockAds
 import com.aggro1025.jeopda.apps.AppGuard
 import com.aggro1025.jeopda.apps.AppPolicy
+import com.aggro1025.jeopda.apps.Apps
+import com.aggro1025.jeopda.apps.BuiltIn
 import com.aggro1025.jeopda.data.AppPrefs
 import com.aggro1025.jeopda.data.UnlockRules
 import com.aggro1025.jeopda.session.Bedtime
+import com.aggro1025.jeopda.ui.folder.Screen
 import com.aggro1025.jeopda.ui.settings.usedMs
 import com.aggro1025.jeopda.ui.settings.isEarly
 import java.time.LocalDate
@@ -15,6 +20,7 @@ import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -87,7 +93,58 @@ class ReleaseRegressionTest {
         assertTrue(AppPolicy.isNotificationAllowed("chosen",null,emptySet(),setOf("chosen")))
         assertFalse(AppPolicy.isNotificationAllowed("com.instagram.android",null,emptySet(),emptySet()))
         assertEquals(3, AppPrefs.MAX_ALLOWED_NOTIF_APPS)
-        assertEquals(4, AppPrefs.USER_SLOTS.count())
+    }
+
+    @Test fun menuPagesPreserveExistingSlotsAndUseLocalNumberKeys() {
+        val first = Screen.Menu()
+        val second = first.otherPage()
+        assertEquals((1..12).toList(), Screen.Menu.PAGES.flatten())
+        assertEquals((1..12).toList(), (BuiltIn.entries.map { it.slot } + AppPrefs.USER_SLOTS).sorted())
+        assertEquals(listOf(6, 7, 8, 9, 11, 12), AppPrefs.USER_SLOTS)
+        assertEquals(9, first.slotForKey(9))
+        assertEquals(BuiltIn.GALLERY.slot, second.slotForKey(1))
+        assertEquals(12, second.slotForKey(3))
+        assertNull(second.slotForKey(4))
+        assertEquals(first, second.otherPage())
+        assertEquals(12, second.move(-1).selected)
+    }
+
+    private fun installTestApp(pkg: String, category: Int = ApplicationInfo.CATEGORY_UNDEFINED) {
+        shadowOf(context.packageManager).installPackage(PackageInfo().apply {
+            packageName = pkg
+            applicationInfo = ApplicationInfo().apply {
+                packageName = pkg
+                this.category = category
+            }
+        })
+    }
+
+    @Test fun builtInGalleryAndExtraUserSlotsAreAllowedInFolderMode() {
+        val gallery = "com.sec.android.gallery3d"
+        val bank = "example.bank"
+        val education = "example.education"
+        val social = "example.social"
+        installTestApp(gallery, ApplicationInfo.CATEGORY_IMAGE)
+        installTestApp(bank)
+        installTestApp(education, ApplicationInfo.CATEGORY_PRODUCTIVITY)
+        installTestApp(social, ApplicationInfo.CATEGORY_SOCIAL)
+
+        assertEquals(gallery, Apps.builtInPackage(context, BuiltIn.GALLERY))
+        assertNull(AppPolicy.menuBlockReason(context, bank, emptySet()))
+        assertNull(AppPolicy.menuBlockReason(context, education, emptySet()))
+        assertEquals("소셜 앱", AppPolicy.menuBlockReason(context, social, emptySet()))
+        assertNotNull(AppPolicy.menuBlockReason(context, "com.reddit.frontpage", emptySet()))
+
+        AppPrefs(context).apply {
+            setSlotPackage(6, bank)
+            setSlotPackage(11, education)
+            setSlotPackage(12, social)
+        }
+        val allowed = AppGuard.allowedPackages(context)
+        assertTrue(AppGuard.isAllowed(gallery, allowed))
+        assertTrue(AppGuard.isAllowed(bank, allowed))
+        assertTrue(AppGuard.isAllowed(education, allowed))
+        assertFalse(AppGuard.isAllowed(social, allowed))
     }
 
     @Test fun historyDuration() {

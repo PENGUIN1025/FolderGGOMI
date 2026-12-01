@@ -51,6 +51,6 @@ object Symbols {
         BuiltIn.CONTACTS -> Icons.Filled.Person
         BuiltIn.ALARM -> Alarm
         BuiltIn.CAMERA -> Camera
-        null -> Apps
+        BuiltIn.GALLERY, null -> Apps
     }
 }
