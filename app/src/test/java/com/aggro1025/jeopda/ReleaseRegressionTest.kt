@@ -98,15 +98,17 @@ class ReleaseRegressionTest {
     @Test fun menuPagesPreserveExistingSlotsAndUseLocalNumberKeys() {
         val first = Screen.Menu()
         val second = first.otherPage()
-        assertEquals((1..12).toList(), Screen.Menu.PAGES.flatten())
-        assertEquals((1..12).toList(), (BuiltIn.entries.map { it.slot } + AppPrefs.USER_SLOTS).sorted())
-        assertEquals(listOf(6, 7, 8, 9, 11, 12), AppPrefs.USER_SLOTS)
+        assertEquals((1..15).toList(), Screen.Menu.PAGES.flatten())
+        assertEquals((1..15).toList(), (BuiltIn.entries.map { it.slot } + AppPrefs.USER_SLOTS).sorted())
+        assertEquals(listOf(6, 7, 8, 9, 11, 12, 13, 14, 15), AppPrefs.USER_SLOTS)
         assertEquals(9, first.slotForKey(9))
         assertEquals(BuiltIn.GALLERY.slot, second.slotForKey(1))
         assertEquals(12, second.slotForKey(3))
-        assertNull(second.slotForKey(4))
+        assertEquals(15, second.slotForKey(6))
+        assertNull(second.slotForKey(7))
+        assertEquals(second, Screen.Menu(9).move(1))
         assertEquals(first, second.otherPage())
-        assertEquals(12, second.move(-1).selected)
+        assertEquals(9, second.move(-1).selected)
     }
 
     private fun installTestApp(pkg: String, category: Int = ApplicationInfo.CATEGORY_UNDEFINED) {

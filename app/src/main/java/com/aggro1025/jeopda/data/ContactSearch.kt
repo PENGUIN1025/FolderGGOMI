@@ -62,6 +62,18 @@ object ContactSearch {
         return byName + byNumber
     }
 
+    fun filterByKorean(contacts: List<Contact>, query: String): List<Contact> {
+        val chars = query.filterNot { it.isWhitespace() }
+        return contacts.filter { contact ->
+            val name = contact.name.filter { it.isLetterOrDigit() }
+            chars.length <= name.length && chars.indices.all { index ->
+                val key = chars[index]
+                val letter = name[index]
+                key == letter || (key in 'ㄱ'..'ㅎ' && initials(letter.toString()) == key.toString())
+            }
+        }
+    }
+
     /** 다이얼러에서 누른 번호와 같은 연락처 (국가번호·하이픈 차이는 뒤 8자리로 비교) */
     fun findByNumber(contacts: List<Contact>, number: String): Contact? {
         val d = digits(number)

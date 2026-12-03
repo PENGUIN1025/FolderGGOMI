@@ -371,7 +371,7 @@ private fun MenuDisplay(menu: List<MenuEntry>, screen: Screen.Menu, onTap: (Int)
                 }
             }
         }
-        if (screen.page == 1) Spacer(Modifier.weight(2f))
+        if (screen.page == 1) Spacer(Modifier.weight(1f))
     }
 }
 

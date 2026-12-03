@@ -70,12 +70,14 @@ sealed interface Screen {
         fun slotForKey(digit: Int): Int? = slots.elementAtOrNull(digit - 1)
 
         fun move(offset: Int): Menu {
+            if (offset == 1 && selected == slots.last) return otherPage()
+            if (offset == -1 && selected == slots.first) return Menu(PAGES[1 - page].last)
             val index = Math.floorMod(selected - slots.first + offset, slots.count())
             return Menu(slots.first + index)
         }
 
         companion object {
-            val PAGES = listOf(1..9, 10..12)
+            val PAGES = listOf(1..9, 10..15)
         }
     }
     data class UnlockMethod(val selected: Int = 0) : Screen
@@ -92,8 +94,19 @@ sealed interface Screen {
     data class Blocked(val label: String) : Screen
     /** 보상형 광고 2개 보기 */
     data class UnlockAd(val minutes: Int, val reason: String, val attempt: Int = 0) : Screen
-    /** keys: 초성 찾기로 누른 숫자들, selected: 목록에서 고른 줄 */
-    data class Contacts(val keys: String = "", val selected: Int = 0) : Screen
+    data class Contacts(
+        val keys: String = "",
+        val selected: Int = 0,
+        val numbers: Boolean = false,
+        val lastKeyAt: Long = 0L,
+    ) : Screen {
+        fun type(key: Char, now: Long): Contacts {
+            val separate = !numbers && key in "4567890" && keys.lastOrNull() == key && now - lastKeyAt >= 800L
+            return copy(keys = keys + (if (separate) "|" else "") + key, selected = 0, lastKeyAt = now)
+        }
+
+        fun erase(): Contacts = copy(keys = keys.trimEnd('|').dropLast(1).trimEnd('|'), selected = 0, lastKeyAt = 0L)
+    }
 }
 
 data class SoftLabels(val left: String = "", val center: String = "", val right: String = "")

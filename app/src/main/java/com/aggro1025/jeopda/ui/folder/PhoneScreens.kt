@@ -1,5 +1,6 @@
 package com.aggro1025.jeopda.ui.folder
 
+import android.os.SystemClock
 import android.telephony.PhoneNumberUtils
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -36,6 +37,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.aggro1025.jeopda.data.Cheonjiin
 import com.aggro1025.jeopda.data.Contact
 import com.aggro1025.jeopda.data.ContactSearch
 import com.aggro1025.jeopda.ui.Scr
@@ -133,7 +135,12 @@ internal fun ContactsScreen(
     router: KeyRouter,
 ) {
     val permitted = actions.hasContactsPermission()
-    val list = remember(contacts, screen.keys) { ContactSearch.filter(contacts, screen.keys) }
+    val query = remember(screen.keys, screen.numbers) {
+        if (screen.numbers) screen.keys else Cheonjiin.compose(screen.keys)
+    }
+    val list = remember(contacts, query, screen.numbers) {
+        if (screen.numbers) ContactSearch.filter(contacts, query) else ContactSearch.filterByKorean(contacts, query)
+    }
     val sel = screen.selected.coerceIn(0, (list.size - 1).coerceAtLeast(0))
     val current = list.getOrNull(sel)
 
@@ -145,13 +152,17 @@ internal fun ContactsScreen(
                 FolderKey.SOFT_RIGHT, FolderKey.END -> onScreen(Screen.Home)
                 else -> Unit
             }
-            d != null -> onScreen(Screen.Contacts(screen.keys + k.char, 0))
+            d != null -> onScreen(screen.type(d.digitToChar(), SystemClock.elapsedRealtime()))
+            k.char == '#' -> onScreen(Screen.Contacts(numbers = !screen.numbers))
+            !screen.numbers && k.char == '*' -> onScreen(screen.type(' ', SystemClock.elapsedRealtime()))
+            !screen.numbers && k == FolderKey.RIGHT && screen.keys.lastOrNull()?.isDigit() == true ->
+                onScreen(screen.copy(keys = screen.keys + '|'))
             k == FolderKey.UP && list.isNotEmpty() -> onScreen(screen.copy(selected = (sel - 1 + list.size) % list.size))
             k == FolderKey.DOWN && list.isNotEmpty() -> onScreen(screen.copy(selected = (sel + 1) % list.size))
             k == FolderKey.OK || k == FolderKey.CALL -> current?.let { actions.call(it.number) }
             k == FolderKey.SOFT_LEFT -> current?.let { actions.sms(it.number) }
             k == FolderKey.SOFT_RIGHT ->
-                if (screen.keys.isNotEmpty()) onScreen(Screen.Contacts(screen.keys.dropLast(1), 0)) else onScreen(Screen.Home)
+                if (screen.keys.isNotEmpty()) onScreen(screen.erase()) else onScreen(Screen.Home)
             k == FolderKey.END -> onScreen(Screen.Home)
         }
     }
@@ -185,14 +196,14 @@ internal fun ContactsScreen(
         SoftLabels(if (current != null) "문자" else "", if (current != null) "통화" else "", if (screen.keys.isEmpty()) "뒤로" else "지우기"),
         onKey,
     ) {
-        ContactsDisplay(list, sel, screen.keys, empty = contacts.isEmpty()) { i ->
+        ContactsDisplay(list, sel, query, screen.numbers, empty = contacts.isEmpty()) { i ->
             if (i == sel) list.getOrNull(i)?.let { actions.call(it.number) } else onScreen(screen.copy(selected = i))
         }
     }
 }
 
 @Composable
-private fun ContactsDisplay(list: List<Contact>, selected: Int, keys: String, empty: Boolean, onTap: (Int) -> Unit) {
+private fun ContactsDisplay(list: List<Contact>, selected: Int, keys: String, numbers: Boolean, empty: Boolean, onTap: (Int) -> Unit) {
     val state = rememberLazyListState()
     LaunchedEffect(selected, keys) {
         val visible = state.layoutInfo.visibleItemsInfo.map { it.index }
@@ -213,10 +224,9 @@ private fun ContactsDisplay(list: List<Contact>, selected: Int, keys: String, em
             Text("찾기", style = scrText(12.sp, Scr.dim))
             Spacer(Modifier.width(8.dp))
             if (keys.isEmpty()) {
-                Text("숫자키로 초성을 눌러요 (4 → ㄱ ㅋ)", style = scrText(12.sp, Scr.faint))
+                Text(if (numbers) "숫자로 찾기 · # 한글" else "천지인으로 찾기 · # 숫자", style = scrText(12.sp, Scr.faint))
             } else {
-                Text(ContactSearch.describe(keys), style = scrText(14.sp, Scr.accent, FontWeight.Bold))
-                Text("  ($keys)", style = scrText(12.sp, Scr.faint))
+                Text(keys, style = scrText(14.sp, Scr.accent, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         Spacer(Modifier.height(4.dp))

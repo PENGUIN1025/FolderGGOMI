@@ -58,7 +58,7 @@ object Apps {
         } else {
             launcher ?: generic
         }
-        start(context, intent)
+        start(context, intent, fallback = launcher.takeIf { item == BuiltIn.ALARM && it != intent })
     }
 
     private fun genericIntent(item: BuiltIn): Intent = when (item) {
@@ -180,13 +180,15 @@ object Apps {
     private fun defaultPackageLaunch(context: Context, pkg: String?): Intent? =
         pkg?.let { context.packageManager.getLaunchIntentForPackage(it) }
 
-    private fun start(context: Context, intent: Intent) {
+    private fun start(context: Context, intent: Intent, fallback: Intent? = null) {
         try {
             context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (e: ActivityNotFoundException) {
-            Toast.makeText(context, "이 기능을 여는 앱이 없어요", Toast.LENGTH_SHORT).show()
+            if (fallback != null) start(context, fallback)
+            else Toast.makeText(context, "이 기능을 여는 앱이 없어요", Toast.LENGTH_SHORT).show()
         } catch (e: SecurityException) {
-            Toast.makeText(context, "앱을 열 수 없어요", Toast.LENGTH_SHORT).show()
+            if (fallback != null) start(context, fallback)
+            else Toast.makeText(context, "앱을 열 수 없어요", Toast.LENGTH_SHORT).show()
         }
     }
 

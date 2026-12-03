@@ -86,7 +86,7 @@ class SoftKeyTest {
         compose.onNodeWithText("엄마").assertIsDisplayed()
         tap("4") // ㄱㅋ
         compose.onNodeWithText("강민수").assertIsDisplayed()
-        compose.onNodeWithText("(4)", substring = true).assertIsDisplayed() // 찾기 칸 (키패드에도 ㄱㅋ 글자가 있어서 숫자로 확인)
+        compose.onNodeWithText("ㄱ").assertIsDisplayed()
         compose.onNodeWithText("박서준").assertDoesNotExist()
     }
 }

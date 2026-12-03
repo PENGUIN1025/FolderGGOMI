@@ -170,7 +170,7 @@ class AppPrefs(context: Context) {
     }
 
     companion object {
-        val USER_SLOTS = listOf(6, 7, 8, 9, 11, 12)
+        val USER_SLOTS = listOf(6, 7, 8, 9, 11, 12, 13, 14, 15)
         const val MAX_ALLOWED_NOTIF_APPS = 3
         private const val KEY_SMART_END_ELAPSED = "smart_end_elapsed"
         private const val KEY_FREE_USED = "free_used_count"

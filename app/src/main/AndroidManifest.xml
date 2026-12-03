@@ -19,6 +19,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- 종료 30분·10분 전 알림을 정확한 시각에 (꺼져 있으면 부정확한 알람으로 대체) -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <!-- 폴더폰 화면의 연락처 목록 (기기 안에서만 사용, 저장·전송 안 함) -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <!-- 폴더폰 다이얼러에서 바로 전화 걸기 (긴급번호는 기본 전화 앱으로 넘김) -->
