@@ -321,21 +321,28 @@ class NajeonState {
 fun NajeonScene(modifier: Modifier = Modifier, full: Boolean = true) {
     val art = remember { NajeonCraneArt.instance }
     val context = LocalContext.current
-    val inspection = LocalInspectionMode.current
-    val still = inspection || remember { animationsOff(context) }
-    val st = remember { NajeonState().also { it.step(0f, SystemClock.uptimeMillis(), still, art) } }
+    val still = LocalInspectionMode.current
+    val reduceMotion = remember { animationsOff(context) }
+    val st = remember(reduceMotion) {
+        NajeonState().also {
+            if (reduceMotion) it.energy = 0f
+            it.step(0f, SystemClock.uptimeMillis(), still || reduceMotion, art)
+        }
+    }
     if (full && !still) {
         val lifecycle = LocalLifecycleOwner.current.lifecycle
-        LaunchedEffect(st) {
+        LaunchedEffect(st, lifecycle) {
             lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                st.wake(SystemClock.uptimeMillis())
+                if (!reduceMotion) st.wake(SystemClock.uptimeMillis())
                 var last = withFrameNanos { it }
                 while (true) {
                     delay(if (st.busy(SystemClock.uptimeMillis())) 28L else 250L)
                     val now = withFrameNanos { it }
                     val dt = ((now - last) / 1e9f).coerceIn(0f, 0.3f)
                     last = now
-                    st.step(dt, SystemClock.uptimeMillis(), false, art)
+                    val uptime = SystemClock.uptimeMillis()
+                    if (reduceMotion && !st.busy(uptime)) continue
+                    st.step(dt, uptime, false, art)
                     st.frame.longValue++
                 }
             }
@@ -476,12 +483,13 @@ fun NajeonTigerScene(modifier: Modifier = Modifier, full: Boolean = true) {
         val started = remember { mutableLongStateOf(-1L) }
         val clock = remember { mutableLongStateOf(0L) }
         val owner = LocalLifecycleOwner.current
-        val still = LocalInspectionMode.current || remember { animationsOff(context) }
-        val wake = remember { mutableLongStateOf(SystemClock.uptimeMillis()) }
+        val still = LocalInspectionMode.current
+        val reduceMotion = remember { animationsOff(context) }
+        val wake = remember { mutableLongStateOf(if (reduceMotion) -11_500L else SystemClock.uptimeMillis()) }
         LaunchedEffect(owner, still) {
             if (still) return@LaunchedEffect
             owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                wake.longValue = SystemClock.uptimeMillis()
+                if (!reduceMotion) wake.longValue = SystemClock.uptimeMillis()
                 while (true) {
                     withFrameNanos { clock.longValue = SystemClock.uptimeMillis() }
                     delay(if (SystemClock.uptimeMillis() - wake.longValue < 11500L) 32L else 250L)
@@ -637,16 +645,17 @@ fun NajeonSansuScene(modifier: Modifier = Modifier, full: Boolean = true) {
     val bitmap = remember(context) {
         runCatching { context.assets.open("najeon_sansu_art.webp").use { BitmapFactory.decodeStream(it)?.asImageBitmap() } }.getOrNull()
     }
-    val still = LocalInspectionMode.current || remember { animationsOff(context) }
+    val still = LocalInspectionMode.current
+    val reduceMotion = remember { animationsOff(context) }
     val owner = LocalLifecycleOwner.current
-    val wake = remember { mutableLongStateOf(SystemClock.uptimeMillis()) }
+    val wake = remember { mutableLongStateOf(if (reduceMotion) -11_500L else SystemClock.uptimeMillis()) }
     val clock = remember { mutableLongStateOf(0L) }
     val tap = remember { androidx.compose.runtime.mutableStateOf(Offset(-1f,-1f)) }
     val pressed = remember { mutableLongStateOf(-1L) }
     LaunchedEffect(owner, full, still) {
         if (!full || still) return@LaunchedEffect
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            wake.longValue = SystemClock.uptimeMillis()
+            if (!reduceMotion) wake.longValue = SystemClock.uptimeMillis()
             while (true) {
                 withFrameNanos { clock.longValue = SystemClock.uptimeMillis() }
                 delay(if (clock.longValue - wake.longValue < 11500L) 32L else 250L)

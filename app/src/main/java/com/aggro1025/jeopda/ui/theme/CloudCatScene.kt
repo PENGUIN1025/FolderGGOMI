@@ -267,22 +267,29 @@ fun CloudCatScene(modifier: Modifier = Modifier, full: Boolean = true) {
     val dog = LocalFolderTheme.current == FolderTheme.CLOUD_DOG
     val art = remember(dog) { CloudCatArt.get(dog) }
     val context = LocalContext.current
-    val inspection = LocalInspectionMode.current
-    val still = inspection || remember { animationsOff(context) }
-    val st = remember(dog) { CloudCatState().also { it.step(0f, SystemClock.uptimeMillis(), still, dog) } }
+    val still = LocalInspectionMode.current
+    val reduceMotion = remember { animationsOff(context) }
+    val st = remember(dog, reduceMotion) {
+        CloudCatState().also {
+            if (reduceMotion) it.energy = 0f
+            it.step(0f, SystemClock.uptimeMillis(), still || reduceMotion, dog)
+        }
+    }
     if (full && !still) {
         val lifecycle = LocalLifecycleOwner.current.lifecycle
-        LaunchedEffect(st) {
+        LaunchedEffect(st, lifecycle) {
             // 화면이 꺼지거나 다른 앱이 위에 있으면 멈춘다
             lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                st.wake(SystemClock.uptimeMillis())
+                if (!reduceMotion) st.wake(SystemClock.uptimeMillis())
                 var last = withFrameNanos { it }
                 while (true) {
                     delay(if (st.busy(SystemClock.uptimeMillis())) 28L else 250L)
                     val now = withFrameNanos { it }
                     val dt = ((now - last) / 1e9f).coerceIn(0f, 0.3f)
                     last = now
-                    st.step(dt, SystemClock.uptimeMillis(), false, dog)
+                    val uptime = SystemClock.uptimeMillis()
+                    if (reduceMotion && !st.busy(uptime)) continue
+                    st.step(dt, uptime, false, dog)
                     st.frame.longValue++
                 }
             }
