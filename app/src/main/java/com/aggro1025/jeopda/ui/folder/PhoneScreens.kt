@@ -2,6 +2,7 @@ package com.aggro1025.jeopda.ui.folder
 
 import android.os.SystemClock
 import android.telephony.PhoneNumberUtils
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,7 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -120,8 +121,13 @@ private fun DialerDisplay(number: String, match: Contact?, onCall: () -> Unit, o
             }
         }
         Spacer(Modifier.weight(1.2f))
-        TextButton(onClick = onRecentCalls, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-            Text("최근 통화", style = scrText(14.sp, Scr.accent, FontWeight.Bold))
+        OutlinedButton(
+            onClick = onRecentCalls,
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+            shape = RoundedCornerShape(10.dp),
+            border = BorderStroke(1.dp, Scr.text.copy(alpha = 0.65f)),
+        ) {
+            Text("최근 통화", style = scrText(14.sp, Scr.text, FontWeight.Bold))
         }
     }
 }

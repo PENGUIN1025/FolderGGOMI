@@ -13,8 +13,8 @@ android {
         minSdk = 26
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         targetSdk = 36
-        versionCode = 13
-        versionName = "0.4.7"
+        versionCode = 14
+        versionName = "0.4.8"
 
         // AdMob 기본값: 구글 공식 테스트 ID ("Test Ad" 표시, 수익 없음). 디버그 빌드는 항상 이 값
         manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
