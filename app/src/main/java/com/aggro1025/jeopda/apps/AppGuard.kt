@@ -48,7 +48,15 @@ object AppGuard {
             pkg.contains("cellbroadcast", ignoreCase = true)
 
     /** 지금 화면 맨 앞 앱. 최근 [lookbackMs] 동안 바뀐 게 없으면 null */
-    fun foregroundPackage(context: Context, lookbackMs: Long = 10_000L): String? {
+    fun foregroundPackage(context: Context, lookbackMs: Long = 10_000L): String? =
+        foregroundActivity(context, lookbackMs)?.first
+
+    internal fun isRecentsActivity(className: String?): Boolean {
+        val name = className?.substringAfterLast('.')?.lowercase(java.util.Locale.ROOT) ?: return false
+        return name.contains("recents") || name.contains("overview") || name.contains("recentapps")
+    }
+
+    fun foregroundActivity(context: Context, lookbackMs: Long = 10_000L): Pair<String, String?>? {
         val usm = context.getSystemService(UsageStatsManager::class.java) ?: return null
         val end = System.currentTimeMillis()
         val events = try {
@@ -57,12 +65,13 @@ object AppGuard {
             return null
         } ?: return null
         val e = UsageEvents.Event()
-        var pkg: String? = null
+        var activity: Pair<String, String?>? = null
         while (events.hasNextEvent()) {
             events.getNextEvent(e)
-            if (e.eventType == UsageEvents.Event.ACTIVITY_RESUMED) pkg = e.packageName
+            if (e.eventType == UsageEvents.Event.ACTIVITY_RESUMED) activity = e.packageName to e.className
+            else if (e.eventType == UsageEvents.Event.ACTIVITY_PAUSED && activity?.first == e.packageName && activity?.second == e.className) activity = null
         }
-        return pkg
+        return activity
     }
 
     // ---------------- 권한 ----------------
