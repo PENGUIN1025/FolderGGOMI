@@ -91,8 +91,15 @@ class MainActivity : ComponentActivity() {
     private var homeRequested = false
     private val homeRelayHandler = Handler(Looper.getMainLooper())
     private var showRelayButtons by mutableStateOf(false)
+    private var relayRetried = false
     private val revealRelayButtons = Runnable {
-        if (mode == Mode.RELAY) showRelayButtons = true
+        if (mode == Mode.RELAY && SmartSession.isSmart(this) && hasWindowFocus()) {
+            val target = smartHomeTarget()
+            if (!relayRetried && target != null) {
+                relayRetried = true
+                if (relayToSmartHome(target)) scheduleRelayButtons() else showRelayButtons = true
+            } else showRelayButtons = true
+        }
     }
     private var homeRelayPending = false
     private val deferredHomeRelay = Runnable {
@@ -221,6 +228,7 @@ class MainActivity : ComponentActivity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         // 첫 실행에서는 onResume 때 내비게이션 영역 정보가 아직 없을 수 있다.
+        if (hasFocus && mode == Mode.RELAY && !homeRelayPending && !showRelayButtons) scheduleRelayButtons()
         if (hasFocus && homeRelayPending && hasButtonNavigation()) {
             homeRelayHandler.removeCallbacks(deferredHomeRelay)
             deferredHomeRelay.run()
@@ -321,6 +329,8 @@ class MainActivity : ComponentActivity() {
         Build.VERSION.SDK_INT >= 30 && hasButtonNavigation(ViewCompat.getRootWindowInsets(window.decorView))
 
     private fun enterSmart(fromHome: Boolean = false) {
+        if (fromHome && homeRelayPending) return
+        if (fromHome || showRelayButtons) relayRetried = false
         hideRelayButtons()
         val target = smartHomeTarget()
         if (fromHome && target?.packageName == SAMSUNG_HOME && !hasButtonNavigation()) {
