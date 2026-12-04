@@ -110,6 +110,8 @@ object Apps {
         false
     }
 
+    internal fun knownBuiltInPackages(item: BuiltIn): List<String> = KNOWN_PACKAGES[item].orEmpty()
+
     /** 삼성·구글 기본 앱 이름 (마지막 대안) */
     private val KNOWN_PACKAGES = mapOf(
         BuiltIn.PHONE to listOf("com.samsung.android.dialer", "com.google.android.dialer", "com.android.dialer"),

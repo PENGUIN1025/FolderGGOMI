@@ -93,6 +93,8 @@ object AppPolicy {
         add(context.packageName)
         addAll(SYSTEM_NOTIF_PACKAGES)
         listOf(BuiltIn.PHONE, BuiltIn.MESSAGES, BuiltIn.ALARM).forEach { item ->
+            // 알림을 게시하는 기본 앱과 메뉴에서 선택된 실행 앱이 다를 수 있다.
+            addAll(Apps.knownBuiltInPackages(item))
             Apps.builtInPackage(context, item)?.let { add(it) }
         }
     }

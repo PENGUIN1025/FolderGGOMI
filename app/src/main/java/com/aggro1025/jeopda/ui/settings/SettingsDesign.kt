@@ -416,6 +416,7 @@ private fun AppSettingsPage(ui: SettingsUi, cb: SettingsCallbacks, detail: Strin
     }
     if(detail == null || detail == "알림 관리") {
     Section("알림을 받을 앱 ${ui.allowedNotifApps.size}/3")
+    Text("기본 전화·문자·알람 알림은 따로 추가하지 않아도 받아요.", style = t(12.sp, ScrFixed.dim))
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Card).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),

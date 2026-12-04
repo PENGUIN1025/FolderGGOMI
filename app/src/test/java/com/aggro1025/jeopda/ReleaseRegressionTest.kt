@@ -86,6 +86,17 @@ class ReleaseRegressionTest {
         assertFalse(AppPolicy.isNotificationAllowed(playStore, null, emptySet(), emptySet()))
     }
 
+    @Test fun builtInPhoneMessagesAndClockNotificationsNeedNoUserSlot() {
+        val base = AppPolicy.baseAllowedPackages(context)
+        for (pkg in listOf(
+            "com.samsung.android.dialer", "com.samsung.android.messaging", "com.sec.android.app.clockpackage",
+            "com.google.android.dialer", "com.google.android.apps.messaging", "com.google.android.deskclock",
+        )) {
+            assertTrue(pkg, AppPolicy.isNotificationAllowed(pkg, null, base, emptySet()))
+        }
+        assertFalse(AppPolicy.isNotificationAllowed("com.kakao.talk", "msg", base, emptySet()))
+    }
+
     @Test fun notificationPolicy() {
         assertTrue(AppPolicy.isNotificationAllowed("phone","call",emptySet(),emptySet()))
         assertTrue(AppPolicy.isNotificationAllowed("clock","alarm",emptySet(),emptySet()))
