@@ -165,12 +165,16 @@ internal fun ContactsScreen(
             !screen.numbers && k.char == '*' -> onScreen(screen.type(' ', SystemClock.elapsedRealtime()))
             !screen.numbers && k == FolderKey.RIGHT && screen.keys.lastOrNull()?.isDigit() == true ->
                 onScreen(screen.copy(keys = screen.keys + '|'))
-            k == FolderKey.UP && list.isNotEmpty() -> onScreen(screen.copy(selected = (sel - 1 + list.size) % list.size))
-            k == FolderKey.DOWN && list.isNotEmpty() -> onScreen(screen.copy(selected = (sel + 1) % list.size))
-            k == FolderKey.OK || k == FolderKey.CALL -> current?.let { actions.call(it.number) }
+            k == FolderKey.UP && list.isNotEmpty() -> onScreen(screen.copy(selected = (sel - 1 + list.size) % list.size, expandedContact = null))
+            k == FolderKey.DOWN && list.isNotEmpty() -> onScreen(screen.copy(selected = (sel + 1) % list.size, expandedContact = null))
+            k == FolderKey.OK || k == FolderKey.CALL -> current?.let { onScreen(screen.copy(expandedContact = it)) }
             k == FolderKey.SOFT_LEFT -> current?.let { actions.sms(it.number) }
             k == FolderKey.SOFT_RIGHT ->
-                if (screen.keys.isNotEmpty()) onScreen(screen.erase()) else onScreen(Screen.Home)
+                when {
+                    screen.expandedContact != null -> onScreen(screen.copy(expandedContact = null))
+                    screen.keys.isNotEmpty() -> onScreen(screen.erase())
+                    else -> onScreen(Screen.Home)
+                }
             k == FolderKey.END -> onScreen(Screen.Home)
         }
     }
@@ -201,19 +205,39 @@ internal fun ContactsScreen(
 
     FolderPhone(
         if (screen.keys.isEmpty()) "연락처 (${contacts.size})" else "연락처",
-        SoftLabels(if (current != null) "문자" else "", if (current != null) "통화" else "", if (screen.keys.isEmpty()) "뒤로" else "지우기"),
+        SoftLabels(
+            if (current != null) "문자" else "",
+            if (current != null) "보기" else "",
+            if (screen.expandedContact != null) "닫기" else if (screen.keys.isEmpty()) "뒤로" else "지우기",
+        ),
         onKey,
     ) {
-        ContactsDisplay(list, sel, query, screen.numbers, empty = contacts.isEmpty()) { i ->
-            if (i == sel) list.getOrNull(i)?.let { actions.call(it.number) } else onScreen(screen.copy(selected = i))
-        }
+        ContactsDisplay(
+            list, sel, query, screen.numbers, empty = contacts.isEmpty(),
+            expandedContact = screen.expandedContact,
+            onTap = { i -> onScreen(screen.copy(selected = i, expandedContact = list[i])) },
+            onCall = actions::call,
+        )
     }
 }
 
 @Composable
-private fun ContactsDisplay(list: List<Contact>, selected: Int, keys: String, numbers: Boolean, empty: Boolean, onTap: (Int) -> Unit) {
+private fun ContactsDisplay(
+    list: List<Contact>,
+    selected: Int,
+    keys: String,
+    numbers: Boolean,
+    empty: Boolean,
+    expandedContact: Contact?,
+    onTap: (Int) -> Unit,
+    onCall: (String) -> Unit,
+) {
     val state = rememberLazyListState()
-    LaunchedEffect(selected, keys) {
+    LaunchedEffect(selected, keys, expandedContact) {
+        if (expandedContact != null && list.getOrNull(selected) == expandedContact) {
+            state.scrollToItem(selected)
+            return@LaunchedEffect
+        }
         val visible = state.layoutInfo.visibleItemsInfo.map { it.index }
         if (visible.isEmpty() || selected < visible.first() + 1 || selected > visible.last() - 1) {
             state.scrollToItem((selected - 2).coerceAtLeast(0))
@@ -243,7 +267,19 @@ private fun ContactsDisplay(list: List<Contact>, selected: Int, keys: String, nu
             list.isEmpty() -> CenterNote("찾는 이름이 없어요")
             else -> LazyColumn(state = state, modifier = Modifier.fillMaxSize()) {
                 itemsIndexed(list, key = { _, c -> c.name + "|" + c.number }) { i, c ->
-                    ContactRow(c, i == selected) { onTap(i) }
+                    Column(Modifier.fillMaxWidth()) {
+                        ContactRow(c, i == selected) { onTap(i) }
+                        if (i == selected && c == expandedContact) {
+                            OutlinedButton(
+                                onClick = { onCall(c.number) },
+                                modifier = Modifier.align(Alignment.End).padding(end = 8.dp),
+                                shape = RoundedCornerShape(10.dp),
+                                border = BorderStroke(1.dp, Scr.text.copy(alpha = 0.65f)),
+                            ) {
+                                Text("전화 걸기", style = scrText(14.sp, Scr.text, FontWeight.Bold))
+                            }
+                        }
+                    }
                 }
             }
         }

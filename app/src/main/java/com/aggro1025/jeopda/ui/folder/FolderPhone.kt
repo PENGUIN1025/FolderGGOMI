@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import com.aggro1025.jeopda.data.Contact
 import com.aggro1025.jeopda.ui.Lcd
 import com.aggro1025.jeopda.ui.Scr
 import kotlinx.coroutines.delay
@@ -99,13 +100,14 @@ sealed interface Screen {
         val selected: Int = 0,
         val numbers: Boolean = false,
         val lastKeyAt: Long = 0L,
+        val expandedContact: Contact? = null,
     ) : Screen {
         fun type(key: Char, now: Long): Contacts {
             val separate = !numbers && key in "4567890" && keys.lastOrNull() == key && now - lastKeyAt >= 800L
-            return copy(keys = keys + (if (separate) "|" else "") + key, selected = 0, lastKeyAt = now)
+            return copy(keys = keys + (if (separate) "|" else "") + key, selected = 0, lastKeyAt = now, expandedContact = null)
         }
 
-        fun erase(): Contacts = copy(keys = keys.trimEnd('|').dropLast(1).trimEnd('|'), selected = 0, lastKeyAt = 0L)
+        fun erase(): Contacts = copy(keys = keys.trimEnd('|').dropLast(1).trimEnd('|'), selected = 0, lastKeyAt = 0L, expandedContact = null)
     }
 }
 

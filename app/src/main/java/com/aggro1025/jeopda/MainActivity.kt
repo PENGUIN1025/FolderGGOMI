@@ -136,7 +136,11 @@ class MainActivity : ComponentActivity() {
                     screen = when (val sc = screen) {
                         is Screen.UnlockInput -> if (sc.step == 1) sc.copy(step = 0) else Screen.UnlockMethod()
                         is Screen.UnlockWait, is Screen.UnlockAd, is Screen.Blocked -> Screen.Home
-                        is Screen.Contacts -> if (sc.keys.isNotEmpty()) sc.erase() else Screen.Home
+                        is Screen.Contacts -> when {
+                            sc.expandedContact != null -> sc.copy(expandedContact = null)
+                            sc.keys.isNotEmpty() -> sc.erase()
+                            else -> Screen.Home
+                        }
                         is Screen.Dialer -> if (sc.number.isNotEmpty()) Screen.Dialer(sc.number.dropLast(1)) else Screen.Home
                         else -> Screen.Home
                     }

@@ -89,6 +89,24 @@ class SoftKeyTest {
     }
 
     @Test
+    fun selectedContactRequiresSeparateCallButton() {
+        val calls = mutableListOf<String>()
+        launch(object : com.aggro1025.jeopda.ui.folder.FolderActions by PreviewActions {
+            override fun call(number: String) { calls += number }
+        })
+        compose.onNodeWithContentDescription("통화").performClick()
+        compose.mainClock.advanceTimeBy(100)
+        tap("연락처")
+        tap("강민수")
+        tap("강민수")
+        tap("보기")
+        org.junit.Assert.assertTrue(calls.isEmpty())
+
+        tap("전화 걸기")
+        org.junit.Assert.assertEquals(listOf(previewContacts.first { it.name == "강민수" }.number), calls)
+    }
+
+    @Test
     fun contactsFilterByChoseongKey() {
         launch()
         // 홈에서 통화 키(수화기 아이콘) → 다이얼러
