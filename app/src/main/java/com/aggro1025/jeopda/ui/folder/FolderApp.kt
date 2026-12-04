@@ -80,6 +80,7 @@ interface FolderActions {
     fun openMenuSlot(slot: Int)
     /** 바로 전화 걸기 (긴급번호는 기본 전화 앱으로 넘김) */
     fun call(number: String)
+    fun openRecentCalls()
     /** 기본 문자 앱의 작성 화면으로 넘김 */
     fun sms(number: String)
     fun hasContactsPermission(): Boolean
@@ -832,6 +833,7 @@ private fun Button(text: String, modifier: Modifier, primary: Boolean, onClick: 
 internal object PreviewActions : FolderActions {
     override fun openMenuSlot(slot: Int) = Unit
     override fun call(number: String) = Unit
+    override fun openRecentCalls() = Unit
     override fun sms(number: String) = Unit
     override fun hasContactsPermission() = true
     override fun requestContactsPermission() = Unit

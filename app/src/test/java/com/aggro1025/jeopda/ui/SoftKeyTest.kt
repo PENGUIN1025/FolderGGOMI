@@ -31,12 +31,12 @@ class SoftKeyTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
-    private fun launch() {
+    private fun launch(actions: com.aggro1025.jeopda.ui.folder.FolderActions = PreviewActions) {
         compose.mainClock.autoAdvance = false
         compose.setContent {
             var screen by remember { mutableStateOf<Screen>(Screen.Home) }
             CompositionLocalProvider(LocalInspectionMode provides true) {
-                JeopdaTheme { FolderApp(screen, { screen = it }, previewMenu, PreviewActions, KeyRouter(), devUnlock = true, contacts = previewContacts) }
+                JeopdaTheme { FolderApp(screen, { screen = it }, previewMenu, actions, KeyRouter(), devUnlock = true, contacts = previewContacts) }
             }
         }
         compose.mainClock.advanceTimeBy(100)
@@ -74,6 +74,18 @@ class SoftKeyTest {
         compose.onNodeWithText("01").assertIsDisplayed()
         tap("지우기")
         compose.onNodeWithText("01").assertDoesNotExist()
+    }
+
+    @Test
+    fun emptyDialerOpensRecentCallsFromCenterKey() {
+        var opened = false
+        launch(object : com.aggro1025.jeopda.ui.folder.FolderActions by PreviewActions {
+            override fun openRecentCalls() { opened = true }
+        })
+        compose.onNodeWithContentDescription("통화").performClick()
+        compose.mainClock.advanceTimeBy(100)
+        tap("최근 통화")
+        org.junit.Assert.assertTrue(opened)
     }
 
     @Test

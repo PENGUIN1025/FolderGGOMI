@@ -58,6 +58,7 @@ internal fun DialerScreen(
         val ch = k.char
         when {
             ch != null -> if (number.length < MAX_DIAL_LENGTH) onScreen(Screen.Dialer(number + ch))
+            k == FolderKey.OK && number.isEmpty() -> actions.openRecentCalls()
             k == FolderKey.CALL || k == FolderKey.OK -> if (number.isNotEmpty()) actions.call(number)
             k == FolderKey.SOFT_LEFT -> onScreen(Screen.Contacts())
             k == FolderKey.SOFT_RIGHT -> if (number.isEmpty()) onScreen(Screen.Home) else onScreen(Screen.Dialer(number.dropLast(1)))
@@ -68,7 +69,7 @@ internal fun DialerScreen(
     val match = remember(number, contacts) { ContactSearch.findByNumber(contacts, number) }
     FolderPhone(
         "전화",
-        SoftLabels("연락처", if (number.isEmpty()) "" else "통화", if (number.isEmpty()) "뒤로" else "지우기"),
+        SoftLabels("연락처", if (number.isEmpty()) "최근 통화" else "통화", if (number.isEmpty()) "뒤로" else "지우기"),
         onKey,
     ) {
         DialerDisplay(number, match) { if (number.isNotEmpty()) actions.call(number) }

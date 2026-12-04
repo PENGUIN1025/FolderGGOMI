@@ -421,6 +421,8 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        override fun openRecentCalls() = Apps.openRecentCalls(this@MainActivity)
+
         override fun call(number: String) {
             val n = number.filter { it.isDigit() || it in "+*#" }
             if (n.isEmpty()) return

@@ -9,6 +9,7 @@ import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.provider.AlarmClock
+import android.provider.CallLog
 import android.provider.MediaStore
 import android.provider.Telephony
 import android.telecom.TelecomManager
@@ -126,6 +127,13 @@ object Apps {
     fun dial(context: Context, number: String) {
         val uri = if (number.isEmpty()) null else Uri.fromParts("tel", number, null)
         start(context, Intent(Intent.ACTION_DIAL, uri))
+    }
+
+    fun openRecentCalls(context: Context) {
+        val dialer = builtInPackage(context, BuiltIn.PHONE)
+        val history = Intent(Intent.ACTION_VIEW).setType(CallLog.Calls.CONTENT_TYPE).setPackage(dialer)
+        val fallback = defaultPackageLaunch(context, dialer) ?: Intent(Intent.ACTION_DIAL).setPackage(dialer)
+        start(context, history, fallback)
     }
 
     fun launchPackage(context: Context, pkg: String) {
