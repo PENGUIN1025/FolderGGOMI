@@ -107,13 +107,14 @@ class NotificationBlocker : NotificationListenerService() {
         if (power?.isInteractive != true) return // 화면이 꺼져 있으면 쉰다
         if (!isFolderMode(this)) return
         if (!com.aggro1025.jeopda.apps.AppGuard.isReady(this)) return
-        val pkg = com.aggro1025.jeopda.apps.AppGuard.foregroundPackage(this) ?: return
+        val (pkg, activityClass) = com.aggro1025.jeopda.apps.AppGuard.foregroundActivity(this) ?: return
         val now = android.os.SystemClock.elapsedRealtime()
         if (allowedCache.isEmpty() || now - allowedAt > 30_000L) { // 허용 목록은 30초마다 새로
             allowedCache = com.aggro1025.jeopda.apps.AppGuard.allowedPackages(this)
             homeApps = com.aggro1025.jeopda.apps.Apps.otherHomeApps(this).map { it.first.packageName }.toSet()
             allowedAt = now
         }
+        if (pkg in homeApps && com.aggro1025.jeopda.apps.AppGuard.isRecentsActivity(activityClass)) return
         if (com.aggro1025.jeopda.apps.AppGuard.isAllowed(pkg, allowedCache)) return
         if (now - lastRedirect < 2_000L) return
         lastRedirect = now
