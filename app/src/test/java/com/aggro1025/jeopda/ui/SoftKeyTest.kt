@@ -77,7 +77,7 @@ class SoftKeyTest {
     }
 
     @Test
-    fun emptyDialerOpensRecentCallsFromCenterKey() {
+    fun dialerOpensRecentCallsFromSeparateButton() {
         var opened = false
         launch(object : com.aggro1025.jeopda.ui.folder.FolderActions by PreviewActions {
             override fun openRecentCalls() { opened = true }

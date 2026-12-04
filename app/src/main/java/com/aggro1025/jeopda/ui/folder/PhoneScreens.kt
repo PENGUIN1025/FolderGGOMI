@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -58,7 +59,6 @@ internal fun DialerScreen(
         val ch = k.char
         when {
             ch != null -> if (number.length < MAX_DIAL_LENGTH) onScreen(Screen.Dialer(number + ch))
-            k == FolderKey.OK && number.isEmpty() -> actions.openRecentCalls()
             k == FolderKey.CALL || k == FolderKey.OK -> if (number.isNotEmpty()) actions.call(number)
             k == FolderKey.SOFT_LEFT -> onScreen(Screen.Contacts())
             k == FolderKey.SOFT_RIGHT -> if (number.isEmpty()) onScreen(Screen.Home) else onScreen(Screen.Dialer(number.dropLast(1)))
@@ -69,15 +69,19 @@ internal fun DialerScreen(
     val match = remember(number, contacts) { ContactSearch.findByNumber(contacts, number) }
     FolderPhone(
         "전화",
-        SoftLabels("연락처", if (number.isEmpty()) "최근 통화" else "통화", if (number.isEmpty()) "뒤로" else "지우기"),
+        SoftLabels("연락처", if (number.isEmpty()) "" else "통화", if (number.isEmpty()) "뒤로" else "지우기"),
         onKey,
     ) {
-        DialerDisplay(number, match) { if (number.isNotEmpty()) actions.call(number) }
+        DialerDisplay(
+            number, match,
+            onCall = { if (number.isNotEmpty()) actions.call(number) },
+            onRecentCalls = actions::openRecentCalls,
+        )
     }
 }
 
 @Composable
-private fun DialerDisplay(number: String, match: Contact?, onCall: () -> Unit) {
+private fun DialerDisplay(number: String, match: Contact?, onCall: () -> Unit, onRecentCalls: () -> Unit) {
     val shown = remember(number) {
         if (number.isEmpty()) "" else PhoneNumberUtils.formatNumber(number, "KR") ?: number
     }
@@ -116,12 +120,9 @@ private fun DialerDisplay(number: String, match: Contact?, onCall: () -> Unit) {
             }
         }
         Spacer(Modifier.weight(1.2f))
-        Text(
-            "통화 키를 누르면 바로 걸려요",
-            style = scrText(12.sp, Scr.faint),
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        TextButton(onClick = onRecentCalls, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+            Text("최근 통화", style = scrText(14.sp, Scr.accent, FontWeight.Bold))
+        }
     }
 }
 
