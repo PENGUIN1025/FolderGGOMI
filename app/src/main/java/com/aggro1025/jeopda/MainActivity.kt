@@ -63,6 +63,7 @@ import com.aggro1025.jeopda.ui.smart.RelayWaiting
 import com.aggro1025.jeopda.ui.smart.SmartDrawer
 import com.aggro1025.jeopda.ui.smart.SetupPending
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -81,6 +82,7 @@ class MainActivity : ComponentActivity() {
     private var mode by mutableStateOf(Mode.FOLDER)
     private var screen by mutableStateOf<Screen>(Screen.Home)
     private var menu by mutableStateOf<List<MenuEntry>>(emptyList())
+    private var menuLoad: Job? = null
     private var contacts by mutableStateOf<List<Contact>>(emptyList())
     private var contactsPermitted by mutableStateOf(false)
     private var notifBlockOn by mutableStateOf(true)
@@ -244,7 +246,7 @@ class MainActivity : ComponentActivity() {
 
     private fun resumeFolder() {
         mode = Mode.FOLDER
-        menu = buildMenu()
+        reloadMenu()
         reloadContacts()
         notifBlockOn = NotificationBlocker.isEnabled(this)
         appGuardOn = AppGuard.isReady(this)
@@ -312,7 +314,7 @@ class MainActivity : ComponentActivity() {
         SmartSession.end(this)
         screen = Screen.Home
         mode = Mode.FOLDER
-        menu = buildMenu()
+        reloadMenu()
     }
 
     private fun hideRelayButtons() {
@@ -325,8 +327,13 @@ class MainActivity : ComponentActivity() {
         homeRelayHandler.postDelayed(revealRelayButtons, RELAY_FALLBACK_DELAY_MS)
     }
 
-    private fun hasButtonNavigation(): Boolean =
-        Build.VERSION.SDK_INT >= 30 && hasButtonNavigation(ViewCompat.getRootWindowInsets(window.decorView))
+    private fun hasButtonNavigation(): Boolean {
+        if (Build.VERSION.SDK_INT < 30) return false
+        val rootInsets = ViewCompat.getRootWindowInsets(window.decorView)
+        if (rootInsets != null) return hasButtonNavigation(rootInsets)
+        // 첫 홈 진입에서는 decorView에 인셋이 전달되기 전에도 현재 창 정보를 읽을 수 있다.
+        return hasButtonNavigation(WindowInsetsCompat.toWindowInsetsCompat(windowManager.currentWindowMetrics.windowInsets))
+    }
 
     private fun enterSmart(fromHome: Boolean = false) {
         if (fromHome && homeRelayPending) return
@@ -374,6 +381,13 @@ class MainActivity : ComponentActivity() {
         return saved?.takeIf { it in candidates }
             ?: candidates.firstOrNull { it.packageName == SAMSUNG_HOME }
             ?: candidates.firstOrNull()
+    }
+
+    private fun reloadMenu() {
+        menuLoad?.cancel()
+        menuLoad = lifecycleScope.launch {
+            menu = withContext(Dispatchers.IO) { buildMenu() }
+        }
     }
 
     private fun buildMenu(): List<MenuEntry> {
