@@ -49,8 +49,11 @@ import com.aggro1025.jeopda.ui.folder.Screen
 import com.aggro1025.jeopda.R
 import com.aggro1025.jeopda.ui.Lcd
 import com.aggro1025.jeopda.ui.ScrPalette
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
 
 private val LightSettings = ScrPalette(Color(0xFFF5F3EE),Color(0xFFF5F3EE),Color(0xFF292D29),Color(0xFF626B60),Color(0xFF737C70),Color(0xFF496344),Color(0xFF3C5538),Color(0xFF96541E),Color.White,Color.Transparent)
@@ -91,6 +94,7 @@ interface SettingsCallbacks {
     fun onStart()
     fun onReturnToFolder()
     fun onSlot(slot: Int)
+    fun onMoveSlot(from: Int, to: Int) = Unit
     fun onClearSlot(slot: Int)
     fun onAddNotifApp()
     fun onRemoveNotifApp(pkg: String)
@@ -140,6 +144,10 @@ fun SettingsDesign(
     val context = LocalContext.current
     val prefs = remember(context) { context.getSharedPreferences("jeopda_appearance", android.content.Context.MODE_PRIVATE) }
     var appearance by remember(prefs) { mutableStateOf(prefs.getString("mode","system") ?: "system") }
+    val setAppearance: (String) -> Unit = { mode ->
+        appearance = mode
+        prefs.edit { putString("mode", mode) }
+    }
     val dark = when(appearance) { "light" -> false; "dark" -> true; else -> isSystemInDarkTheme() }
     CompositionLocalProvider(LocalSettingsPalette provides if(dark) DarkSettings else LightSettings) {
     var detail by remember(ui.setupDone) { mutableStateOf<String?>(null) }
@@ -222,6 +230,7 @@ fun SettingsDesign(
                     .padding(horizontal = 20.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                if (!ui.setupDone && page == 0) AppearancePicker(appearance, setAppearance)
                 if (ui.setupDone && detail == null) {
                     Text("잠시 접고, 일상에 집중하세요.", style = t(14.sp, ScrFixed.dim))
                     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(SoftFill).padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -270,19 +279,8 @@ fun SettingsDesign(
                         }
                         Text(description, style = t(14.sp, ScrFixed.dim), modifier = Modifier.padding(vertical = 8.dp))
                     }
-                    if (!ui.setupDone || detail == "화면 스타일") {
-                    Section("화면 스타일")
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Card).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        listOf("system" to "시스템", "light" to "라이트", "dark" to "다크").forEach { (id,label) ->
-                            val selected=appearance==id
-                            Box(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(if(selected) ScrFixed.accent else Color.Transparent).clickable {
-                                appearance=id
-                                prefs.edit { putString("mode",id) }
-                            }.padding(vertical=12.dp),contentAlignment=Alignment.Center) {
-                                Text(label,style=t(14.sp,if(selected) ActionText else ScrFixed.text,FontWeight.Medium))
-                            }
-                        }
-                    }
+                    if (ui.setupDone && detail == "화면 스타일") {
+                        AppearancePicker(appearance, setAppearance)
                     }
                     if (ui.setupDone && detail == "소리 및 진동") FeedbackSettings()
                     if (!ui.setupDone || detail !in listOf("화면 스타일", "소리 및 진동")) AppSettingsPage(ui, cb, if(ui.setupDone) detail else null)
@@ -356,6 +354,27 @@ private fun Tabs(page: Int, onPage: (Int) -> Unit) {
 }
 
 @Composable
+private fun AppearancePicker(appearance: String, onSelect: (String) -> Unit) {
+    Section("화면 스타일")
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Card).padding(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        listOf("system" to "시스템", "light" to "라이트", "dark" to "다크").forEach { (id, label) ->
+            val selected = appearance == id
+            Box(
+                Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                    .background(if (selected) ScrFixed.accent else Color.Transparent)
+                    .clickable { onSelect(id) }.padding(vertical = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(label, style = t(14.sp, if (selected) ActionText else ScrFixed.text, FontWeight.Medium))
+            }
+        }
+    }
+}
+
+@Composable
 private fun PermissionPage(ui: SettingsUi, cb: SettingsCallbacks) {
     // 안심 문구 (짧게)
     Row(
@@ -370,8 +389,8 @@ private fun PermissionPage(ui: SettingsUi, cb: SettingsCallbacks) {
         Icon(Icons.Filled.Lock, null, tint = ScrFixed.accent, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(10.dp))
         Column {
-            Text("연락처·알림·사용 기록은 폰 밖으로 나가지 않아요", style = t(13.sp, weight = FontWeight.Bold))
-            Text("폴더폰처럼 쓰는 데만 쓰고, 저장하거나 보내지 않아요", style = t(12.sp, ScrFixed.text.copy(alpha = 0.85f)))
+            Text("폴더폰 모드에 필요한 설정이에요", style = t(13.sp, weight = FontWeight.Bold))
+            Text("이 권한으로 확인하는 정보는 휴대폰에서 폴더폰 모드를 작동시키는 데만 사용하며, 외부로 전송하지 않아요.", style = t(12.sp, ScrFixed.text.copy(alpha = 0.85f)))
         }
     }
     val doneCount = ui.steps.count { it.done }
@@ -387,32 +406,7 @@ private fun PermissionPage(ui: SettingsUi, cb: SettingsCallbacks) {
 @Composable
 private fun AppSettingsPage(ui: SettingsUi, cb: SettingsCallbacks, detail: String? = null) {
     if(detail == null || detail == "폴더폰 메뉴") {
-    Section("폴더폰 메뉴")
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Card).padding(8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Screen.Menu.PAGES.forEachIndexed { page, slots ->
-            Text("메뉴 ${page + 1}/2", style = t(12.sp, ScrFixed.dim), modifier = Modifier.padding(horizontal = 4.dp))
-            ui.slots.filter { it.slot in slots }.chunked(3).forEach { row ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    row.forEach { item ->
-                        SlotCell(
-                            item, item.slot - slots.first + 1, ui.editable, Modifier.weight(1f),
-                            onClick = { cb.onSlot(item.slot) }, onLong = { cb.onClearSlot(item.slot) },
-                        )
-                    }
-                }
-            }
-        }
-        Text(
-            if (ui.editable) "은행·교육 앱을 추가할 수 있어요. 소셜·게임·영상·브라우저는 제한돼요.\n길게 누르면 칸을 비워요."
-            else "폴더폰 모드에서는 보기만 할 수 있어요",
-            style = t(11.sp, ScrFixed.dim),
-            modifier = Modifier.padding(horizontal = 4.dp),
-        )
-    }
-
+        MenuLayoutEditor(ui.slots, ui.editable, cb)
     }
     if(detail == null || detail == "알림 관리") {
     Section("알림을 받을 앱 ${ui.allowedNotifApps.size}/3")
@@ -543,13 +537,88 @@ private fun StepRow(n: Int, s: SetupStep, onClick: () -> Unit) {
     }
 }
 
+@Composable
+internal fun MenuLayoutEditor(slots: List<SlotItem>, editable: Boolean, cb: SettingsCallbacks = NoCallbacks) {
+    var page by rememberSaveable { mutableIntStateOf(0) }
+    var moving by rememberSaveable(editable) { mutableStateOf(false) }
+    var sourceSlot by rememberSaveable(editable) { mutableStateOf<Int?>(null) }
+    val source = slots.firstOrNull { it.slot == sourceSlot && !it.empty }
+    val visibleSlots = Screen.Menu.PAGES[page]
+    val itemsBySlot = slots.associateBy { it.slot }
+    val canMove = editable && slots.any { it.slot in AppPrefs.USER_SLOTS && !it.empty }
+
+    BackHandler(enabled = moving) {
+        sourceSlot = null
+        moving = false
+    }
+    Section("폴더폰 메뉴")
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Card).padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Screen.Menu.PAGES.indices.forEach { index ->
+                val selected = index == page
+                Box(
+                    Modifier.weight(1f).clip(RoundedCornerShape(9.dp))
+                        .background(if (selected) ScrFixed.accent else SoftFill)
+                        .selectable(selected = selected, onClick = { page = index })
+                        .padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("${index + 1}페이지", style = t(14.sp, if (selected) ActionText else ScrFixed.text, FontWeight.Bold))
+                }
+            }
+        }
+        Text(
+            when {
+                !editable -> "스마트폰 모드에서 편집할 수 있어요."
+                !moving -> "빈 칸을 눌러 앱을 추가하세요. 길게 누르면 칸을 비울 수 있어요."
+                source == null -> "옮길 앱을 고르세요."
+                else -> "‘${source.label}’ 앱을 놓을 칸을 고르세요. 이미 다른 앱이 있으면 두 앱의 자리가 바뀌어요."
+            },
+            style = t(12.sp, ScrFixed.dim),
+        )
+        visibleSlots.chunked(3).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                row.forEach { slot ->
+                    val item = itemsBySlot[slot] ?: SlotItem(slot, "비어 있음", empty = true)
+                    val enabled = editable && slot in AppPrefs.USER_SLOTS && (!moving || source != null || !item.empty)
+                    SlotCell(
+                        item, slot - visibleSlots.first + 1, enabled, Modifier.weight(1f),
+                        selected = moving && slot == source?.slot,
+                        onClick = {
+                            if (!moving) cb.onSlot(slot)
+                            else if (source == null) sourceSlot = slot
+                            else if (source.slot == slot) sourceSlot = null
+                            else {
+                                cb.onMoveSlot(source.slot, slot)
+                                sourceSlot = null
+                                moving = false
+                            }
+                        },
+                        onLong = if (moving || item.empty) null else { { cb.onClearSlot(slot) } },
+                    )
+                }
+            }
+        }
+        if (canMove || moving) {
+            SecondaryButton(if (moving) "이동 취소" else "앱 위치 옮기기") {
+                sourceSlot = null
+                moving = !moving
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun SlotCell(item: SlotItem, shortcut: Int, editable: Boolean, modifier: Modifier, onClick: () -> Unit, onLong: () -> Unit) {
+private fun SlotCell(item: SlotItem, shortcut: Int, editable: Boolean, modifier: Modifier, selected: Boolean, onClick: () -> Unit, onLong: (() -> Unit)?) {
     val userSlot = item.slot in AppPrefs.USER_SLOTS
     val base = modifier
         .clip(RoundedCornerShape(10.dp))
         .background(if (userSlot && editable) SoftFill else Color.Transparent)
+        .then(if (selected) Modifier.border(2.dp, ScrFixed.accent, RoundedCornerShape(10.dp)) else Modifier)
     Column(
         (if (userSlot && editable) base.combinedClickable(onClick = onClick, onLongClick = onLong) else base)
             .padding(vertical = 14.dp),

@@ -114,6 +114,17 @@ class AppPrefs(context: Context) {
         sp.edit { if (pkg == null) remove("$KEY_SLOT_PREFIX$slot") else putString("$KEY_SLOT_PREFIX$slot", pkg) }
     }
 
+    fun moveSlot(from: Int, to: Int): Boolean {
+        if (from == to || from !in USER_SLOTS || to !in USER_SLOTS) return false
+        val source = slotPackage(from) ?: return false
+        val target = slotPackage(to)
+        sp.edit {
+            putString("$KEY_SLOT_PREFIX$to", source)
+            if (target == null) remove("$KEY_SLOT_PREFIX$from") else putString("$KEY_SLOT_PREFIX$from", target)
+        }
+        return true
+    }
+
     fun addReason(entry: ReasonEntry) {
         val arr = JSONArray(sp.getString(KEY_REASONS, "[]"))
         arr.put(JSONObject().apply {
@@ -170,7 +181,7 @@ class AppPrefs(context: Context) {
     }
 
     companion object {
-        val USER_SLOTS = listOf(6, 7, 8, 9, 11, 12, 13, 14, 15)
+        val USER_SLOTS = (6..9).toList() + (11..18)
         const val MAX_ALLOWED_NOTIF_APPS = 3
         private const val KEY_SMART_END_ELAPSED = "smart_end_elapsed"
         private const val KEY_FREE_USED = "free_used_count"

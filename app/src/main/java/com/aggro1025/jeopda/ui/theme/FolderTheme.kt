@@ -33,6 +33,9 @@ enum class FolderTheme(val id: String, val label: String, val productId: String?
     val najeon: Boolean get() = this == NAJEON_CRANE || this == NAJEON_TIGER || this == NAJEON_SANSU
 
     companion object {
+        fun availableThemes(prefs: AppPrefs): List<FolderTheme> =
+            entries.filter { it != NAJEON_TIGER || it.productId in prefs.ownedProducts }
+
         fun of(id: String?): FolderTheme = entries.firstOrNull { it.id == id } ?: CLASSIC
 
         /** 지금 적용할 테마: 고른 테마가 유료인데 산 기록이 없으면 기본 */
@@ -42,7 +45,7 @@ enum class FolderTheme(val id: String, val label: String, val productId: String?
         }
 
         // Debug access is temporary and never writes purchase ownership.
-        fun owned(prefs: AppPrefs, t: FolderTheme) = BuildConfig.DEBUG || !t.paid || t.productId in prefs.ownedProducts
+        fun owned(prefs: AppPrefs, t: FolderTheme) = (!t.paid || t.productId in prefs.ownedProducts || (BuildConfig.DEBUG && t != NAJEON_TIGER))
     }
 }
 

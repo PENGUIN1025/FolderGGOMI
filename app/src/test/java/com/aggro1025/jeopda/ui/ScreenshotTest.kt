@@ -17,6 +17,19 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
+import com.aggro1025.jeopda.ui.settings.MenuLayoutEditor
+import com.aggro1025.jeopda.ui.settings.NoCallbacks
+import com.aggro1025.jeopda.ui.settings.SettingsCallbacks
+import com.aggro1025.jeopda.ui.settings.SlotItem
+import org.junit.Assert.assertEquals
+
 /**
  * 폴더폰 화면을 이미지로 저장한다 (S23 Ultra와 비슷한 화면 크기).
  * ./gradlew testDebugUnitTest 실행 후 app/build/screenshots/ 에 PNG가 생긴다.
@@ -36,6 +49,10 @@ class ScreenshotTest {
                 JeopdaTheme { content() }
             }
         }
+        capture(name)
+    }
+
+    private fun capture(name: String) {
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(500)
         val view = compose.activity.window.decorView
@@ -123,6 +140,33 @@ class ScreenshotTest {
         com.aggro1025.jeopda.ui.settings.SettingsDesign(com.aggro1025.jeopda.ui.settings.previewSettingsFirstRun, page = 1)
     }
 
+
+    @Test fun menuEditorMovesToAnotherPageAndCapturesBothScreens() {
+        val items = mutableStateOf(listOf(
+            SlotItem(1, "전화"), SlotItem(2, "문자"), SlotItem(3, "연락처"),
+            SlotItem(4, "알람"), SlotItem(5, "카메라"), SlotItem(6, "지도"),
+            SlotItem(7, "은행"), SlotItem(10, "갤러리"), SlotItem(11, "캘린더"),
+            SlotItem(16, "메모"),
+        ))
+        var moved: Pair<Int, Int>? = null
+        val callbacks = object : SettingsCallbacks by NoCallbacks {
+            override fun onMoveSlot(from: Int, to: Int) {
+                moved = from to to
+                items.value = items.value.map { if (it.slot == from) it.copy(slot = to) else it }
+            }
+        }
+        shootContent("menu-editor-page-1") {
+            Column(Modifier.padding(16.dp)) { MenuLayoutEditor(items.value, editable = true, cb = callbacks) }
+        }
+        compose.onNodeWithText("앱 위치 옮기기").performClick()
+        compose.onNodeWithText("6 지도").performClick()
+        compose.onNodeWithText("2페이지").performClick()
+        capture("menu-editor-page-2-target")
+        compose.onNodeWithText("9 비어 있음").performClick()
+        assertEquals(6 to 18, moved)
+        compose.onNodeWithText("9 지도").assertExists()
+        capture("menu-editor-page-2-complete")
+    }
 
     // 해제 입력 전체 모습 (스크롤 없이 보이게 세로로 긴 화면)
     @Test @Config(sdk = [35], qualifiers = "w384dp-h1180dp-xxhdpi")

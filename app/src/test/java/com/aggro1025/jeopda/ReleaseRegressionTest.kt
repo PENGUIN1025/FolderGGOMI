@@ -16,6 +16,7 @@ import com.aggro1025.jeopda.ui.folder.Screen
 import com.aggro1025.jeopda.ui.settings.usedMs
 import com.aggro1025.jeopda.ui.settings.isEarly
 import java.time.LocalDate
+import com.aggro1025.jeopda.ui.theme.FolderTheme
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -109,17 +110,48 @@ class ReleaseRegressionTest {
     @Test fun menuPagesPreserveExistingSlotsAndUseLocalNumberKeys() {
         val first = Screen.Menu()
         val second = first.otherPage()
-        assertEquals((1..15).toList(), Screen.Menu.PAGES.flatten())
-        assertEquals((1..15).toList(), (BuiltIn.entries.map { it.slot } + AppPrefs.USER_SLOTS).sorted())
-        assertEquals(listOf(6, 7, 8, 9, 11, 12, 13, 14, 15), AppPrefs.USER_SLOTS)
+        assertEquals((1..18).toList(), Screen.Menu.PAGES.flatten())
+        assertEquals((1..18).toList(), (BuiltIn.entries.map { it.slot } + AppPrefs.USER_SLOTS).sorted())
+        assertEquals(listOf(6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18), AppPrefs.USER_SLOTS)
         assertEquals(9, first.slotForKey(9))
         assertEquals(BuiltIn.GALLERY.slot, second.slotForKey(1))
         assertEquals(12, second.slotForKey(3))
         assertEquals(15, second.slotForKey(6))
-        assertNull(second.slotForKey(7))
+        assertEquals(16, second.slotForKey(7))
+        assertEquals(17, second.slotForKey(8))
+        assertEquals(18, second.slotForKey(9))
+        assertNull(second.slotForKey(0))
         assertEquals(second, Screen.Menu(9).move(1))
         assertEquals(first, second.otherPage())
         assertEquals(9, second.move(-1).selected)
+    }
+
+    @Test fun menuAppsMoveAcrossPagesAndSwapWithoutReplacingBuiltIns() {
+        val prefs = AppPrefs(context)
+        prefs.setSlotPackage(6, "example.maps")
+        prefs.setSlotPackage(16, "example.notes")
+        assertTrue(prefs.moveSlot(6, 18))
+        assertNull(prefs.slotPackage(6))
+        assertEquals("example.maps", prefs.slotPackage(18))
+        assertTrue(prefs.moveSlot(18, 16))
+        assertEquals("example.maps", prefs.slotPackage(16))
+        assertEquals("example.notes", prefs.slotPackage(18))
+        assertFalse(prefs.moveSlot(18, BuiltIn.GALLERY.slot))
+        assertFalse(prefs.moveSlot(6, 18))
+        assertEquals("example.notes", prefs.slotPackage(18))
+    }
+
+    @Test fun retiredTigerThemeRemainsAvailableToPastBuyers() {
+        val prefs = AppPrefs(context)
+        val tiger = FolderTheme.NAJEON_TIGER
+        prefs.themeId = tiger.id
+        prefs.ownedProducts = emptySet()
+        assertFalse(tiger in FolderTheme.availableThemes(prefs))
+        assertEquals(FolderTheme.CLASSIC, FolderTheme.current(prefs))
+
+        prefs.ownedProducts = setOf(requireNotNull(tiger.productId))
+        assertTrue(tiger in FolderTheme.availableThemes(prefs))
+        assertEquals(tiger, FolderTheme.current(prefs))
     }
 
     private fun installTestApp(pkg: String, category: Int = ApplicationInfo.CATEGORY_UNDEFINED) {
@@ -150,7 +182,7 @@ class ReleaseRegressionTest {
 
         AppPrefs(context).apply {
             setSlotPackage(6, bank)
-            setSlotPackage(11, education)
+            setSlotPackage(18, education)
             setSlotPackage(12, social)
         }
         val allowed = AppGuard.allowedPackages(context)

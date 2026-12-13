@@ -78,7 +78,7 @@ sealed interface Screen {
         }
 
         companion object {
-            val PAGES = listOf(1..9, 10..15)
+            val PAGES = listOf(1..9, 10..18)
         }
     }
     data class UnlockMethod(val selected: Int = 0) : Screen

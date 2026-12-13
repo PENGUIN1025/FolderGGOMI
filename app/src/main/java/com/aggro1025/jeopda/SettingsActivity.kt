@@ -182,6 +182,10 @@ private fun SettingsScreen(onStartFolder: () -> Unit, onReturn: () -> Unit) {
             tick++
         }
 
+        override fun onMoveSlot(from: Int, to: Int) {
+            if ((!prefs.setupDone || SmartSession.isSmart(context)) && prefs.moveSlot(from, to)) tick++
+        }
+
         override fun onAddNotifApp() {
             picker = PickerMode.NOTIF to 0
         }
@@ -222,13 +226,13 @@ private fun SettingsScreen(onStartFolder: () -> Unit, onReturn: () -> Unit) {
         LaunchedEffect(Unit) {
             // 가진 테마를 플레이 기록과 맞추고, 스토어 가격을 읽어 온다
             RefillBilling.restorePending(context, onOwnedChanged = { tick++ })
-            FolderTheme.entries.mapNotNull { it.productId }.forEach { id ->
+            FolderTheme.entries.filterNot { it == FolderTheme.NAJEON_TIGER }.mapNotNull { it.productId }.forEach { id ->
                 RefillBilling.price(context, id) { p -> if (p != null) prices = prices + (id to p) }
             }
         }
         val current = remember(tick) { FolderTheme.current(prefs) }
         val items = remember(tick, prices) {
-            FolderTheme.entries.map { th ->
+            FolderTheme.availableThemes(prefs).map { th ->
                 ThemeItem(th, FolderTheme.owned(prefs, th), th == current, th.productId?.let { prices[it] })
             }
         }
