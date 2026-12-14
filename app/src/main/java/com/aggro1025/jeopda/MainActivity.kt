@@ -135,7 +135,6 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         homeRequested = isHomeIntent(intent)
-        handleReturnExtra(intent)
         handleBlockedExtra(intent)
 
         // 뒤로: 하위 화면이면 홈으로, 홈이면 아무것도 안 함 (런처는 닫히지 않는다)
@@ -192,7 +191,6 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         homeRequested = isHomeIntent(intent)
-        handleReturnExtra(intent)
         // 홈 버튼을 누르면 폴더폰 대기 화면으로
         screen = Screen.Home
         handleBlockedExtra(intent)
@@ -300,14 +298,6 @@ class MainActivity : ComponentActivity() {
             if (key != null && router.dispatch(key)) return true
         }
         return super.onKeyDown(keyCode, event)
-    }
-
-    private fun handleReturnExtra(intent: Intent?) {
-        if (intent?.getBooleanExtra(EXTRA_RETURN_TO_FOLDER, false) == true) {
-            SmartSession.end(this)
-            intent.removeExtra(EXTRA_RETURN_TO_FOLDER)
-            screen = Screen.Home
-        }
     }
 
     private fun returnToFolder() {
@@ -532,7 +522,6 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
-        const val EXTRA_RETURN_TO_FOLDER = "return_to_folder"
         const val EXTRA_BLOCKED_PACKAGE = "blocked_package"
         private fun isHomeIntent(intent: Intent?): Boolean =
             intent?.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)

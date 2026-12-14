@@ -234,22 +234,27 @@ object SmartSession {
             .setSmallIcon(R.drawable.ic_stat_jeopda)
             .setContentTitle("스마트폰 모드가 끝났어요")
             .setContentText("홈 버튼을 누르면 폴더폰 화면으로 돌아가요")
-            .setContentIntent(homeIntent(context, returnToFolder = false))
+            .setContentIntent(homeIntent(context))
             .setAutoCancel(true)
             .build()
         nm(context).notify(NOTIF_ALERT, n)
     }
 
-    private fun returnAction(context: Context): Notification.Action =
-        Notification.Action.Builder(null, "폴더폰으로 돌아가기", homeIntent(context, returnToFolder = true)).build()
+    private fun returnAction(context: Context): Notification.Action {
+        val action = PendingIntent.getActivity(
+            context,
+            1,
+            Intent(context, ReturnToFolderActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
+        return Notification.Action.Builder(null, "폴더폰으로 돌아가기", action).build()
+    }
 
-    private fun homeIntent(context: Context, returnToFolder: Boolean): PendingIntent =
+    private fun homeIntent(context: Context): PendingIntent =
         PendingIntent.getActivity(
             context,
-            if (returnToFolder) 1 else 2,
-            Intent(context, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                .putExtra(MainActivity.EXTRA_RETURN_TO_FOLDER, returnToFolder),
+            2,
+            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 

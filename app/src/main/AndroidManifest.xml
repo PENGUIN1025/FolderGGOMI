@@ -71,6 +71,13 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".session.ReturnToFolderActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
+
         <!-- 앱 서랍의 "접다" 아이콘: 설정·상태 화면 -->
         <activity
             android:name=".SettingsActivity"
