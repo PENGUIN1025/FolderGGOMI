@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import com.aggro1025.jeopda.ui.LocalAppFont
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,6 +54,8 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -75,7 +78,9 @@ import com.aggro1025.jeopda.ui.theme.ellipsePts
 import com.aggro1025.jeopda.ui.theme.leaf
 import com.aggro1025.jeopda.ui.theme.sample
 import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.min
+import kotlin.math.sin
 import kotlin.random.Random
 
 /*
@@ -193,29 +198,34 @@ internal fun DrawScope.drawPaper(color: Color = CC.paper) {
 }
 
 /** Paper panel using the same cut edge, shadow and tape artwork as the moon train. */
-internal fun Modifier.moonTapePanel() = drawWithCache {
-    val left = 11.dp.toPx()
-    val top = 3.dp.toPx()
-    val width = (size.width - 2f * left).coerceAtLeast(1f)
-    val height = (size.height - top - 8.dp.toPx()).coerceAtLeast(1f)
-    val edge = cutPoints(width / density, height / density).toPath(density)
-        .apply { translate(Offset(left, top)) }
-    val shadow = Path().apply {
-        addPath(edge)
-        translate(Offset(2.5.dp.toPx(), 3.5.dp.toPx()))
-    }
-    onDrawWithContent {
-        drawPath(shadow, CC.ink, alpha = .18f)
-        clipPath(edge) { this@onDrawWithContent.drawContent() }
-        inset(left, top, size.width - left - width, size.height - top - height) {
-            drawPanelFrame()
+@Composable
+internal fun Modifier.moonTapePanel(): Modifier {
+    val panelTop = remember { mutableFloatStateOf(Float.POSITIVE_INFINITY) }
+    return onGloballyPositioned { panelTop.floatValue = it.positionInWindow().y }
+        .drawWithCache {
+            val left = 11.dp.toPx()
+            val top = 3.dp.toPx()
+            val width = (size.width - 2f * left).coerceAtLeast(1f)
+            val height = (size.height - top - 8.dp.toPx()).coerceAtLeast(1f)
+            val edge = cutPoints(width / density, height / density).toPath(density)
+                .apply { translate(Offset(left, top)) }
+            val shadow = Path().apply {
+                addPath(edge)
+                translate(Offset(2.5.dp.toPx(), 3.5.dp.toPx()))
+            }
+            onDrawWithContent {
+                drawPath(shadow, CC.ink, alpha = .18f)
+                clipPath(edge) { this@onDrawWithContent.drawContent() }
+                inset(left, top, size.width - left - width, size.height - top - height) {
+                    drawPanelFrame((panelTop.floatValue + top) / density)
+                }
+            }
         }
-    }
 }
 
 private val frameCache = HashMap<Long, Pair<InkStroke, List<Pair<Path, InkStroke>>>>()
 
-private fun DrawScope.drawPanelFrame() {
+private fun DrawScope.drawPanelFrame(panelTopInWindow: Float = Float.POSITIVE_INFINITY) {
     val d = density
     val w = size.width / d; val h = size.height / d
     val key = (w.toInt().toLong() shl 20) or h.toInt().toLong()
@@ -241,7 +251,16 @@ private fun DrawScope.drawPanelFrame() {
         val spots = listOf(Triple(w / 2, 1f, -3f), Triple(w - 8f, h - 6f, 38f))
         tapes.forEachIndexed { i, (path, ink) ->
             val (cx, cy, rot) = spots[i]
-            translate(cx, cy) {
+            val radians = rot * PI / 180
+            val bounds = path.getBounds()
+            val halfHeight = bounds.width / 2 * kotlin.math.abs(sin(radians)) +
+                bounds.height / 2 * cos(radians)
+            val topOverflow = if (i == 0) {
+                (halfHeight.toFloat() + 0.5f - panelTopInWindow - cy).coerceAtLeast(0f)
+            } else {
+                0f
+            }
+            translate(cx, cy + topOverflow) {
                 rotate(rot, Offset.Zero) {
                     drawPath(path, Color(0xFFF3DDA9), 0.8f)
                     ink.draw(this, 0)
