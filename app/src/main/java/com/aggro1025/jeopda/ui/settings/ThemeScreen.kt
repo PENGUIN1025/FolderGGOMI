@@ -81,7 +81,12 @@ fun ThemeScreen(
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("‹", style = t(26.sp, ScrFixed.accent), modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(ShopSoft).clickable { if(sel != null) selectedId = null else onBack() }.padding(horizontal = 14.dp, vertical = 4.dp))
-                Text(sel?.theme?.label ?: "테마 꾸미기", style = t(21.sp, weight = FontWeight.Bold), modifier = Modifier.weight(1f))
+                Text(
+                    sel?.theme?.label ?: "테마 꾸미기",
+                    style = if (sel == null) t(21.sp, weight = FontWeight.Bold)
+                    else t(17.sp, weight = FontWeight.Medium),
+                    modifier = Modifier.weight(1f),
+                )
                 if(sel == null) Text("구매 복원", style = t(12.sp, ScrFixed.accent), modifier = Modifier.clickable(enabled = !busy, onClick = onRestore).padding(8.dp))
             }
             if(sel == null) {
@@ -117,7 +122,7 @@ fun ThemeScreen(
             } else {
                 Text("구매 전에도 무료로 터치와 움직임을 체험할 수 있어요.", style = t(13.sp, ScrFixed.dim))
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                ThemePreview(sel.theme, maxWidth, maxHeight, interactive = true)
+                ThemePreview(sel.theme, maxWidth, maxHeight * .94f, interactive = true)
             }
             Text(sel.theme.note, style = t(13.sp, ScrFixed.dim), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             if (sel.theme.starlight && !sel.owned) {
@@ -142,7 +147,7 @@ fun ThemeScreen(
                     )
                     .padding(vertical = 13.dp),
                 contentAlignment = Alignment.Center,
-            ) { Text(label, style = t(16.sp, if (enabled) ShopAction else ScrFixed.dim, FontWeight.Bold)) }
+            ) { Text(label, style = t(14.sp, if (enabled) ShopAction else ScrFixed.dim, FontWeight.Medium)) }
             }
             if (sel.theme.paid) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

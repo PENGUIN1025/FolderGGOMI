@@ -134,8 +134,19 @@ private val TextShadow = Shadow(Color(0xB3000000), Offset(0f, 2f), 4f)
 /** 배경화면 위 글자 (그림자로 어느 배경에서도 읽히게) */
 @Composable
 @androidx.compose.runtime.ReadOnlyComposable
-fun scrText(size: TextUnit, color: Color = Scr.text, weight: FontWeight = FontWeight.Normal) =
-    TextStyle(fontFamily = LocalAppFont.current.family, fontSize = size, color = color, fontWeight = weight, shadow = if (com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current.id in listOf("pearl_white", "pixel_chick") || com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current.character) null else TextShadow)
+fun scrText(size: TextUnit, color: Color = Scr.text, weight: FontWeight = FontWeight.Normal): TextStyle {
+    val theme = com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current
+    val flatText = LocalHomePreviewInsets.current != null ||
+        theme == com.aggro1025.jeopda.ui.theme.FolderTheme.PEARL_WHITE ||
+        theme == com.aggro1025.jeopda.ui.theme.FolderTheme.PIXEL_CHICK || theme.character
+    return TextStyle(
+        fontFamily = LocalAppFont.current.family,
+        fontSize = size,
+        color = color,
+        fontWeight = weight,
+        shadow = if (flatText) null else TextShadow,
+    )
+}
 
 /**
  * 전체 화면: 위쪽 약 55%는 디스플레이, 아래쪽 약 45%는 폴더폰 버튼부.
