@@ -201,10 +201,18 @@ internal fun DrawScope.drawPaper(color: Color = CC.paper) {
 @Composable
 internal fun Modifier.moonTapePanel(): Modifier {
     val panelTop = remember { mutableFloatStateOf(Float.POSITIVE_INFINITY) }
+    val panelDensity = LocalDensity.current
+    val paperTop = 3.dp
+    val extraTop = with(panelDensity) {
+        val radians = kotlin.math.abs(topTapeAngle) * PI / 180
+        val tapeHalfHeight = (topTapeWidth * sin(radians) + topTapeHeight * cos(radians)) / 2
+        val minimumTop = (tapeHalfHeight - topTapeCenterY + 0.5).toFloat().dp
+        (minimumTop - paperTop - panelTop.floatValue.toDp()).coerceAtLeast(0.dp)
+    }
     return onGloballyPositioned { panelTop.floatValue = it.positionInWindow().y }
         .drawWithCache {
             val left = 11.dp.toPx()
-            val top = 3.dp.toPx()
+            val top = (paperTop + extraTop).toPx()
             val width = (size.width - 2f * left).coerceAtLeast(1f)
             val height = (size.height - top - 8.dp.toPx()).coerceAtLeast(1f)
             val edge = cutPoints(width / density, height / density).toPath(density)
@@ -217,22 +225,28 @@ internal fun Modifier.moonTapePanel(): Modifier {
                 drawPath(shadow, CC.ink, alpha = .18f)
                 clipPath(edge) { this@onDrawWithContent.drawContent() }
                 inset(left, top, size.width - left - width, size.height - top - height) {
-                    drawPanelFrame((panelTop.floatValue + top) / density)
+                    drawPanelFrame()
                 }
             }
         }
+        .padding(top = extraTop)
 }
+
+private const val topTapeAngle = -3f
+private const val topTapeWidth = 64f
+private const val topTapeHeight = 15f
+private const val topTapeCenterY = 1f
 
 private val frameCache = HashMap<Long, Pair<InkStroke, List<Pair<Path, InkStroke>>>>()
 
-private fun DrawScope.drawPanelFrame(panelTopInWindow: Float = Float.POSITIVE_INFINITY) {
+private fun DrawScope.drawPanelFrame() {
     val d = density
     val w = size.width / d; val h = size.height / d
     val key = (w.toInt().toLong() shl 20) or h.toInt().toLong()
     val (outline, tapes) = frameCache.getOrPut(key) {
         val rnd = Random(5)
         val o = InkStroke(cutPoints(w, h), closed = true, w = 1.2f, rnd = rnd)
-        val tp = listOf(Triple(w / 2, 1f, -3f) to (64f to 15f), Triple(w - 8f, h - 6f, 38f) to (44f to 13f)).map { (pos, sz) ->
+        val tp = listOf(Triple(w / 2, topTapeCenterY, topTapeAngle) to (topTapeWidth to topTapeHeight), Triple(w - 8f, h - 6f, 38f) to (44f to 13f)).map { (pos, sz) ->
             val (tw, th) = sz
             val sb = StringBuilder("M${-tw / 2},${-th / 2}L${tw / 2},${-th / 2}")
             for (i in 1..6) sb.append("L${tw / 2 - (if (i % 2 == 1) 1.6f else 0f)},${-th / 2 + th * i / 6}")
@@ -248,19 +262,10 @@ private fun DrawScope.drawPanelFrame(panelTopInWindow: Float = Float.POSITIVE_IN
     }
     scale(d, d, Offset.Zero) {
         outline.draw(this, 0)
-        val spots = listOf(Triple(w / 2, 1f, -3f), Triple(w - 8f, h - 6f, 38f))
+        val spots = listOf(Triple(w / 2, topTapeCenterY, topTapeAngle), Triple(w - 8f, h - 6f, 38f))
         tapes.forEachIndexed { i, (path, ink) ->
             val (cx, cy, rot) = spots[i]
-            val radians = rot * PI / 180
-            val bounds = path.getBounds()
-            val halfHeight = bounds.width / 2 * kotlin.math.abs(sin(radians)) +
-                bounds.height / 2 * cos(radians)
-            val topOverflow = if (i == 0) {
-                (halfHeight.toFloat() + 0.5f - panelTopInWindow - cy).coerceAtLeast(0f)
-            } else {
-                0f
-            }
-            translate(cx, cy + topOverflow) {
+            translate(cx, cy) {
                 rotate(rot, Offset.Zero) {
                     drawPath(path, Color(0xFFF3DDA9), 0.8f)
                     ink.draw(this, 0)
