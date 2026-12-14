@@ -1,6 +1,7 @@
 package com.aggro1025.jeopda
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import androidx.test.core.app.ApplicationProvider
@@ -32,13 +33,48 @@ class ReleaseRegressionTest {
     private val today = LocalDate.of(2026, 11, 30)
 
     @Test fun purchaseAlreadyRestoredStillCountsAsSuccess() {
-        val r = RefillBilling.Result
         // 복구가 먼저 반영했어도(이미 가진 테마, 이미 반영된 토큰) 성공 문구
-        assertEquals(r.THEME_OWNED, RefillBilling.outcome(setOf("theme_cloud_cat"), emptySet(), setOf("theme_cloud_cat"), emptySet(), false))
-        assertEquals(r.REFILLED, RefillBilling.outcome(emptySet(), setOf("tok"), emptySet(), setOf("tok"), false))
+        assertEquals(RefillBilling.Result.THEME_OWNED, RefillBilling.outcome(setOf("theme_cloud_cat"), emptySet(), setOf("theme_cloud_cat"), emptySet(), false))
+        assertEquals(RefillBilling.Result.REFILLED, RefillBilling.outcome(emptySet(), setOf("tok"), emptySet(), setOf("tok"), false))
         // 저장에 실패해 반영되지 않았으면 성공으로 보지 않는다
-        assertEquals(r.ERROR, RefillBilling.outcome(emptySet(), setOf("tok"), emptySet(), emptySet(), false))
-        assertEquals(r.PENDING, RefillBilling.outcome(emptySet(), emptySet(), emptySet(), emptySet(), true))
+        assertEquals(RefillBilling.Result.ERROR, RefillBilling.outcome(emptySet(), setOf("tok"), emptySet(), emptySet(), false))
+        assertEquals(RefillBilling.Result.PENDING, RefillBilling.outcome(emptySet(), emptySet(), emptySet(), emptySet(), true))
+    }
+
+    @Test fun failedRefillWriteRollsBackInMemoryStateAndCanBeRetried() {
+        val backing = context.getSharedPreferences("failed_refill_test", Context.MODE_PRIVATE)
+        backing.edit().clear().commit()
+        var failNextCommit = false
+        val storage = object : SharedPreferences by backing {
+            override fun edit(): SharedPreferences.Editor {
+                val editor = backing.edit()
+                return object : SharedPreferences.Editor by editor {
+                    override fun commit(): Boolean {
+                        val saved = editor.commit()
+                        if (!failNextCommit) return saved
+                        failNextCommit = false
+                        return false
+                    }
+                }
+            }
+        }
+        val prefs = AppPrefs(storage)
+        prefs.lastFreeDate = today.toString()
+        prefs.freeUsedCount = 3
+        prefs.grantedPurchaseTokens = setOf("previous")
+
+        failNextCommit = true
+        assertFalse(prefs.grantRefill("new", today.plusDays(1).toString()))
+        assertEquals(today.toString(), prefs.lastFreeDate)
+        assertEquals(3, prefs.freeUsedCount)
+        assertEquals(setOf("previous"), prefs.grantedPurchaseTokens)
+        assertEquals(RefillBilling.Result.ERROR, RefillBilling.outcome(
+            emptySet(), setOf("new"), emptySet(), prefs.grantedPurchaseTokens, false,
+        ))
+
+        assertTrue(prefs.grantRefill("new", today.plusDays(1).toString()))
+        assertEquals(0, prefs.freeUsedCount)
+        assertEquals(setOf("previous", "new"), prefs.grantedPurchaseTokens)
     }
 
     @Test fun dailyFreeQuota() {

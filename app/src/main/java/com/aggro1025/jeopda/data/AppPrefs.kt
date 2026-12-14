@@ -12,9 +12,10 @@ import org.json.JSONObject
  * 홈 버튼을 누를 때마다 즉시 읽어야 해서 동기식 SharedPreferences를 쓴다.
  */
 @android.annotation.SuppressLint("ApplySharedPref")
-class AppPrefs(context: Context) {
-    private val sp: SharedPreferences =
-        context.applicationContext.getSharedPreferences("jeopda", Context.MODE_PRIVATE)
+class AppPrefs internal constructor(private val sp: SharedPreferences) {
+    constructor(context: Context) : this(
+        context.applicationContext.getSharedPreferences("jeopda", Context.MODE_PRIVATE),
+    )
 
     /** 최초 설정 완료 여부. 완료 전에는 폴더폰 모드가 아니어서 자유롭게 편집 가능 */
     var setupDone: Boolean
@@ -47,11 +48,23 @@ class AppPrefs(context: Context) {
     fun grantRefill(token: String, day: String): Boolean {
         val tokens = grantedPurchaseTokens
         if (token in tokens) return false
-        return sp.edit()
-            .putString(KEY_LAST_FREE_DATE, day)
-            .putInt(KEY_FREE_USED, 0)
-            .putStringSet(KEY_GRANTED_TOKENS, (tokens.toList() + token).takeLast(50).toSet())
-            .commit()
+        val previousDate = lastFreeDate
+        val previousCount = if (sp.contains(KEY_FREE_USED)) freeUsedCount else null
+        val hadTokens = sp.contains(KEY_GRANTED_TOKENS)
+        val saved = sp.edit().apply {
+            putString(KEY_LAST_FREE_DATE, day)
+            putInt(KEY_FREE_USED, 0)
+            putStringSet(KEY_GRANTED_TOKENS, (tokens.toList() + token).takeLast(50).toSet())
+        }.commit()
+        if (!saved) {
+            // commit() updates the in-memory preferences even if writing to disk fails.
+            sp.edit(commit = true) {
+                putString(KEY_LAST_FREE_DATE, previousDate)
+                if (previousCount == null) remove(KEY_FREE_USED) else putInt(KEY_FREE_USED, previousCount)
+                if (hadTokens) putStringSet(KEY_GRANTED_TOKENS, tokens) else remove(KEY_GRANTED_TOKENS)
+            }
+        }
+        return saved
     }
 
     /** 스마트폰 모드 종료 시점(부팅 후 경과 시간 ms)과 그때의 부팅 번호. 시계를 돌려도 남은 시간이 늘지 않게 */
