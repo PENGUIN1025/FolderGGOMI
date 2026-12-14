@@ -504,11 +504,15 @@ class MainActivity : ComponentActivity() {
                 val msg = when (result) {
                     RefillBilling.Result.REFILLED -> "오늘 무료 해제가 ${UnlockRules.FREE_PER_DAY}회로 초기화됐어요"
                     RefillBilling.Result.PENDING -> "결제가 처리되는 중이에요. 끝나면 무료 해제가 초기화돼요"
-                    RefillBilling.Result.UNAVAILABLE -> "지금은 결제를 할 수 없어요. 플레이스토어에서 받은 접다에서만 결제돼요"
-                    RefillBilling.Result.ERROR -> "결제를 마치지 못했어요. 다시 시도해 주세요"
+                    // 결제 실패: 광고 1개 보고 1회 해제로 안내 (광고를 못 불러오면 60초 기다린 뒤 해제)
+                    RefillBilling.Result.UNAVAILABLE, RefillBilling.Result.ERROR ->
+                        "결제에 실패했어요. 대신 광고를 보고 1회 해제할 수 있어요"
                     RefillBilling.Result.CANCELLED, RefillBilling.Result.THEME_OWNED -> null
                 }
                 if (result == RefillBilling.Result.REFILLED) freeTick++
+                if (result == RefillBilling.Result.UNAVAILABLE || result == RefillBilling.Result.ERROR) {
+                    screen = Screen.UnlockInput(UnlockMethod.AD)
+                }
                 msg?.let { Toast.makeText(this@MainActivity, it, Toast.LENGTH_LONG).show() }
             }
         }

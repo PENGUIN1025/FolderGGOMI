@@ -152,18 +152,43 @@ object RefillBilling {
             when (result.responseCode) {
                 BillingClient.BillingResponseCode.OK -> {
                     val list = purchases.orEmpty()
-                    val granted = list.map { handle(it) }
-                    when {
-                        Granted.THEME in granted -> finish(Result.THEME_OWNED)
-                        Granted.REFILL in granted -> finish(Result.REFILLED)
-                        list.any { it.purchaseState == Purchase.PurchaseState.PENDING } -> finish(Result.PENDING)
-                        else -> finish(Result.ERROR)
-                    }
+                    list.forEach { handle(it) }
+                    // 앱을 다시 열 때의 복구(restorePending)가 먼저 반영했어도 성공으로 본다.
+                    // 그래서 "이번에 새로 반영했는지"가 아니라 "지금 반영되어 있는지"로 결과를 정한다.
+                    val prefs = appContext?.let { AppPrefs(it) }
+                    val purchased = list.filter { it.purchaseState == Purchase.PurchaseState.PURCHASED }
+                    finish(
+                        outcome(
+                            purchasedThemes = purchased.flatMap { it.products }.filter { it in THEME_PRODUCTS }.toSet(),
+                            purchasedRefillTokens = purchased.filter { PRODUCT_ID in it.products }.map { it.purchaseToken }.toSet(),
+                            ownedThemes = prefs?.ownedProducts.orEmpty(),
+                            grantedTokens = prefs?.grantedPurchaseTokens.orEmpty(),
+                            anyPending = list.any { it.purchaseState == Purchase.PurchaseState.PENDING },
+                        ),
+                    )
                 }
                 BillingClient.BillingResponseCode.USER_CANCELED -> finish(Result.CANCELLED)
                 else -> finish(Result.ERROR)
             }
         }
+    }
+
+    /**
+     * 결제 결과 문구 정하기 (안드로이드에 의존하지 않아 단위 테스트로 확인한다).
+     * 산 테마가 가진 목록에 있거나, 산 무료 채우기 결제 토큰이 이미 반영된 기록에 있으면 성공.
+     * 저장에 실패해 반영되지 않은 결제는 성공으로 보지 않는다 (다음에 앱을 열 때 다시 처리).
+     */
+    internal fun outcome(
+        purchasedThemes: Set<String>,
+        purchasedRefillTokens: Set<String>,
+        ownedThemes: Set<String>,
+        grantedTokens: Set<String>,
+        anyPending: Boolean,
+    ): Result = when {
+        purchasedThemes.any { it in ownedThemes } -> Result.THEME_OWNED
+        purchasedRefillTokens.any { it in grantedTokens } -> Result.REFILLED
+        anyPending -> Result.PENDING
+        else -> Result.ERROR
     }
 
     /** 결제 하나 처리: 테마면 가진 목록에 넣고 확인, 무료 채우기면 처음 보는 결제일 때 채우고 소비 */

@@ -9,6 +9,7 @@ import com.aggro1025.jeopda.apps.AppGuard
 import com.aggro1025.jeopda.apps.AppPolicy
 import com.aggro1025.jeopda.apps.Apps
 import com.aggro1025.jeopda.apps.BuiltIn
+import com.aggro1025.jeopda.billing.RefillBilling
 import com.aggro1025.jeopda.data.AppPrefs
 import com.aggro1025.jeopda.data.UnlockRules
 import com.aggro1025.jeopda.session.Bedtime
@@ -29,6 +30,16 @@ import org.robolectric.annotation.Config
 class ReleaseRegressionTest {
     private val context: Context get() = ApplicationProvider.getApplicationContext()
     private val today = LocalDate.of(2026, 11, 30)
+
+    @Test fun purchaseAlreadyRestoredStillCountsAsSuccess() {
+        val r = RefillBilling.Result
+        // 복구가 먼저 반영했어도(이미 가진 테마, 이미 반영된 토큰) 성공 문구
+        assertEquals(r.THEME_OWNED, RefillBilling.outcome(setOf("theme_cloud_cat"), emptySet(), setOf("theme_cloud_cat"), emptySet(), false))
+        assertEquals(r.REFILLED, RefillBilling.outcome(emptySet(), setOf("tok"), emptySet(), setOf("tok"), false))
+        // 저장에 실패해 반영되지 않았으면 성공으로 보지 않는다
+        assertEquals(r.ERROR, RefillBilling.outcome(emptySet(), setOf("tok"), emptySet(), emptySet(), false))
+        assertEquals(r.PENDING, RefillBilling.outcome(emptySet(), emptySet(), emptySet(), emptySet(), true))
+    }
 
     @Test fun dailyFreeQuota() {
         assertEquals(3, UnlockRules.FREE_PER_DAY)

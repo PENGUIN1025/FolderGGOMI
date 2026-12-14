@@ -1,5 +1,5 @@
 # 접다 Google Play 출시 준비
-기준: 0.4.0 / versionCode 5. 제출 전 실제 SDK 및 Play Console 확인 필요.
+기준: 0.4.14 / versionCode 20. 제출 전 실제 SDK 및 Play Console 확인 필요.
 
 ## 데이터 보안 예비 답변
 - 자체 계정 및 자체 서버 없음. 연락처, 앱 사용 기록, 알림 분류, 해제 사유, 선택 앱, 시간 기록은 기기 내부 처리. 외부 전송 여부 최종 확인.
