@@ -127,6 +127,7 @@ internal fun CatMenuIcon(slot: Int, icon: ImageBitmap?, empty: Boolean, size: Dp
                 androidx.compose.material3.Text(
                     label.take(1),
                     style = androidx.compose.ui.text.TextStyle(
+                        fontFamily = com.aggro1025.jeopda.ui.LocalAppFont.current.family,
                         fontSize = androidx.compose.ui.unit.TextUnit(size.value * 0.42f, androidx.compose.ui.unit.TextUnitType.Sp),
                         color = CC.ink,
                         fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,

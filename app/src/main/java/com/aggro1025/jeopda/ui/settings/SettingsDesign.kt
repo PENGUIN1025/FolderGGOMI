@@ -30,6 +30,13 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.aggro1025.jeopda.ui.LocalAppFont
+import com.aggro1025.jeopda.ui.AppFont
+import com.aggro1025.jeopda.ui.AppTextSize
+import com.aggro1025.jeopda.ui.LocalAppTextSize
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,7 +57,6 @@ import com.aggro1025.jeopda.R
 import com.aggro1025.jeopda.ui.Lcd
 import com.aggro1025.jeopda.ui.ScrPalette
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -123,7 +129,7 @@ object NoCallbacks : SettingsCallbacks {
 
 @Composable
 private fun t(size: TextUnit, color: Color = ScrFixed.text, weight: FontWeight = FontWeight.Normal) =
-    TextStyle(fontSize = size, color = color, fontWeight = weight)
+    TextStyle(fontFamily = LocalAppFont.current.family, fontSize = size, color = color, fontWeight = weight)
 
 private val Card: Color @Composable get() = ScrFixed.panel
 private val CardLine: Color @Composable get() = if(ScrFixed == LightSettings) Color(0xFFE2E5DE) else Color(0xFF39413C)
@@ -142,7 +148,7 @@ fun SettingsDesign(
     onPage: (Int) -> Unit = {},
 ) {
     val context = LocalContext.current
-    val prefs = remember(context) { context.getSharedPreferences("jeopda_appearance", android.content.Context.MODE_PRIVATE) }
+    val prefs = remember(context) { context.getSharedPreferences(AppFont.PREFERENCES, android.content.Context.MODE_PRIVATE) }
     var appearance by remember(prefs) { mutableStateOf(prefs.getString("mode","system") ?: "system") }
     val setAppearance: (String) -> Unit = { mode ->
         appearance = mode
@@ -274,13 +280,19 @@ fun SettingsDesign(
                             "폴더폰 메뉴" -> "자주 쓰는 앱을 폴더폰 메뉴에 배치하세요."
                             "알림 관리" -> "필요한 알림만 받아보세요."
                             "소리 및 진동" -> "폴더폰 버튼의 효과음과 진동을 조절하세요."
-                            "화면 스타일" -> "편안한 화면 색상을 선택하세요."
+                            "화면 스타일" -> "화면 색상, 글꼴, 글자 크기를 조절하세요."
                             else -> "스마트폰 모드의 홈 화면을 설정하세요."
                         }
                         Text(description, style = t(14.sp, ScrFixed.dim), modifier = Modifier.padding(vertical = 8.dp))
                     }
                     if (ui.setupDone && detail == "화면 스타일") {
                         AppearancePicker(appearance, setAppearance)
+                        TextSizePicker(LocalAppTextSize.current) { size ->
+                            prefs.edit { putString(AppTextSize.KEY, size.id) }
+                        }
+                        FontPicker(LocalAppFont.current) { font ->
+                            prefs.edit { putString(AppFont.KEY, font.id) }
+                        }
                     }
                     if (ui.setupDone && detail == "소리 및 진동") FeedbackSettings()
                     if (!ui.setupDone || detail !in listOf("화면 스타일", "소리 및 진동")) AppSettingsPage(ui, cb, if(ui.setupDone) detail else null)
@@ -369,6 +381,61 @@ private fun AppearancePicker(appearance: String, onSelect: (String) -> Unit) {
                 contentAlignment = Alignment.Center,
             ) {
                 Text(label, style = t(14.sp, if (selected) ActionText else ScrFixed.text, FontWeight.Medium))
+            }
+        }
+    }
+}
+
+@Composable
+private fun TextSizePicker(selected: AppTextSize, onSelect: (AppTextSize) -> Unit) {
+    Section("글자 크기")
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Card).padding(6.dp)
+            .selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        AppTextSize.entries.forEach { size ->
+            val active = size == selected
+            Box(
+                Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                    .background(if (active) ScrFixed.accent else Color.Transparent)
+                    .selectable(active, role = Role.RadioButton) { onSelect(size) }
+                    .padding(horizontal = 2.dp, vertical = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    size.title,
+                    style = t(13.sp, if (active) ActionText else ScrFixed.text, FontWeight.Medium),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+            }
+        }
+    }
+    Text(
+        "글자 크기 미리보기 · 오후 7:24",
+        style = t(15.sp, ScrFixed.dim),
+        modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+    )
+}
+
+@Composable
+private fun FontPicker(selected: AppFont, onSelect: (AppFont) -> Unit) {
+    Section("글꼴")
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Card).selectableGroup()) {
+        AppFont.entries.forEach { font ->
+            Row(
+                Modifier.fillMaxWidth().selectable(font == selected, role = Role.RadioButton) { onSelect(font) }
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(font.title, style = t(15.sp, weight = FontWeight.Bold))
+                    Text(
+                        "별빛 여행 · 오후 7:24",
+                        style = t(14.sp, ScrFixed.dim).copy(fontFamily = font.family ?: androidx.compose.ui.text.font.FontFamily.Default),
+                    )
+                }
+                if (font == selected) Text("✓", style = t(16.sp, ScrFixed.accent, FontWeight.Bold))
             }
         }
     }

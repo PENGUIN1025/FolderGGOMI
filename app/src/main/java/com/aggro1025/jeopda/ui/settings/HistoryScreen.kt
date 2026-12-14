@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.aggro1025.jeopda.ui.LocalAppFont
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -155,8 +156,9 @@ private fun Stat(label: String, value: String) {
     }
 }
 
+@Composable
 private fun t(size: TextUnit, color: Color = ScrFixed.text, weight: FontWeight = FontWeight.Normal) =
-    TextStyle(fontSize = size, color = color, fontWeight = weight)
+    TextStyle(fontFamily = LocalAppFont.current.family, fontSize = size, color = color, fontWeight = weight)
 
 /** 실제로 스마트폰 모드였던 시간 */
 internal fun usedMs(e: ReasonEntry, now: Long): Long {

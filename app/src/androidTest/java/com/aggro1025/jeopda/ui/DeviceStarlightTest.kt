@@ -1,0 +1,159 @@
+package com.aggro1025.jeopda.ui
+
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import com.aggro1025.jeopda.ui.folder.StarlightScene
+import com.aggro1025.jeopda.ui.folder.FolderKey
+import com.aggro1025.jeopda.ui.folder.FolderPhone
+import com.aggro1025.jeopda.ui.folder.SoftLabels
+import com.aggro1025.jeopda.ui.settings.ThemeItem
+import com.aggro1025.jeopda.ui.settings.ThemeScreen
+import com.aggro1025.jeopda.ui.theme.FolderTheme
+import com.aggro1025.jeopda.ui.theme.ProvideFolderTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Rule
+import org.junit.Test
+
+@OptIn(ExperimentalTestApi::class)
+class DeviceStarlightTest {
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @Test fun eachSceneReactsToItsPropsAndSharedGestures() {
+        val selected = mutableStateOf(FolderTheme.STAR_FRIEND)
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            Box(Modifier.fillMaxWidth()) {
+                StarlightScene(selected.value, Modifier.fillMaxWidth().aspectRatio(360f / 232f).testTag("scene"))
+            }
+        }
+        val node = compose.onNodeWithTag("scene")
+        val targets = mapOf(
+            FolderTheme.STAR_FRIEND to listOf(110f to 180f, 341f to 83f, 235f to 173f),
+            FolderTheme.STAR_NAP to listOf(148f to 167f, 52f to 124f, 235f to 173f),
+            FolderTheme.STAR_STORY to listOf(164f to 179f, 107f to 179f, 303f to 39f, 235f to 173f),
+            FolderTheme.STAR_CATCH to listOf(200f to 113f, 233f to 174f),
+        )
+        val skyBodies = mapOf(
+            FolderTheme.STAR_FRIEND to listOf(290f to 58f, 54f to 98f, 69f to 43f),
+            FolderTheme.STAR_NAP to listOf(282f to 73f, 90f to 76f, 46f to 33f),
+            FolderTheme.STAR_STORY to listOf(290f to 73f, 333f to 108f, 64f to 80f),
+            FolderTheme.STAR_CATCH to listOf(89f to 61f, 296f to 46f, 41f to 29f),
+        )
+        for ((theme, props) in targets) {
+            compose.runOnIdle { selected.value = theme }
+            compose.mainClock.advanceTimeBy(100)
+            fun changes(label: String, touch: () -> Unit) {
+                val before = node.captureToImage().asAndroidBitmap()
+                touch()
+                compose.mainClock.advanceTimeBy(32)
+                assertFalse("${theme.id}: $label", before.sameAs(node.captureToImage().asAndroidBitmap()))
+            }
+            val (planet, moon, star) = skyBodies.getValue(theme)
+            for ((x, y) in props + listOf(star, moon, planet)) {
+                changes("tap $x $y") {
+                    node.performTouchInput { click(Offset(width * x / 360f, height * y / 232f)) }
+                }
+            }
+            changes("constellation") {
+                node.performTouchInput { longClick(Offset(width * star.first / 360f, height * star.second / 232f)) }
+            }
+            changes("planet drag") {
+                node.performTouchInput { swipe(Offset(width * planet.first / 360f, height * planet.second / 232f), Offset(width * .62f, height * .39f)) }
+            }
+            compose.mainClock.advanceTimeBy(600)
+            changes("planet drag into the upper paper corner") {
+                node.performTouchInput {
+                    swipe(Offset(width * planet.first / 360f, height * planet.second / 232f),
+                        Offset(width * .99f, height * .01f))
+                }
+            }
+            compose.mainClock.advanceTimeBy(600)
+            changes("sky swipe") {
+                node.performTouchInput { swipe(Offset(width * .49f, height * .12f), Offset(width * .35f, height * .32f)) }
+            }
+            changes("boy responds to a normal tap") {
+                node.performTouchInput { click(Offset(width * 154f / 360f, height * 148f / 232f)) }
+            }
+            changes("pet fox") {
+                node.performTouchInput {
+                    swipe(Offset(width * 214f / 360f, height * 163f / 232f),
+                        Offset(width * 247f / 360f, height * 185f / 232f))
+                }
+            }
+            if (theme == FolderTheme.STAR_CATCH) {
+                changes("gift to boy") {
+                    node.performTouchInput { swipe(Offset(width * 200f / 360f, height * 113f / 232f), Offset(width * 155f / 360f, height * 167f / 232f)) }
+                }
+                changes("fox paw") {
+                    node.performTouchInput { click(Offset(width * 230f / 360f, height * 173f / 232f)) }
+                }
+            }
+        }
+    }
+
+    @Test fun allStarlightKeypadsMatchKkomiAndKkodolTouchBounds() {
+        val selected = mutableStateOf(FolderTheme.KKOMI)
+        val pressed = mutableListOf<FolderKey>()
+        compose.setContent {
+            ProvideFolderTheme(selected.value) {
+                FolderPhone(null, SoftLabels("해제", "메뉴", "설정"), pressed::add, scene = true) {}
+            }
+        }
+
+        fun measureAndTap() = compose.onAllNodes(hasClickAction()).let { keys ->
+            val bounds = keys.fetchSemanticsNodes().map { it.boundsInRoot }
+            assertEquals(21, bounds.size)
+            compose.runOnIdle { pressed.clear() }
+            bounds.indices.forEach { index -> keys[index].performTouchInput { click() } }
+            val actions = compose.runOnIdle { pressed.toList() }
+            assertEquals(21, actions.toSet().size)
+            bounds to actions
+        }
+
+        val reference = measureAndTap()
+        for (theme in listOf(FolderTheme.KKODOL) + FolderTheme.entries.filter { it.starlight }) {
+            compose.runOnIdle { selected.value = theme }
+            assertEquals(theme.id, reference, measureAndTap())
+        }
+    }
+
+    @Test fun shopShowsInteractivePreviewWithoutPriceOrPurchase() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            ThemeScreen(
+                items = FolderTheme.entries.filter { it.starlight }.map { ThemeItem(it, false, false, null) },
+                busy = false, onBack = {}, onRestore = {},
+                onApply = { error("Preview granted ownership") }, onBuy = { error("Preview started billing") },
+            )
+        }
+        compose.mainClock.advanceTimeBy(100)
+        compose.onNodeWithText("별빛 여행").assertIsDisplayed()
+        compose.onNodeWithText(FolderTheme.STAR_FRIEND.label).assertIsDisplayed().performClick()
+        compose.mainClock.advanceTimeBy(100)
+        compose.onNodeWithText("미리보기 전용").assertIsDisplayed()
+        compose.onNodeWithText("구매하기", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("폴더폰 모드").assertIsDisplayed()
+        compose.onNodeWithText("메뉴").assertIsDisplayed()
+        compose.onNodeWithText("1", useUnmergedTree = true).assertIsDisplayed()
+    }
+}

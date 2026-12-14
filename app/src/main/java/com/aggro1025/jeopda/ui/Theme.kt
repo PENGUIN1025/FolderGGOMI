@@ -3,7 +3,20 @@ package com.aggro1025.jeopda.ui
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.graphics.Color
 
 /** 임시 디자인: 검은 LCD 화면 + 밝은 연두 글자, 짙은 회색 본체 */
@@ -108,6 +121,28 @@ val ScrFixed = ClassicScr
 
 @Composable
 fun JeopdaTheme(content: @Composable () -> Unit) {
+    val context = LocalContext.current
+    val preferences = remember(context) {
+        context.getSharedPreferences(AppFont.PREFERENCES, Context.MODE_PRIVATE)
+    }
+    var font by remember(preferences) { mutableStateOf(AppFont.read(preferences)) }
+    var textSize by remember(preferences) { mutableStateOf(AppTextSize.read(preferences)) }
+    val systemDensity = LocalDensity.current
+    val appDensity = remember(systemDensity, textSize) {
+        if (textSize == AppTextSize.NORMAL) systemDensity
+        else Density(systemDensity.density, systemDensity.fontScale * textSize.multiplier)
+    }
+    DisposableEffect(preferences) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == AppFont.KEY || key == null) font = AppFont.read(preferences)
+            if (key == AppTextSize.KEY || key == null) textSize = AppTextSize.read(preferences)
+        }
+        preferences.registerOnSharedPreferenceChangeListener(listener)
+        font = AppFont.read(preferences)
+        textSize = AppTextSize.read(preferences)
+        onDispose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+
     MaterialTheme(
         colorScheme = darkColorScheme(
             primary = Lcd.text,
@@ -118,6 +153,14 @@ fun JeopdaTheme(content: @Composable () -> Unit) {
             onSurface = Lcd.keyText,
         ),
         typography = Typography(),
-        content = content,
-    )
+    ) {
+        CompositionLocalProvider(
+            LocalAppFont provides font,
+            LocalAppTextSize provides textSize,
+            LocalDensity provides appDensity,
+        ) {
+            val current = LocalTextStyle.current
+            ProvideTextStyle(current.copy(fontFamily = font.family ?: current.fontFamily), content)
+        }
+    }
 }

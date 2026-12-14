@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -27,6 +28,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.aggro1025.jeopda.ui.LocalAppFont
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,9 +36,11 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -111,6 +115,18 @@ sealed interface Screen {
     }
 }
 
+internal val LocalHomePreviewInsets = staticCompositionLocalOf<PaddingValues?> { null }
+
+@Composable
+internal fun Modifier.homeSafeDrawingPadding(applyInsets: Boolean): Modifier {
+    val previewInsets = LocalHomePreviewInsets.current
+    return when {
+        previewInsets != null -> padding(previewInsets)
+        applyInsets -> safeDrawingPadding()
+        else -> this
+    }
+}
+
 data class SoftLabels(val left: String = "", val center: String = "", val right: String = "")
 
 private val TextShadow = Shadow(Color(0xB3000000), Offset(0f, 2f), 4f)
@@ -119,7 +135,7 @@ private val TextShadow = Shadow(Color(0xB3000000), Offset(0f, 2f), 4f)
 @Composable
 @androidx.compose.runtime.ReadOnlyComposable
 fun scrText(size: TextUnit, color: Color = Scr.text, weight: FontWeight = FontWeight.Normal) =
-    TextStyle(fontSize = size, color = color, fontWeight = weight, shadow = if (com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current.id in listOf("pearl_white", "pixel_chick") || com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current.character) null else TextShadow)
+    TextStyle(fontFamily = LocalAppFont.current.family, fontSize = size, color = color, fontWeight = weight, shadow = if (com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current.id in listOf("pearl_white", "pixel_chick") || com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current.character) null else TextShadow)
 
 /**
  * 전체 화면: 위쪽 약 55%는 디스플레이, 아래쪽 약 45%는 폴더폰 버튼부.
@@ -160,15 +176,45 @@ fun FolderPhone(
     val theme = com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current
     val pearl = theme.id in listOf("pearl_white", "pixel_chick") || theme.character
     val imeVisible = WindowInsets.isImeVisible
+    val keypadWeight = 0.45f
+    val displayWeight = if (imeVisible) 1f else 0.55f
+    if (theme.starlight) {
+        val ground = theme.starlightColors.ground
+        val tapedArtwork = scene
+        val paperTint = androidx.compose.ui.graphics.lerp(ground, Color(0xFFE0E3F4), .24f)
+        val backdrop = if (tapedArtwork) Modifier.drawBehind { drawPaper(paperTint) } else Modifier.background(
+            Brush.verticalGradient(0f to Scr.wallTop, .50f to Scr.wallTop, .55f to ground, 1f to ground),
+        )
+        Column(
+            Modifier.fillMaxSize().then(backdrop)
+                .homeSafeDrawingPadding(applyInsets),
+        ) {
+            val skyTop = Scr.wallTop
+            val skyBottom = Scr.wallBottom
+            Box(Modifier.weight(displayWeight).fillMaxWidth()
+                    .then(if (tapedArtwork) Modifier.moonTapePanel() else Modifier)
+                .background(Brush.verticalGradient(listOf(skyTop, skyBottom)))) {
+                if (scene) StarlightBackdrop(theme, Modifier.matchParentSize())
+                Column(Modifier.fillMaxSize()) {
+                    if (!scene) StatusBar()
+                    if (title != null) Text(title, style = scrText(17.sp, weight = FontWeight.Bold),
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp))
+                    Box(Modifier.weight(1f).fillMaxWidth()) { display() }
+                }
+            }
+            if (!imeVisible) PearlKeypad(keyAction, Modifier.weight(keypadWeight), soft)
+        }
+        return
+    }
     Column(
         Modifier
             .fillMaxSize()
             .background(if (theme.id == "pixel_chick") Color(0xFFFFF1C8) else if (theme.id == "little_ghost") Color(0xFF202139) else if (theme.character) Scr.wallTop else if (pearl) Color(0xFFF1F2F5) else Lcd.body)
-            .then(if (applyInsets) Modifier.safeDrawingPadding() else Modifier),
+            .homeSafeDrawingPadding(applyInsets),
     ) {
         Box(
             Modifier
-                .weight(if (imeVisible) 1f else 0.55f)
+                .weight(displayWeight)
                 .fillMaxWidth()
                 .padding(start = 10.dp, end = 10.dp, top = 6.dp, bottom = 6.dp)
                 .clip(RoundedCornerShape(16.dp))
@@ -188,8 +234,8 @@ fun FolderPhone(
             }
         }
         if (!imeVisible) {
-            if (pearl) PearlKeypad(onKey = keyAction, modifier = Modifier.weight(0.45f), soft = soft)
-            else Keypad(onKey = keyAction, modifier = Modifier.weight(0.45f), soft = soft)
+            if (pearl) PearlKeypad(onKey = keyAction, modifier = Modifier.weight(keypadWeight), soft = soft)
+            else Keypad(onKey = keyAction, modifier = Modifier.weight(keypadWeight), soft = soft)
         }
     }
 }

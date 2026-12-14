@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,17 +20,19 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.aggro1025.jeopda.ui.LocalAppFont
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
@@ -45,10 +48,14 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
@@ -111,8 +118,9 @@ private class CutShape : Shape {
     }
 }
 
+@Composable
 private fun inkText(size: TextUnit, weight: FontWeight = FontWeight.Normal, color: Color = CC.ink) =
-    TextStyle(fontSize = size, color = color, fontWeight = weight)
+    TextStyle(fontFamily = LocalAppFont.current.family, fontSize = size, color = color, fontWeight = weight)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -129,7 +137,7 @@ internal fun CloudCatPhone(
         Modifier
             .fillMaxSize()
             .drawBehind { drawPaper() }
-            .then(if (applyInsets) Modifier.safeDrawingPadding() else Modifier),
+            .homeSafeDrawingPadding(applyInsets),
     ) {
         Box(
             Modifier
@@ -169,8 +177,8 @@ internal fun CloudCatPhone(
 }
 
 /** 흰 종이 + 아주 옅은 종이 결 */
-private fun DrawScope.drawPaper() {
-    drawRect(CC.paper)
+internal fun DrawScope.drawPaper(color: Color = CC.paper) {
+    drawRect(color)
     val rnd = Random(3)
     val step = 9.dp.toPx()
     var y = 0f
@@ -181,6 +189,27 @@ private fun DrawScope.drawPaper() {
             x += step * (0.6f + rnd.nextFloat())
         }
         y += step
+    }
+}
+
+/** Paper panel using the same cut edge, shadow and tape artwork as the moon train. */
+internal fun Modifier.moonTapePanel() = drawWithCache {
+    val left = 11.dp.toPx()
+    val top = 3.dp.toPx()
+    val width = (size.width - 2f * left).coerceAtLeast(1f)
+    val height = (size.height - top - 8.dp.toPx()).coerceAtLeast(1f)
+    val edge = cutPoints(width / density, height / density).toPath(density)
+        .apply { translate(Offset(left, top)) }
+    val shadow = Path().apply {
+        addPath(edge)
+        translate(Offset(2.5.dp.toPx(), 3.5.dp.toPx()))
+    }
+    onDrawWithContent {
+        drawPath(shadow, CC.ink, alpha = .18f)
+        clipPath(edge) { this@onDrawWithContent.drawContent() }
+        inset(left, top, size.width - left - width, size.height - top - height) {
+            drawPanelFrame()
+        }
     }
 }
 
@@ -445,30 +474,49 @@ private fun InkDPad(onKey: (FolderKey) -> Unit, centerLabel: String) {
 @Composable
 private fun RowScope.Gap() = Box(Modifier.weight(1f))
 
-/**
- * 설정의 테마 미리보기: 실제 홈 화면(384×832dp)을 줄여서 그린다. 그림은 실제처럼 움직이고, 화면을 누르면 반응한다.
- */
+/** Lay out the home at the current device's window size, then scale the whole preview together. */
 @Composable
-fun ThemePreview(theme: FolderTheme, width: Dp, modifier: Modifier = Modifier) {
-    val k = width / 384.dp
+fun ThemePreview(
+    theme: FolderTheme,
+    availableWidth: Dp,
+    availableHeight: Dp,
+    modifier: Modifier = Modifier,
+    interactive: Boolean = false,
+) {
+    if (availableWidth <= 0.dp || availableHeight <= 0.dp) return
+    val root = LocalView.current.rootView
+    val configuration = LocalConfiguration.current
+    val density = LocalDensity.current
+    val phoneWidth = if (root.width > 0) with(density) { root.width.toDp() }
+        else configuration.screenWidthDp.coerceAtLeast(1).dp
+    val phoneHeight = if (root.height > 0) with(density) { root.height.toDp() }
+        else configuration.screenHeightDp.coerceAtLeast(1).dp
+    val scale = min(availableWidth / phoneWidth, availableHeight / phoneHeight)
+    val insets = WindowInsets.safeDrawing.asPaddingValues()
     Box(
         modifier
-            .size(width, width * (832f / 384f))
+            .then(if (interactive) Modifier else Modifier.clearAndSetSemantics {})
+            .size(phoneWidth * scale, phoneHeight * scale)
             .clip(RoundedCornerShape(16.dp))
             .border(1.5.dp, Color(0x66FFFFFF), RoundedCornerShape(16.dp)),
     ) {
         Box(
             Modifier
                 .wrapContentSize(Alignment.TopStart, unbounded = true)
-                .requiredSize(384.dp, 832.dp)
+                .requiredSize(phoneWidth, phoneHeight)
                 .graphicsLayer {
-                    scaleX = k; scaleY = k
+                    scaleX = scale; scaleY = scale
                     transformOrigin = TransformOrigin(0f, 0f)
                 },
         ) {
             com.aggro1025.jeopda.ui.theme.ProvideFolderTheme(theme) {
-                FolderPhone(null, SoftLabels("해제", "메뉴", "설정"), onKey = {}, scene = true, applyInsets = false) {
-                    HomeDisplay(3, notifBlockOn = true, onFixNotif = {})
+                CompositionLocalProvider(
+                    LocalHomePreviewInsets provides insets,
+                    LocalKeypadInputEnabled provides interactive,
+                ) {
+                    FolderPhone(null, SoftLabels("해제", "메뉴", "설정"), onKey = {}, scene = true, applyInsets = false) {
+                        HomeDisplay(3, notifBlockOn = true, onFixNotif = {}, animateScene = interactive)
+                    }
                 }
             }
         }

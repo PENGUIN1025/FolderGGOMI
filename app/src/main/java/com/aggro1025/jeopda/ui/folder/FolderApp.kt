@@ -39,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -251,13 +252,37 @@ internal fun BindKeys(router: KeyRouter, onKey: (FolderKey) -> Unit) {
 // ---------------- 홈 (대기 화면) ----------------
 
 @Composable
-internal fun HomeDisplay(freeLeft: Int, notifBlockOn: Boolean, onFixNotif: () -> Unit) {
+internal fun HomeDisplay(freeLeft: Int, notifBlockOn: Boolean, onFixNotif: () -> Unit, animateScene: Boolean = true) {
     val freeAvailable = freeLeft > 0
     val now = rememberNow()
     val date = remember(now / 60_000) { Date(now) }
 
     // 구름 고양이 테마: 글자는 오른쪽 위에 모으고 아래는 그림에 양보. 무료 해제 표시는 넣지 않음(그림과 안 어울림)
     val homeTheme = com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current
+    if (homeTheme.starlight) {
+        Column(Modifier.fillMaxSize()) {
+            Row(
+                Modifier.fillMaxWidth().zIndex(1f).padding(horizontal = 20.dp, vertical = 7.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column {
+                    Text("폴더폰 모드", style = scrText(14.sp, weight = FontWeight.Bold))
+                    Text(SimpleDateFormat("M월 d일 (E)", Locale.KOREA).format(date), style = scrText(12.sp, Scr.dim))
+                }
+                Text(SimpleDateFormat("a h:mm", Locale.KOREA).format(date), style = scrText(22.sp, weight = FontWeight.Medium))
+            }
+            Text(
+                if (notifBlockOn) "오늘 무료 해제 ${freeLeft}회 남음" else "알림·앱 차단이 꺼져 있어요 · 눌러서 켜기",
+                style = scrText(12.sp, Scr.dim),
+                modifier = Modifier.align(Alignment.CenterHorizontally).zIndex(1f)
+                    .then(if (notifBlockOn) Modifier else Modifier.clickable(onClick = onFixNotif))
+                    .padding(vertical = 2.dp),
+            )
+            StarlightScene(homeTheme, Modifier.weight(1f).fillMaxWidth(), animateScene)
+        }
+        return
+    }
     if (homeTheme.id == "pixel_chick" || homeTheme.character || homeTheme == com.aggro1025.jeopda.ui.theme.FolderTheme.LITTLE_GHOST) {
         Box(Modifier.fillMaxSize()) {
         if (homeTheme.character) KkomiRoom(homeTheme, Modifier.fillMaxSize()) else if (homeTheme.id == "pixel_chick") ChickScene(Modifier.fillMaxSize()) else GhostScene(Modifier.fillMaxSize())

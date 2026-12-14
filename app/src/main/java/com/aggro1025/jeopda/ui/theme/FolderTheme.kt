@@ -1,6 +1,7 @@
 package com.aggro1025.jeopda.ui.theme
 
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 import com.aggro1025.jeopda.data.AppPrefs
 import com.aggro1025.jeopda.BuildConfig
 
@@ -20,7 +21,22 @@ enum class FolderTheme(val id: String, val label: String, val productId: String?
     NAJEON_SANSU("najeon_sansu", "나전칠기 · 산수도", "theme_najeon_sansu", "₩4,900", "자개 산수도. 달빛 아래 폭포와 강, 정자가 있는 풍경"),
     KKOMI("kkomi", "꼬미", "theme_kkomi", "₩4,900", "잠자는 꼬미와 작은 소품"),
     KKODOL("kkodol", "꼬돌", "theme_kkodol", "₩4,900", "달빛 아래 잠자는 꼬돌"),
-    KKOMI_DUO("kkomi_duo", "꼬미, 꼬돌", "theme_kkomi_duo", "₩4,900", "두 고양이의 작은 방");
+    KKOMI_DUO("kkomi_duo", "꼬미, 꼬돌", "theme_kkomi_duo", "₩4,900", "두 고양이의 작은 방"),
+    STAR_FRIEND("star_friend", "별빛 친구", null, null, "꽃과 작은 위성, 별자리를 만나 보세요."),
+    STAR_NAP("star_nap", "별빛 낮잠", null, null, "노을 아래 잠든 두 친구를 깨우거나 구름을 움직여 보세요."),
+    STAR_STORY("star_story", "별빛 이야기", null, null, "랜턴을 켜고 책장을 넘기며 작은 행성의 깃발을 흔들어 보세요."),
+    STAR_CATCH("star_catch", "별빛 소년", null, null, "반짝이는 별을 두 친구에게 건네 보세요.");
+
+    val starlight: Boolean
+        get() = this == STAR_FRIEND || this == STAR_NAP || this == STAR_STORY || this == STAR_CATCH
+
+    val starlightColors: StarlightColors
+        get() = when (this) {
+            STAR_NAP -> StarlightColors(Color(0xFF655989), Color(0xFFE8A294), Color(0xFF756384))
+            STAR_STORY -> StarlightColors(Color(0xFF5B6C9C), Color(0xFF9EA8CB), Color(0xFF646F99))
+            STAR_CATCH -> StarlightColors(Color(0xFF254656), Color(0xFF54767C), Color(0xFF4B6C70))
+            else -> StarlightColors(Color(0xFF384664), Color(0xFF546384), Color(0xFF666B96))
+        }
 
     val character: Boolean get() = this == KKOMI || this == KKODOL || this == KKOMI_DUO
 
@@ -45,9 +61,14 @@ enum class FolderTheme(val id: String, val label: String, val productId: String?
         }
 
         // Debug access is temporary and never writes purchase ownership.
-        fun owned(prefs: AppPrefs, t: FolderTheme) = (!t.paid || t.productId in prefs.ownedProducts || (BuildConfig.DEBUG && t != NAJEON_TIGER))
+        fun owned(prefs: AppPrefs, t: FolderTheme) = when {
+            t.starlight -> BuildConfig.DEBUG
+            else -> !t.paid || t.productId in prefs.ownedProducts || (BuildConfig.DEBUG && t != NAJEON_TIGER)
+        }
     }
 }
+
+data class StarlightColors(val sky: Color, val horizon: Color, val ground: Color)
 
 val LocalFolderTheme = staticCompositionLocalOf { FolderTheme.CLASSIC }
 
@@ -60,6 +81,11 @@ fun ProvideFolderTheme(theme: FolderTheme, content: @androidx.compose.runtime.Co
             theme == FolderTheme.PEARL_WHITE -> com.aggro1025.jeopda.ui.PearlScr
             theme == FolderTheme.PIXEL_CHICK -> com.aggro1025.jeopda.ui.PearlScr.copy(wallTop = androidx.compose.ui.graphics.Color(0xFFFFF9E8), wallBottom = androidx.compose.ui.graphics.Color(0xFFFFEDB7), text = androidx.compose.ui.graphics.Color(0xFF59422C), dim = androidx.compose.ui.graphics.Color(0xFF796447), accent = androidx.compose.ui.graphics.Color(0xFF92713A), accentDeep = androidx.compose.ui.graphics.Color(0xFF80602E))
             theme == FolderTheme.LITTLE_GHOST -> com.aggro1025.jeopda.ui.ClassicScr.copy(wallTop = androidx.compose.ui.graphics.Color(0xFF242447), wallBottom = androidx.compose.ui.graphics.Color(0xFF101126), accent = androidx.compose.ui.graphics.Color(0xFFB8ACF0), accentDeep = androidx.compose.ui.graphics.Color(0xFF7770B5))
+            theme.starlight -> com.aggro1025.jeopda.ui.ClassicScr.copy(
+                wallTop = theme.starlightColors.sky, wallBottom = theme.starlightColors.horizon,
+                text = Color(0xFFFFF0CF), dim = Color(0xFFFFE2C4),
+                accent = Color(0xFFFFD384), accentDeep = Color(0xFFE5A85E),
+            )
             theme.character -> if (theme == FolderTheme.KKODOL) com.aggro1025.jeopda.ui.NajeonScr.copy(wallTop = androidx.compose.ui.graphics.Color(0xFF292929), wallBottom = androidx.compose.ui.graphics.Color(0xFF292929)) else com.aggro1025.jeopda.ui.PearlScr.copy(wallTop = androidx.compose.ui.graphics.Color(0xFFFFFAF2), wallBottom = androidx.compose.ui.graphics.Color(0xFFFFFAF2), text = androidx.compose.ui.graphics.Color(0xFF242120), dim = androidx.compose.ui.graphics.Color(0xFF55504A))
             theme.cloud -> com.aggro1025.jeopda.ui.CloudCatScr
             theme.najeon -> com.aggro1025.jeopda.ui.NajeonScr

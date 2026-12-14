@@ -18,12 +18,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.aggro1025.jeopda.ui.LocalAppFont
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,8 +62,9 @@ import com.aggro1025.jeopda.ui.theme.ringPath
  * 장면(NajeonScene)만 테마마다 바꾸면 된다. 버튼 동작과 배치는 기본 테마와 같다.
  */
 
+@Composable
 private fun pearlText(size: TextUnit, weight: FontWeight = FontWeight.Normal, alpha: Float = 1f) =
-    TextStyle(fontSize = size, fontWeight = weight, brush = NJ.pearlText, alpha = alpha)
+    TextStyle(fontFamily = LocalAppFont.current.family, fontSize = size, fontWeight = weight, brush = NJ.pearlText, alpha = alpha)
 
 private val BodyBrush = Brush.verticalGradient(listOf(Color(0xFF1C1411), Color(0xFF0C0908), Color(0xFF050404)))
 private val Gloss = Brush.linearGradient(
@@ -85,7 +86,7 @@ internal fun NajeonPhone(
         Modifier
             .fillMaxSize()
             .drawBehind { drawRect(BodyBrush); drawRect(Gloss) }
-            .then(if (applyInsets) Modifier.safeDrawingPadding() else Modifier),
+            .homeSafeDrawingPadding(applyInsets),
     ) {
         Box(
             Modifier

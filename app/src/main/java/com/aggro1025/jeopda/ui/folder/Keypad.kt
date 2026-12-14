@@ -29,6 +29,8 @@ import androidx.compose.material.icons.filled.Call
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.aggro1025.jeopda.ui.LocalAppFont
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -313,10 +315,13 @@ private fun NumberLabel(k: FolderKey, pressed: Boolean) {
     }
 }
 
+@Composable
 private fun keyText(size: androidx.compose.ui.unit.TextUnit, color: Color, weight: FontWeight) =
-    TextStyle(fontSize = size, color = color, fontWeight = weight, shadow = Backlit)
+    TextStyle(fontFamily = LocalAppFont.current.family, fontSize = size, color = color, fontWeight = weight, shadow = Backlit)
 
 // ---------------- 공통: 누르는 영역 ----------------
+
+internal val LocalKeypadInputEnabled = staticCompositionLocalOf { true }
 
 @Composable
 internal fun KeyArea(
@@ -330,15 +335,18 @@ internal fun KeyArea(
     val view = LocalView.current
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
+    val input = if (LocalKeypadInputEnabled.current) {
+        Modifier.clickable(interactionSource = source, indication = null) {
+            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            onKey(key)
+        }
+    } else Modifier
     Box(
         modifier
             .fillMaxSize()
             .clip(shape)
             .background(if (pressed) pressedColor else Color.Transparent)
-            .clickable(interactionSource = source, indication = null) {
-                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                onKey(key)
-            },
+            .then(input),
         contentAlignment = Alignment.Center,
     ) { content(pressed) }
 }

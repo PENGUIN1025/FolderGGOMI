@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Call
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.aggro1025.jeopda.ui.LocalAppFont
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -46,53 +47,74 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.aggro1025.jeopda.ui.Scr
+import com.aggro1025.jeopda.ui.theme.FolderTheme
+import com.aggro1025.jeopda.ui.theme.LocalFolderTheme
 
 private object PearlKp {
+    private val starlight: Boolean @Composable get() = LocalFolderTheme.current.starlight
     val plateTop: Color @Composable get() = when (com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current) {
         com.aggro1025.jeopda.ui.theme.FolderTheme.PIXEL_CHICK -> Color(0xFFFFF8E1)
         com.aggro1025.jeopda.ui.theme.FolderTheme.KKODOL -> Color(0xFF333333)
         com.aggro1025.jeopda.ui.theme.FolderTheme.KKOMI, com.aggro1025.jeopda.ui.theme.FolderTheme.KKOMI_DUO -> Color(0xFFFFFAF2)
-        else -> Color(0xFFFAFCFF)
+        FolderTheme.STAR_FRIEND -> Color(0xFF2C365B)
+        FolderTheme.STAR_NAP -> Color(0xFF493757)
+        FolderTheme.STAR_STORY -> Color(0xFF343F69)
+        FolderTheme.STAR_CATCH -> Color(0xFF25454D)
+        else -> if (com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current.starlight) Scr.wallTop else Color(0xFFFAFCFF)
     }
     val plateBottom: Color @Composable get() = when (com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current) {
         com.aggro1025.jeopda.ui.theme.FolderTheme.PIXEL_CHICK -> Color(0xFFF5E3AD)
         com.aggro1025.jeopda.ui.theme.FolderTheme.KKODOL -> Color(0xFF242424)
         com.aggro1025.jeopda.ui.theme.FolderTheme.KKOMI, com.aggro1025.jeopda.ui.theme.FolderTheme.KKOMI_DUO -> Color(0xFFF1E9DD)
-        else -> Color(0xFFDFE9F5)
+        FolderTheme.STAR_FRIEND -> Color(0xFF49577D)
+        FolderTheme.STAR_NAP -> Color(0xFF665071)
+        FolderTheme.STAR_STORY -> Color(0xFF475681)
+        FolderTheme.STAR_CATCH -> Color(0xFF365B5F)
+        else -> if (com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current.starlight) com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current.starlightColors.ground else Color(0xFFDFE9F5)
     }
     val rim: Color @Composable get() = when (com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current) {
         com.aggro1025.jeopda.ui.theme.FolderTheme.PIXEL_CHICK -> Color(0xFFD9C38D)
         com.aggro1025.jeopda.ui.theme.FolderTheme.KKODOL -> Color(0xFF666666)
         com.aggro1025.jeopda.ui.theme.FolderTheme.KKOMI, com.aggro1025.jeopda.ui.theme.FolderTheme.KKOMI_DUO -> Color(0xFFC9BFB0)
-        else -> Color(0xFFB9C5D4)
+        else -> if (starlight) Color(0xE6F5ECCB) else Color(0xFFB9C5D4)
     }
     val divider: Color @Composable get() = when (com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current) {
         com.aggro1025.jeopda.ui.theme.FolderTheme.PIXEL_CHICK -> Color(0xFFE0CFA3)
         com.aggro1025.jeopda.ui.theme.FolderTheme.KKODOL -> Color(0xFF555555)
         com.aggro1025.jeopda.ui.theme.FolderTheme.KKOMI, com.aggro1025.jeopda.ui.theme.FolderTheme.KKOMI_DUO -> Color(0xFFD6CEC2)
-        else -> Color(0xFFC7D4E3)
+        else -> if (starlight) Color(0x66E1E7FA) else Color(0xFFC7D4E3)
     }
     val glow: Color @Composable get() = when (com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current) {
         com.aggro1025.jeopda.ui.theme.FolderTheme.PIXEL_CHICK -> Color(0xFF59422C)
         com.aggro1025.jeopda.ui.theme.FolderTheme.KKODOL -> Color(0xFFF5EEE3)
         com.aggro1025.jeopda.ui.theme.FolderTheme.KKOMI, com.aggro1025.jeopda.ui.theme.FolderTheme.KKOMI_DUO -> Color(0xFF242120)
-        else -> Color(0xFF182C48)
+        else -> if (starlight) Color(0xFFFFF6DF) else Color(0xFF182C48)
     }
     val sub: Color @Composable get() = when (com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current) {
         com.aggro1025.jeopda.ui.theme.FolderTheme.PIXEL_CHICK -> Color(0xFF796447)
         com.aggro1025.jeopda.ui.theme.FolderTheme.KKODOL -> Color(0xFFDDDDDD)
         com.aggro1025.jeopda.ui.theme.FolderTheme.KKOMI, com.aggro1025.jeopda.ui.theme.FolderTheme.KKOMI_DUO -> Color(0xFF55504A)
-        else -> Color(0xFF465E79)
+        else -> if (starlight) Color(0xFFE5EBFF) else Color(0xFF465E79)
     }
     val soft: Color @Composable get() = when (com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current) {
         com.aggro1025.jeopda.ui.theme.FolderTheme.PIXEL_CHICK -> Color(0xFF92713A)
         com.aggro1025.jeopda.ui.theme.FolderTheme.KKODOL -> Color(0xFFD1C3AF)
         com.aggro1025.jeopda.ui.theme.FolderTheme.KKOMI, com.aggro1025.jeopda.ui.theme.FolderTheme.KKOMI_DUO -> Color(0xFF766A59)
-        else -> Color(0xFF2867A8)
+        else -> if (starlight) Color(0xFFFFD783) else Color(0xFF2867A8)
     }
-    val call = Color(0xFF23835A)
-    val end = Color(0xFFB74444)
-    val pressed = Color(0x332867A8)
+    val call: Color @Composable get() = if (starlight) Color(0xFF93E8C4) else Color(0xFF23835A)
+    val end: Color @Composable get() = if (starlight) Color(0xFFFFADB5) else Color(0xFFB74444)
+    val pressed: Color @Composable get() = if (starlight) Color(0x558CC0F0) else Color(0x332867A8)
+    val chevron: Color @Composable get() = if (starlight) Color(0xFFE9EEFF) else Color(0xFF647890)
+    val numberFace: Color @Composable get() = when (LocalFolderTheme.current) {
+        FolderTheme.STAR_FRIEND -> Color(0xFF283252)
+        FolderTheme.STAR_NAP -> Color(0xFF44334F)
+        FolderTheme.STAR_STORY -> Color(0xFF303B63)
+        FolderTheme.STAR_CATCH -> Color(0xFF223F46)
+        else -> Color.Transparent
+    }
+    val numberRim: Color @Composable get() = if (starlight) Color(0xDDF5ECCB) else Color.Transparent
 }
 
 /** 천지인 배치 (장식용. 실제 한글 입력은 시스템 키보드) */
@@ -110,7 +132,11 @@ private val PearlBacklit = Shadow(Color(0x995AB0FF), Offset.Zero, 10f)
  * 소프트키 이름은 파란 막대 위에, 가운데 기능 이름은 확인 키 안에 화면마다 바뀌어 표시된다.
  */
 @Composable
-fun PearlKeypad(onKey: (FolderKey) -> Unit, modifier: Modifier = Modifier, soft: SoftLabels = SoftLabels()) {
+fun PearlKeypad(
+    onKey: (FolderKey) -> Unit,
+    modifier: Modifier = Modifier,
+    soft: SoftLabels = SoftLabels(),
+) {
     Box(
         modifier
             .fillMaxSize()
@@ -252,7 +278,7 @@ private fun RowScope.PearlSpacer1() = Box(Modifier.weight(1f))
 /** 작은 삼각형 화살표. 누르면 파랗게 빛남 */
 @Composable
 private fun PearlChevron(rotation: Float, pressed: Boolean) {
-    val color = if (pressed) PearlKp.soft else Color(0xFF647890)
+    val color = if (pressed) PearlKp.soft else PearlKp.chevron
     Canvas(Modifier.size(10.dp).rotate(rotation)) {
         val p = Path().apply {
             moveTo(size.width / 2, 0f)
@@ -279,6 +305,9 @@ private fun PearlNumberGrid(onKey: (FolderKey) -> Unit, modifier: Modifier) {
             Row(Modifier.fillMaxWidth().weight(1f)) {
                 row.forEachIndexed { c, k ->
                     val lineColor = PearlKp.divider
+                    val starlight = LocalFolderTheme.current.starlight
+                    val numberFace = PearlKp.numberFace
+                    val numberRim = PearlKp.numberRim
                     PearlKeyArea(
                         k,
                         onKey,
@@ -286,6 +315,13 @@ private fun PearlNumberGrid(onKey: (FolderKey) -> Unit, modifier: Modifier) {
                             .weight(1f)
                             .fillMaxHeight()
                             .drawBehind {
+                                if (starlight) {
+                                    val inset = Offset(size.width * 0.09f, size.height * 0.08f)
+                                    val keySize = androidx.compose.ui.geometry.Size(size.width - inset.x * 2, size.height - inset.y * 2)
+                                    drawRoundRect(numberFace, inset, keySize, androidx.compose.ui.geometry.CornerRadius(keySize.height / 2))
+                                    drawRoundRect(numberRim, inset, keySize, androidx.compose.ui.geometry.CornerRadius(keySize.height / 2), style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+                                    return@drawBehind
+                                }
                                 val w = 1.dp.toPx()
                                 // 칸 사이 가는 선 (오른쪽·아래)
                                 if (c < 2) drawRect(lineColor, Offset(size.width - w, size.height * 0.12f), androidx.compose.ui.geometry.Size(w, size.height * 0.76f))
@@ -317,8 +353,9 @@ private fun PearlNumberLabel(k: FolderKey, pressed: Boolean) {
     }
 }
 
+@Composable
 private fun PearlkeyText(size: androidx.compose.ui.unit.TextUnit, color: Color, weight: FontWeight) =
-    TextStyle(fontSize = size, color = color, fontWeight = weight, shadow = null)
+    TextStyle(fontFamily = LocalAppFont.current.family, fontSize = size, color = color, fontWeight = weight, shadow = null)
 
 @Composable
 private fun PearlHLine() = Box(

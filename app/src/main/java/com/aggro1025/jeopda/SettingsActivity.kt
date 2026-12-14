@@ -580,8 +580,15 @@ private val OPEN_SOURCE = listOf(
 @Composable
 private fun LicensesDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
-    val apache = remember {
-        runCatching { context.assets.open("apache-2.0.txt").bufferedReader().use { it.readText() } }.getOrDefault("")
+    val notices = remember(context) {
+        listOf(
+            "Apache License 2.0" to "apache-2.0.txt",
+            "고운돋움 · SIL Open Font License 1.1" to "font_licenses/gowun_dodum_ofl.txt",
+            "고운바탕 · SIL Open Font License 1.1" to "font_licenses/gowun_batang_ofl.txt",
+            "주아체 · SIL Open Font License 1.1" to "font_licenses/jua_ofl.txt",
+            "도현체 · SIL Open Font License 1.1" to "font_licenses/do_hyeon_ofl.txt",
+            "나눔고딕 · SIL Open Font License 1.1" to "font_licenses/nanum_gothic_ofl.txt",
+        ).map { (label, file) -> label to context.assets.open(file).bufferedReader().use { it.readText() } }
     }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -594,9 +601,13 @@ private fun LicensesDialog(onDismiss: () -> Unit) {
                     Text(license, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
                     Spacer(Modifier.height(8.dp))
                 }
-                HorizontalDivider()
-                Spacer(Modifier.height(8.dp))
-                Text(apache, fontSize = 11.sp)
+                notices.forEach { (label, licenseText) ->
+                    HorizontalDivider()
+                    Spacer(Modifier.height(8.dp))
+                    Text(label, fontSize = 14.sp)
+                    Text(licenseText, fontSize = 11.sp)
+                    Spacer(Modifier.height(12.dp))
+                }
             }
         },
     )

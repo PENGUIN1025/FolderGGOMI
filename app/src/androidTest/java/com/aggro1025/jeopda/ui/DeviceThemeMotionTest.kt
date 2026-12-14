@@ -60,7 +60,7 @@ class DeviceThemeMotionTest {
         val reduced = android.provider.Settings.Global.getFloat(
             compose.activity.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f,
         ) == 0f
-        for (item in FolderTheme.entries.filterNot { it == FolderTheme.CLASSIC || it == FolderTheme.PEARL_WHITE }) {
+        for (item in FolderTheme.entries.filterNot { it == FolderTheme.CLASSIC || it == FolderTheme.PEARL_WHITE || it.starlight }) {
             compose.runOnIdle { theme.value = item }
             compose.mainClock.advanceTimeBy(250)
             val scene = compose.onNodeWithTag("scene")
