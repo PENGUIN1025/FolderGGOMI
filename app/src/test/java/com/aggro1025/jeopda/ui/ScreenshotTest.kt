@@ -38,7 +38,10 @@ import org.junit.Assert.assertEquals
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w384dp-h832dp-xxhdpi")
 class ScreenshotTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val testActivity: org.junit.rules.TestRule = ComposeTestActivityRule()
+
+    @get:Rule(order = 1)
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private fun shoot(name: String, screen: Screen) = shootContent(name) { PreviewScreen(screen) }

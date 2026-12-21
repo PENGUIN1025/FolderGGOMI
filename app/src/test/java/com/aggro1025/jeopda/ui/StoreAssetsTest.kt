@@ -53,7 +53,10 @@ import java.io.File
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class StoreAssetsTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val testActivity: org.junit.rules.TestRule = ComposeTestActivityRule()
+
+    @get:Rule(order = 1)
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private fun save(name: String, content: @Composable () -> Unit) {

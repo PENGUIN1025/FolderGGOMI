@@ -22,10 +22,10 @@ enum class FolderTheme(val id: String, val label: String, val productId: String?
     KKOMI("kkomi", "꼬미", "theme_kkomi", "₩4,900", "잠자는 꼬미와 작은 소품"),
     KKODOL("kkodol", "꼬돌", "theme_kkodol", "₩4,900", "달빛 아래 잠자는 꼬돌"),
     KKOMI_DUO("kkomi_duo", "꼬미, 꼬돌", "theme_kkomi_duo", "₩4,900", "두 고양이의 작은 방"),
-    STAR_FRIEND("star_friend", "별빛 친구", null, null, "꽃과 작은 위성, 별자리를 만나 보세요."),
-    STAR_NAP("star_nap", "별빛 낮잠", null, null, "노을 아래 잠든 두 친구를 깨우거나 구름을 움직여 보세요."),
-    STAR_STORY("star_story", "별빛 이야기", null, null, "랜턴을 켜고 책장을 넘기며 작은 행성의 깃발을 흔들어 보세요."),
-    STAR_CATCH("star_catch", "별빛 소년", null, null, "반짝이는 별을 두 친구에게 건네 보세요.");
+    STAR_FRIEND("star_friend", "별빛 친구", "theme_star_friend", "₩4,900", "꽃과 작은 위성, 별자리를 만나 보세요."),
+    STAR_NAP("star_nap", "별빛 낮잠", "theme_star_nap", "₩4,900", "노을 아래 잠든 두 친구를 깨우거나 구름을 움직여 보세요."),
+    STAR_STORY("star_story", "별빛 이야기", "theme_star_story", "₩4,900", "랜턴을 켜고 책장을 넘기며 작은 행성의 깃발을 흔들어 보세요."),
+    STAR_CATCH("star_catch", "별빛 소년", "theme_star_catch", "₩4,900", "반짝이는 별을 두 친구에게 건네 보세요.");
 
     val starlight: Boolean
         get() = this == STAR_FRIEND || this == STAR_NAP || this == STAR_STORY || this == STAR_CATCH
@@ -61,10 +61,8 @@ enum class FolderTheme(val id: String, val label: String, val productId: String?
         }
 
         // Debug access is temporary and never writes purchase ownership.
-        fun owned(prefs: AppPrefs, t: FolderTheme) = when {
-            t.starlight -> BuildConfig.DEBUG
-            else -> !t.paid || t.productId in prefs.ownedProducts || (BuildConfig.DEBUG && t != NAJEON_TIGER)
-        }
+        fun owned(prefs: AppPrefs, t: FolderTheme) =
+            !t.paid || t.productId in prefs.ownedProducts || (BuildConfig.DEBUG && t != NAJEON_TIGER)
     }
 }
 

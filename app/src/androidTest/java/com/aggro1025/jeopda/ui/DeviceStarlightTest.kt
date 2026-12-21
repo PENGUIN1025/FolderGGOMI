@@ -137,23 +137,26 @@ class DeviceStarlightTest {
         }
     }
 
-    @Test fun shopShowsInteractivePreviewWithoutPriceOrPurchase() {
+    @Test fun shopShowsInteractivePreviewAndPurchaseForUnownedTheme() {
         compose.mainClock.autoAdvance = false
+        var requested: FolderTheme? = null
         compose.setContent {
             ThemeScreen(
                 items = FolderTheme.entries.filter { it.starlight }.map { ThemeItem(it, false, false, null) },
                 busy = false, onBack = {}, onRestore = {},
-                onApply = { error("Preview granted ownership") }, onBuy = { error("Preview started billing") },
+                onApply = { error("Preview granted ownership") }, onBuy = { requested = it },
             )
         }
         compose.mainClock.advanceTimeBy(100)
         compose.onNodeWithText("별빛 여행").assertIsDisplayed()
         compose.onNodeWithText(FolderTheme.STAR_FRIEND.label).assertIsDisplayed().performClick()
         compose.mainClock.advanceTimeBy(100)
-        compose.onNodeWithText("미리보기 전용").assertIsDisplayed()
-        compose.onNodeWithText("구매하기", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("₩4,900에 구매하기").assertIsDisplayed()
         compose.onNodeWithText("폴더폰 모드").assertIsDisplayed()
         compose.onNodeWithText("메뉴").assertIsDisplayed()
         compose.onNodeWithText("1", useUnmergedTree = true).assertIsDisplayed()
+        compose.runOnIdle { assertEquals(null, requested) }
+        compose.onNodeWithText("₩4,900에 구매하기").performClick()
+        compose.runOnIdle { assertEquals(FolderTheme.STAR_FRIEND, requested) }
     }
 }

@@ -28,7 +28,10 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w384dp-h832dp-xxhdpi")
 class SoftKeyTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val testActivity: org.junit.rules.TestRule = ComposeTestActivityRule()
+
+    @get:Rule(order = 1)
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private fun launch(actions: com.aggro1025.jeopda.ui.folder.FolderActions = PreviewActions) {

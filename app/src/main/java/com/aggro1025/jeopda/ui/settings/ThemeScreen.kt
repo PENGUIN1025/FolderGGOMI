@@ -105,9 +105,9 @@ fun ThemeScreen(
                         }
                     }
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    val groups = listOf("기본 컬렉션" to items.filter { !it.theme.paid && !it.theme.starlight }, "나전칠기 컬렉션" to items.filter { it.theme.najeon }, "꼬미와 꼬돌" to items.filter { it.theme.character }, "구름 컬렉션" to items.filter { it.theme.cloud }, "별빛 여행" to items.filter { it.theme.starlight })
+                    val groups = listOf("기본 컬렉션" to items.filter { !it.theme.paid }, "나전칠기 컬렉션" to items.filter { it.theme.najeon }, "꼬미와 꼬돌" to items.filter { it.theme.character }, "구름 컬렉션" to items.filter { it.theme.cloud }, "별빛 여행" to items.filter { it.theme.starlight })
                     groups.forEach { (title, group) ->
-                        val visible = group.filter { when(filter) { 1 -> !it.theme.paid && !it.theme.starlight; 2 -> it.theme.paid; 3 -> it.owned && !it.theme.starlight; else -> true } }
+                        val visible = group.filter { when(filter) { 1 -> !it.theme.paid; 2 -> it.theme.paid; 3 -> it.owned; else -> true } }
                         if(visible.isNotEmpty()) {
                             Text(title, style = t(16.sp, ScrFixed.accent, FontWeight.Bold))
                             visible.chunked(2).forEach { pair ->
@@ -125,16 +125,10 @@ fun ThemeScreen(
                 ThemePreview(sel.theme, maxWidth, maxHeight * .94f, interactive = true)
             }
             Text(sel.theme.note, style = t(13.sp, ScrFixed.dim), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-            if (sel.theme.starlight && !sel.owned) {
-                Text(
-                    "미리보기 전용", style = t(13.sp, ScrFixed.dim), textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                )
-            } else {
             val label = when {
                 busy -> "결제 창을 여는 중…"
                 sel.applied -> "적용 중이에요"
-                sel.owned -> if (sel.theme.starlight) "테스트 테마 적용하기" else "이 테마 적용하기"
+                sel.owned -> "이 테마 적용하기"
                 else -> "${sel.price ?: sel.theme.fallbackPrice}에 구매하기"
             }
             val enabled = !busy && !sel.applied
@@ -148,7 +142,6 @@ fun ThemeScreen(
                     .padding(vertical = 13.dp),
                 contentAlignment = Alignment.Center,
             ) { Text(label, style = t(14.sp, if (enabled) ShopAction else ScrFixed.dim, FontWeight.Medium)) }
-            }
             if (sel.theme.paid) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -182,7 +175,7 @@ private fun ShopTile(item: ThemeItem, modifier: Modifier, onClick: () -> Unit) {
         }
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Text(item.theme.label, style = t(14.sp, weight = FontWeight.Bold))
-            Text(when { item.applied -> "✓ 적용 중"; item.theme.starlight -> "미리보기"; !item.theme.paid -> "무료"; item.owned -> "보유 중"; else -> item.price ?: item.theme.fallbackPrice.orEmpty() }, style = t(12.sp, ScrFixed.accent))
+            Text(when { item.applied -> "✓ 적용 중"; !item.theme.paid -> "무료"; item.owned -> "보유 중"; else -> item.price ?: item.theme.fallbackPrice.orEmpty() }, style = t(12.sp, ScrFixed.accent))
         }
     }
 }

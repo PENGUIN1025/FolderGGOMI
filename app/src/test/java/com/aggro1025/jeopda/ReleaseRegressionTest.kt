@@ -188,6 +188,43 @@ class ReleaseRegressionTest {
         assertEquals("example.notes", prefs.slotPackage(18))
     }
 
+    @Test fun starlightThemesUseExistingPremiumOwnershipInBothBuildTypes() {
+        val prefs = AppPrefs(context)
+        val products = mapOf(
+            FolderTheme.STAR_FRIEND to "theme_star_friend",
+            FolderTheme.STAR_NAP to "theme_star_nap",
+            FolderTheme.STAR_STORY to "theme_star_story",
+            FolderTheme.STAR_CATCH to "theme_star_catch",
+        )
+        val existingOwned = FolderTheme.entries.filter { !it.starlight }.mapNotNull { it.productId }.toSet()
+        try {
+            for ((theme, product) in products) {
+                assertEquals(product, theme.productId)
+                assertEquals("₩4,900", theme.fallbackPrice)
+                assertTrue(theme.paid)
+                assertTrue(product in RefillBilling.THEME_PRODUCTS)
+                prefs.themeId = theme.id
+                prefs.ownedProducts = existingOwned
+                assertEquals(BuildConfig.DEBUG, FolderTheme.owned(prefs, theme))
+                assertEquals(if (BuildConfig.DEBUG) theme else FolderTheme.CLASSIC, FolderTheme.current(prefs))
+
+                prefs.ownedProducts = existingOwned + product
+                assertTrue(FolderTheme.owned(prefs, theme))
+                assertEquals(theme, FolderTheme.current(AppPrefs(context)))
+                assertEquals(RefillBilling.Result.THEME_OWNED,
+                    RefillBilling.outcome(setOf(product), emptySet(), prefs.ownedProducts, emptySet(), false))
+                assertTrue(FolderTheme.entries.filter { it.productId in existingOwned }
+                    .all { FolderTheme.owned(prefs, it) })
+                for (other in products.keys - theme) {
+                    assertEquals(BuildConfig.DEBUG, FolderTheme.owned(prefs, other))
+                }
+            }
+        } finally {
+            prefs.themeId = FolderTheme.CLASSIC.id
+            prefs.ownedProducts = emptySet()
+        }
+    }
+
     @Test fun retiredTigerThemeRemainsAvailableToPastBuyers() {
         val prefs = AppPrefs(context)
         val tiger = FolderTheme.NAJEON_TIGER
