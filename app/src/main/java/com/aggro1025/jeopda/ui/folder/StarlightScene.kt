@@ -135,7 +135,10 @@ private class TravelScene(val theme: FolderTheme) {
         .clamped(14f + design.moonRadius, 346f - design.moonRadius,
             topEdge + design.moonRadius + 4f, 176f)
     val planetHome get() = keepPlanetInside(bodyTop(design.planet, if (theme == FolderTheme.STAR_STORY) 12f else 23f))
-    fun cloudPosition(index: Int) = sky(design.clouds[index]) + (cloudShifts[index] ?: Offset.Zero)
+    fun cloudPosition(index: Int): Offset {
+        val drift = sin(time * .65f + index * 1.4f) * if (theme == FolderTheme.STAR_NAP) 5f else 3f
+        return sky(design.clouds[index]) + (cloudShifts[index] ?: Offset.Zero) + Offset(drift, 0f)
+    }
 
     fun planetPosition(): Offset {
         val release = planetRelease ?: return planetHome + planetOffset
@@ -468,7 +471,7 @@ private fun DrawScope.drawTravelScene(scene: TravelScene, artwork: TravelCharact
     val ground = theme.starlightColors.ground
     repeat(37) { i ->
         val p = Offset(12f + (i * 71 % 339), 9f + (i * 47 % 155))
-        drawCircle(Cream.copy(alpha = 0.28f + 0.23f * sin(time * 1.8f + i)), if (i % 6 == 0) 1.7f else 0.9f, p)
+        drawCircle(Cream.copy(alpha = 0.32f + 0.28f * sin(time * 1.8f + i)), if (i % 6 == 0) 1.7f else 0.9f, p)
     }
     scene.design.clouds.indices.forEach { index ->
         val center = scene.cloudPosition(index)
@@ -482,8 +485,8 @@ private fun DrawScope.drawTravelScene(scene: TravelScene, artwork: TravelCharact
     }
     scene.design.stars.forEachIndexed { i, point ->
         val p = scene.sky(point)
-        val r = (if (i % 2 == 0) 8f else 5f) + sin(time * 2f + i) * 1.4f
-        drawCircle(Gold.copy(alpha = .09f), r * 1.9f, p)
+        val r = (if (i % 2 == 0) 8f else 5f) + sin(time * 2f + i) * 2.0f
+        drawCircle(Gold.copy(alpha = .12f + .05f * sin(time * 2f + i)), r * 1.9f, p)
         star(p, r, Gold, if (i % 2 == 0) 5 else 4)
     }
     val moonAge = scene.moonlight?.age(time) ?: 2f
@@ -537,7 +540,7 @@ private fun DrawScope.drawTravelScene(scene: TravelScene, artwork: TravelCharact
         scene.propAge(Layer.BOOK), scene.boyReaction?.age(time) ?: 5f)
     if (nap && scene.asleep) {
         repeat(3) { i ->
-            val at = Offset(250f + i * 9f, 154f - i * 8f - sin(time * 2 + i) * 3)
+            val at = Offset(250f + i * 9f, 154f - i * 8f - sin(time * 2 + i) * 5)
             drawLine(Cream, at, at + Offset(6f, 0f), 1.2f)
             drawLine(Cream, at + Offset(6f, 0f), at + Offset(0f, 5f), 1.2f)
             drawLine(Cream, at + Offset(0f, 5f), at + Offset(6f, 5f), 1.2f)
@@ -545,7 +548,7 @@ private fun DrawScope.drawTravelScene(scene: TravelScene, artwork: TravelCharact
     }
     if (catch) {
         val point = scene.gift + Offset(if (pawAge < .65f) sin(pawAge * 16f) * (1f - pawAge) * 11f else 0f, 0f)
-        val glow = 27f + sin(time * 3f) * 2
+        val glow = 27f + sin(time * 2.4f) * 4
         drawCircle(Brush.radialGradient(listOf(Gold.copy(alpha = .56f), Color.Transparent),
             center = point, radius = glow), glow, point)
         if (!scene.holding) repeat(5) { i ->
@@ -598,7 +601,7 @@ private fun DrawScope.planet(scene: TravelScene) {
     val tilt = if (age < 1f) 25f * sin(age * 13f) * (1f - age) else 0f
     withTransform({
         translate(p.x, p.y)
-        rotate(-19f + tilt, Offset.Zero)
+        rotate(-19f + sin(time * .9f) * 3.5f + tilt, Offset.Zero)
         scale(scene.design.planetScale, scene.design.planetScale, Offset.Zero)
     }) {
         if (scene.theme == FolderTheme.STAR_STORY) {
@@ -638,7 +641,7 @@ private fun DrawScope.planet(scene: TravelScene) {
         FolderTheme.STAR_STORY -> {
             val q = p + Offset(12f, -27f)
             val propAge = scene.propAge(Layer.FLAG)
-            val flutter = sin(time * 3f) * 2 + if (propAge < .8f) sin(propAge * 32) * 7 else 0f
+            val flutter = sin(time * 3f) * 4 + if (propAge < .8f) sin(propAge * 32) * 7 else 0f
             drawLine(Ink, q + Offset(-2f, 10f), q + Offset(3f, -15f), 2f)
             shape(Color(0xFFF3A79C)) {
                 moveTo(q.x + 3, q.y - 15); quadraticTo(q.x + 13, q.y - 19 + flutter, q.x + 22, q.y - 13)
@@ -663,7 +666,7 @@ private fun DrawScope.flower(origin: Offset, age: Float, scale: Float = 1f) {
 
 private fun DrawScope.lantern(p: Offset, on: Boolean, time: Float) {
     if (on) {
-        drawCircle(Gold.copy(alpha = .17f), 36f + 3f * sin(time * 5), p + Offset(0f, 9f))
+        drawCircle(Gold.copy(alpha = .17f + .05f * sin(time * 2.4f)), 36f + 4f * sin(time * 2.4f), p + Offset(0f, 9f))
         drawCircle(Gold.copy(alpha = .22f), 23f, p + Offset(0f, 9f))
     }
     drawArc(Cream, 180f, 180f, false, p - Offset(6f, 17f), Size(12f, 13f), style = Stroke(2f))

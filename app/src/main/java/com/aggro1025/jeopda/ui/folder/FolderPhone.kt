@@ -191,22 +191,22 @@ fun FolderPhone(
     val displayWeight = if (imeVisible) 1f else 0.55f
     if (theme.starlight) {
         val ground = theme.starlightColors.ground
-        val tapedArtwork = scene
         val paperTint = androidx.compose.ui.graphics.lerp(ground, Color(0xFFE0E3F4), .24f)
-        val backdrop = if (tapedArtwork) Modifier.drawBehind { drawPaper(paperTint) } else Modifier.background(
-            Brush.verticalGradient(0f to Scr.wallTop, .50f to Scr.wallTop, .55f to ground, 1f to ground),
-        )
         Column(
-            Modifier.fillMaxSize().then(backdrop)
+            Modifier.fillMaxSize().drawBehind { drawPaper(paperTint) }
                 .homeSafeDrawingPadding(applyInsets),
         ) {
             val skyTop = Scr.wallTop
             val skyBottom = Scr.wallBottom
             Box(Modifier.weight(displayWeight).fillMaxWidth()
-                    .then(if (tapedArtwork) Modifier.moonTapePanel() else Modifier)
+                    .moonTapePanel()
                 .background(Brush.verticalGradient(listOf(skyTop, skyBottom)))) {
                 if (scene) StarlightBackdrop(theme, Modifier.matchParentSize())
-                Column(Modifier.fillMaxSize()) {
+                // Keep the submenu controls inside the same cut-paper edge used by Home.
+                val contentInsets = if (scene) Modifier else Modifier.padding(
+                    start = 12.dp, end = 12.dp, top = 4.dp, bottom = 10.dp,
+                )
+                Column(Modifier.fillMaxSize().then(contentInsets)) {
                     if (!scene) StatusBar()
                     if (title != null) Text(title, style = scrText(17.sp, weight = FontWeight.Bold),
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp))

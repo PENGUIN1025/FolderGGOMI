@@ -67,6 +67,40 @@ class ScreenshotTest {
 
     @Test fun home() = shoot("1_home", Screen.Home)
 
+    @Test fun starlightMenuKeepsHomePaperMargins() {
+        val themes = com.aggro1025.jeopda.ui.theme.FolderTheme.entries.filter { it.starlight }
+        val theme = mutableStateOf(themes.first())
+        val screen = mutableStateOf<Screen>(Screen.Home)
+        shootContent("starlight_menu_initial") {
+            com.aggro1025.jeopda.ui.theme.ProvideFolderTheme(theme.value) {
+                if (screen.value == Screen.Home) {
+                    com.aggro1025.jeopda.ui.folder.FolderPhone(null,
+                        com.aggro1025.jeopda.ui.folder.SoftLabels("해제", "메뉴", "설정"), {}, scene = true) {
+                        com.aggro1025.jeopda.ui.folder.HomeDisplay(3, true, {}, animateScene = false)
+                    }
+                } else PreviewScreen(screen.value)
+            }
+        }
+        for (item in themes) {
+            compose.runOnIdle { theme.value = item; screen.value = Screen.Home }
+            capture("${item.id}_home")
+            compose.runOnIdle { screen.value = Screen.Menu() }
+            capture("${item.id}_menu")
+            val home = android.graphics.BitmapFactory.decodeFile("build/screenshots/${item.id}_home.png")
+            val menu = android.graphics.BitmapFactory.decodeFile("build/screenshots/${item.id}_menu.png")
+            try {
+                val x = home.width / 100
+                val y = home.height / 4
+                assertEquals("${item.id}: left paper margin", home.getPixel(x, y), menu.getPixel(x, y))
+                assertEquals("${item.id}: right paper margin", home.getPixel(home.width - 1 - x, y),
+                    menu.getPixel(menu.width - 1 - x, y))
+            } finally {
+                home.recycle()
+                menu.recycle()
+            }
+        }
+    }
+
     // 유료 테마: 구름 고양이
     private fun shootCat(name: String, screen: Screen) = shootContent(name) {
         com.aggro1025.jeopda.ui.theme.ProvideFolderTheme(com.aggro1025.jeopda.ui.theme.FolderTheme.CLOUD_CAT) { PreviewScreen(screen) }

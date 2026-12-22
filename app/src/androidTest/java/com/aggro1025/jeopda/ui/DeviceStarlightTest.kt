@@ -24,6 +24,9 @@ import androidx.compose.ui.test.swipe
 import com.aggro1025.jeopda.ui.folder.StarlightScene
 import com.aggro1025.jeopda.ui.folder.FolderKey
 import com.aggro1025.jeopda.ui.folder.FolderPhone
+import com.aggro1025.jeopda.ui.folder.HomeDisplay
+import com.aggro1025.jeopda.ui.folder.PreviewScreen
+import com.aggro1025.jeopda.ui.folder.Screen
 import com.aggro1025.jeopda.ui.folder.SoftLabels
 import com.aggro1025.jeopda.ui.settings.ThemeItem
 import com.aggro1025.jeopda.ui.settings.ThemeScreen
@@ -37,6 +40,45 @@ import org.junit.Test
 @OptIn(ExperimentalTestApi::class)
 class DeviceStarlightTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @Test fun menuKeepsTheHomePaperFrame() {
+        val selected = mutableStateOf(FolderTheme.STAR_FRIEND)
+        val screen = mutableStateOf<Screen>(Screen.Home)
+        compose.setContent {
+            ProvideFolderTheme(selected.value) {
+                if (screen.value == Screen.Home) {
+                    FolderPhone(null, SoftLabels("해제", "메뉴", "설정"), { screen.value = Screen.Menu() }, scene = true) {
+                        HomeDisplay(3, true, {}, animateScene = false)
+                    }
+                } else PreviewScreen(screen.value)
+            }
+        }
+        fun capture(name: String): android.graphics.Bitmap = compose.runOnIdle {
+            val view = compose.activity.window.decorView
+            val bitmap = android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
+            view.draw(android.graphics.Canvas(bitmap))
+            compose.activity.openFileOutput("$name.png", android.content.Context.MODE_PRIVATE).use {
+                bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+            }
+            bitmap
+        }
+        for (theme in FolderTheme.entries.filter { it.starlight }) {
+            compose.runOnIdle { selected.value = theme; screen.value = Screen.Home }
+            val home = capture("${theme.id}_home")
+            compose.runOnIdle { screen.value = Screen.Menu() }
+            val menu = capture("${theme.id}_menu")
+            try {
+                assertFalse("${theme.id}: menu is visible", home.sameAs(menu))
+                val x = home.width / 100
+                val y = home.height / 4
+                assertEquals(theme.id, home.getPixel(x, y), menu.getPixel(x, y))
+                assertEquals(theme.id, home.getPixel(home.width - 1 - x, y), menu.getPixel(menu.width - 1 - x, y))
+            } finally {
+                home.recycle()
+                menu.recycle()
+            }
+        }
+    }
 
     @Test fun eachSceneReactsToItsPropsAndSharedGestures() {
         val selected = mutableStateOf(FolderTheme.STAR_FRIEND)

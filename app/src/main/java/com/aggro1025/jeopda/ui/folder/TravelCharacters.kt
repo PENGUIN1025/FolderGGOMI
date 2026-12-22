@@ -83,13 +83,15 @@ internal class TravelCharacters private constructor(
         val progress = (boyReactionAge / .66f).coerceIn(0f, 1f)
         val reaction = if (progress < 1f) sin(progress * kotlin.math.PI).toFloat() else 0f
         val scarfFlick = if (progress < 1f) sin(progress * kotlin.math.PI * 2f).toFloat() * reaction * 3.2f else 0f
+        val boySleeping = nap && asleep
+        val boyBlink = !boySleeping && (time % 3.9f > 3.68f || boyReactionAge in .13f..0.23f)
         val boyRegions = buildList {
-            val blink = !nap && (time % 5.8f > 5.66f || boyReactionAge in .13f..0.23f)
+            val blink = boyBlink
             boy.eyes.forEach { eye ->
                 add(Region(eye, Offset(.061f, .071f), if (blink || nap && asleep) Offset.Zero else eyes * .83f,
                     blink = blink))
             }
-            add(Region(boy.scarfOrTail, Offset(.30f, .23f), Offset(0f, sin(time * 2.1f) * 1.8f + scarfFlick)))
+            add(Region(boy.scarfOrTail, Offset(.30f, .23f), Offset(0f, sin(time * 2.1f) * (if (boySleeping) 2.2f else 3.8f) + scarfFlick)))
             if (yawning) add(Region(Offset(.54f, .43f), Offset(.17f, .18f), Offset(1.4f, -2.8f)))
             if (story && boy.handOrPage != null) {
                 val turn = if (pageAge < .5f) sin(pageAge * 6.28f) * 3.1f else 0f
@@ -103,11 +105,11 @@ internal class TravelCharacters private constructor(
             fox.eyes.forEach { eye ->
                 val sleeping = nap && asleep || story
                 add(Region(eye, Offset(.077f, .07f), if (sleeping) Offset.Zero else eyes * .75f,
-                    blink = !story && !nap && (petting || time % 4.8f > 4.66f)))
+                    blink = !sleeping && (petting || time % 4.6f > 4.38f)))
             }
-            fox.ear?.let { add(Region(it, Offset(.20f, .24f), Offset(sin(time * 13f) * if (petting) 2.1f else .20f, 0f))) }
+            fox.ear?.let { add(Region(it, Offset(.20f, .24f), Offset(if (petting) sin(time * 13f) * 2.1f else sin(time * 3.4f) * .85f, 0f))) }
             add(Region(fox.scarfOrTail, Offset(.30f, .30f),
-                Offset(0f, sin(time * if (petting) 11f else 2.2f) * if (petting) 4.1f else .9f)))
+                Offset(0f, sin(time * if (petting) 11f else 2.2f) * if (petting) 4.1f else 2.5f)))
             if (catch && pawAge < .68f && fox.handOrPage != null) {
                 val reach = sin(pawAge / .68f * kotlin.math.PI).toFloat()
                 add(Region(fox.handOrPage, Offset(.24f, .20f), Offset(-4.8f * reach, -5.2f * reach)))
@@ -120,11 +122,21 @@ internal class TravelCharacters private constructor(
         }
         val foxFrame = if (!asleep && !petting) awakeFoxSprite ?: foxSprite else foxSprite
         val feet = boy.origin + Offset(boy.height * .45f, boy.height - 2f)
+        // Anchor the relaxed idle motion at the characters' feet so the painted
+        // poses stay on the ground instead of floating up and down.
+        val boyBreath = sin(time * 1.7f) * (if (boySleeping) .026f else .018f)
+        val boySway = if (boySleeping) 0f else sin(time * 1.2f) * 1.8f
         scope.withTransform({
             translate(0f, -reaction * 2.6f)
-            rotate(reaction * -5.2f, feet)
+            rotate(boySway - reaction * 5.2f, feet)
+            scale(1f, 1f + boyBreath, feet)
         }) { boyFrame.draw(this, boyRegions) }
-        foxFrame.draw(scope, foxRegions)
+
+        val foxFeet = fox.origin + Offset(fox.height * .5f, fox.height - 2f)
+        val foxBreath = sin(time * 1.9f) * (if (story || boySleeping) .036f else .024f)
+        scope.withTransform({
+            scale(1f, 1f + foxBreath, foxFeet)
+        }) { foxFrame.draw(this, foxRegions) }
     }
 
     companion object {
