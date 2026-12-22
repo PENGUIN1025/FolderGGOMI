@@ -32,10 +32,10 @@ enum class FolderTheme(val id: String, val label: String, val productId: String?
 
     val starlightColors: StarlightColors
         get() = when (this) {
-            STAR_NAP -> StarlightColors(Color(0xFF655989), Color(0xFFE8A294), Color(0xFF756384))
-            STAR_STORY -> StarlightColors(Color(0xFF5B6C9C), Color(0xFF9EA8CB), Color(0xFF646F99))
-            STAR_CATCH -> StarlightColors(Color(0xFF254656), Color(0xFF54767C), Color(0xFF4B6C70))
-            else -> StarlightColors(Color(0xFF384664), Color(0xFF546384), Color(0xFF666B96))
+            STAR_NAP -> StarlightColors(Color(0xFF655989), Color(0xFFE8A294), Color(0xFF756384), Color(0xFF51466E), Color(0xFF795061))
+            STAR_STORY -> StarlightColors(Color(0xFF5B6C9C), Color(0xFF9EA8CB), Color(0xFF646F99), Color(0xFF46557D), Color(0xFF505D84))
+            STAR_CATCH -> StarlightColors(Color(0xFF254656), Color(0xFF54767C), Color(0xFF4B6C70), Color(0xFF23424E), Color(0xFF365A5E))
+            else -> StarlightColors(Color(0xFF384664), Color(0xFF546384), Color(0xFF666B96), Color(0xFF303D5B), Color(0xFF465677))
         }
 
     val character: Boolean get() = this == KKOMI || this == KKODOL || this == KKOMI_DUO
@@ -66,7 +66,7 @@ enum class FolderTheme(val id: String, val label: String, val productId: String?
     }
 }
 
-data class StarlightColors(val sky: Color, val horizon: Color, val ground: Color)
+data class StarlightColors(val sky: Color, val horizon: Color, val ground: Color, val menuSky: Color, val menuHorizon: Color)
 
 val LocalFolderTheme = staticCompositionLocalOf { FolderTheme.CLASSIC }
 
@@ -81,8 +81,9 @@ fun ProvideFolderTheme(theme: FolderTheme, content: @androidx.compose.runtime.Co
             theme == FolderTheme.LITTLE_GHOST -> com.aggro1025.jeopda.ui.ClassicScr.copy(wallTop = androidx.compose.ui.graphics.Color(0xFF242447), wallBottom = androidx.compose.ui.graphics.Color(0xFF101126), accent = androidx.compose.ui.graphics.Color(0xFFB8ACF0), accentDeep = androidx.compose.ui.graphics.Color(0xFF7770B5))
             theme.starlight -> com.aggro1025.jeopda.ui.ClassicScr.copy(
                 wallTop = theme.starlightColors.sky, wallBottom = theme.starlightColors.horizon,
-                text = Color(0xFFFFF0CF), dim = Color(0xFFFFE2C4),
-                accent = Color(0xFFFFD384), accentDeep = Color(0xFFE5A85E),
+                text = Color(0xFFFFF9F0), dim = Color(0xFFFFF1DB), faint = Color(0xFFE8DEEF),
+                accent = Color(0xFFFFE3AA), accentDeep = Color(0xFFE5A85E),
+                panel = Color(0x66171428),
             )
             theme.character -> if (theme == FolderTheme.KKODOL) com.aggro1025.jeopda.ui.NajeonScr.copy(wallTop = androidx.compose.ui.graphics.Color(0xFF292929), wallBottom = androidx.compose.ui.graphics.Color(0xFF292929)) else com.aggro1025.jeopda.ui.PearlScr.copy(wallTop = androidx.compose.ui.graphics.Color(0xFFFFFAF2), wallBottom = androidx.compose.ui.graphics.Color(0xFFFFFAF2), text = androidx.compose.ui.graphics.Color(0xFF242120), dim = androidx.compose.ui.graphics.Color(0xFF55504A))
             theme.cloud -> com.aggro1025.jeopda.ui.CloudCatScr

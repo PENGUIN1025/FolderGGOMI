@@ -2,8 +2,11 @@ package com.aggro1025.jeopda.ui.folder
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -13,12 +16,16 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.aggro1025.jeopda.ui.Scr
 import com.aggro1025.jeopda.ui.theme.CC
 import com.aggro1025.jeopda.ui.theme.FolderTheme
 import com.aggro1025.jeopda.ui.theme.InkStroke
@@ -35,6 +42,20 @@ internal fun isCatTheme(): Boolean = LocalFolderTheme.current.cloud
 /** 칸·버튼 테두리 모양: 0 없음, 1 손그림 펜 선(구름), 2 가는 자개 선(나전칠기) */
 @Composable
 internal fun frameStyle(): Int = LocalFolderTheme.current.let { if (it.cloud) 1 else if (it.najeon) 2 else 0 }
+
+/** Selected controls retain readable text against the Starlight palette. */
+@Composable
+internal fun Modifier.folderChoiceBackground(radius: Dp, selected: Boolean, seed: Int = 0): Modifier {
+    val theme = LocalFolderTheme.current
+    if (theme.starlight && selected) {
+        val colors = theme.starlightColors
+        val fill = lerp(colors.menuSky, Color(0xFF181423), .35f)
+        return background(fill).border(1.5.dp, Scr.accent, RoundedCornerShape(radius))
+    }
+    val brush = if (selected) Brush.verticalGradient(listOf(Scr.accent, Scr.accentDeep))
+        else Brush.verticalGradient(listOf(Scr.panel, Scr.panel))
+    return background(brush).inkFrame(frameStyle(), radius, strong = selected, seed = seed)
+}
 
 private fun roundRectPath(w: Float, h: Float, r: Float, inset: Float = 1f) =
     Path().apply { addRoundRect(RoundRect(inset, inset, w - inset, h - inset, CornerRadius(r))) }

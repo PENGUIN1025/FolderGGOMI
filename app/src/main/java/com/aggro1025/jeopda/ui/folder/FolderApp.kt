@@ -407,7 +407,9 @@ private fun MenuCell(entry: MenuEntry, shortcut: Int, selected: Boolean, modifie
     val base = modifier.padding(3.dp).clip(shape)
     val fs = frameStyle()
     val framed = if (selected) {
-        base
+        if (com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current.starlight) {
+            base.folderChoiceBackground(12.dp, true, entry.slot)
+        } else base
             .background(Brush.verticalGradient(listOf(Scr.accent.copy(alpha = 0.4f), Scr.accentDeep.copy(alpha = 0.2f))))
             .then(if (fs != 0) Modifier.inkFrame(fs, 12.dp, strong = true, seed = entry.slot) else Modifier.border(2.dp, Scr.accent, shape))
     } else {
@@ -506,7 +508,7 @@ private fun ListRow(
 ) {
     val shape = RoundedCornerShape(8.dp)
     val base = Modifier.fillMaxWidth().padding(vertical = 2.dp).clip(shape)
-    val bar = if (selected) base.background(Brush.verticalGradient(listOf(Scr.accent, Scr.accentDeep))).inkFrame(frameStyle(), 8.dp, strong = true, seed = number) else base
+    val bar = if (selected) base.folderChoiceBackground(8.dp, true, number) else base
     Row(
         bar
             .clickable(onClick = onClick)
@@ -824,11 +826,7 @@ private fun Chip(text: String, selected: Boolean = false, onClick: () -> Unit) {
         style = scrText(13.sp, weight = if (selected) FontWeight.Bold else FontWeight.Normal),
         modifier = Modifier
             .clip(RoundedCornerShape(14.dp))
-            .background(
-                if (selected) Brush.verticalGradient(listOf(Scr.accent, Scr.accentDeep))
-                else Brush.verticalGradient(listOf(Scr.panel, Scr.panel)),
-            )
-            .inkFrame(frameStyle(), 14.dp, strong = selected, seed = text.length)
+            .folderChoiceBackground(14.dp, selected, text.length)
             .clickable(onClick = onClick)
             .padding(horizontal = 11.dp, vertical = 5.dp),
     )
@@ -839,11 +837,7 @@ private fun Button(text: String, modifier: Modifier, primary: Boolean, onClick: 
     Box(
         modifier
             .clip(RoundedCornerShape(10.dp))
-            .background(
-                if (primary) Brush.verticalGradient(listOf(Scr.accent, Scr.accentDeep))
-                else Brush.verticalGradient(listOf(Scr.panel, Scr.panel)),
-            )
-            .inkFrame(frameStyle(), 10.dp, strong = primary, seed = text.length + 3)
+            .folderChoiceBackground(10.dp, primary, text.length + 3)
             .clickable(onClick = onClick)
             .padding(vertical = 11.dp),
         contentAlignment = Alignment.Center,

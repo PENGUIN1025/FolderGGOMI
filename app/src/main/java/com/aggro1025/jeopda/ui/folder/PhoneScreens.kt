@@ -32,7 +32,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -296,7 +295,7 @@ private fun CenterNote(text: String) {
 @Composable
 private fun ContactRow(c: Contact, selected: Boolean, onClick: () -> Unit) {
     val base = Modifier.fillMaxWidth().padding(vertical = 1.dp).clip(RoundedCornerShape(8.dp))
-    val bar = if (selected) base.background(Brush.verticalGradient(listOf(Scr.accent, Scr.accentDeep))).inkFrame(frameStyle(), 8.dp, strong = true) else base
+    val bar = if (selected) base.folderChoiceBackground(8.dp, true) else base
     Row(
         bar.clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,

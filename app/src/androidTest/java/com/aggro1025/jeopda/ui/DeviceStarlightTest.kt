@@ -3,6 +3,7 @@ package com.aggro1025.jeopda.ui
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
@@ -40,6 +41,59 @@ import org.junit.Test
 @OptIn(ExperimentalTestApi::class)
 class DeviceStarlightTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @Test fun idleAnimationMovesSkyAndCharactersWithoutTouch() {
+        val selected = mutableStateOf(FolderTheme.STAR_FRIEND)
+        val animated = mutableStateOf(true)
+        compose.mainClock.autoAdvance = false
+        compose.setContent { StarlightScene(selected.value, Modifier.fillMaxSize(), animated.value) }
+
+        fun capture(): android.graphics.Bitmap = compose.runOnIdle {
+            val view = compose.activity.window.decorView
+            android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888).also {
+                view.draw(android.graphics.Canvas(it))
+            }
+        }
+        fun changed(a: android.graphics.Bitmap, b: android.graphics.Bitmap, top: Int, bottom: Int): Boolean {
+            for (y in top until bottom step 4) {
+                for (x in a.width / 10 until a.width * 9 / 10 step 4) {
+                    if (a.getPixel(x, y) != b.getPixel(x, y)) return true
+                }
+            }
+            return false
+        }
+        for (theme in FolderTheme.entries.filter { it.starlight }) {
+            compose.runOnIdle { selected.value = theme }
+            compose.mainClock.advanceTimeBy(200)
+            val first = capture()
+            compose.mainClock.advanceTimeBy(1400)
+            val second = capture()
+            try {
+                assertEquals("${theme.id}: sky animates", true, changed(first, second, first.height / 5, first.height * 2 / 3))
+                assertEquals("${theme.id}: characters animate", true, changed(first, second, first.height * 3 / 4, first.height * 19 / 20))
+                compose.activity.openFileOutput("${theme.id}_idle_1.png", android.content.Context.MODE_PRIVATE).use {
+                    first.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+                }
+                compose.activity.openFileOutput("${theme.id}_idle_2.png", android.content.Context.MODE_PRIVATE).use {
+                    second.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+                }
+            } finally {
+                first.recycle()
+                second.recycle()
+            }
+        }
+        compose.runOnIdle { animated.value = false }
+        compose.mainClock.advanceTimeBy(100)
+        val paused = capture()
+        compose.mainClock.advanceTimeBy(1400)
+        val later = capture()
+        try {
+            assertEquals("paused scene stays still", true, paused.sameAs(later))
+        } finally {
+            paused.recycle()
+            later.recycle()
+        }
+    }
 
     @Test fun menuKeepsTheHomePaperFrame() {
         val selected = mutableStateOf(FolderTheme.STAR_FRIEND)

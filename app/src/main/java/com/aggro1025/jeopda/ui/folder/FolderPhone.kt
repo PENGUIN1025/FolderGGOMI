@@ -130,6 +130,7 @@ internal fun Modifier.homeSafeDrawingPadding(applyInsets: Boolean): Modifier {
 data class SoftLabels(val left: String = "", val center: String = "", val right: String = "")
 
 private val TextShadow = Shadow(Color(0xB3000000), Offset(0f, 2f), 4f)
+private val StarlightTextShadow = Shadow(Color(0xD91A1524), Offset(0f, 1f), 3f)
 
 /** 배경화면 위 글자 (그림자로 어느 배경에서도 읽히게) */
 @Composable
@@ -144,7 +145,7 @@ fun scrText(size: TextUnit, color: Color = Scr.text, weight: FontWeight = FontWe
         fontSize = size,
         color = color,
         fontWeight = weight,
-        shadow = if (flatText) null else TextShadow,
+        shadow = if (theme.starlight) StarlightTextShadow else if (flatText) null else TextShadow,
     )
 }
 
@@ -196,12 +197,17 @@ fun FolderPhone(
             Modifier.fillMaxSize().drawBehind { drawPaper(paperTint) }
                 .homeSafeDrawingPadding(applyInsets),
         ) {
-            val skyTop = Scr.wallTop
-            val skyBottom = Scr.wallBottom
+            val skyTop = if (scene) Scr.wallTop else theme.starlightColors.menuSky
+            val skyBottom = if (scene) Scr.wallBottom else theme.starlightColors.menuHorizon
             Box(Modifier.weight(displayWeight).fillMaxWidth()
                     .moonTapePanel()
                 .background(Brush.verticalGradient(listOf(skyTop, skyBottom)))) {
-                if (scene) StarlightBackdrop(theme, Modifier.matchParentSize())
+                if (scene) {
+                    StarlightBackdrop(theme, Modifier.matchParentSize())
+                    Box(Modifier.matchParentSize().background(Brush.verticalGradient(
+                        0f to Color(0x5516192C), .14f to Color(0x3316192C), .30f to Color.Transparent,
+                    )))
+                }
                 // Keep the submenu controls inside the same cut-paper edge used by Home.
                 val contentInsets = if (scene) Modifier else Modifier.padding(
                     start = 12.dp, end = 12.dp, top = 4.dp, bottom = 10.dp,
