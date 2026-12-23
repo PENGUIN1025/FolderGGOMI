@@ -107,9 +107,13 @@ internal fun GameHub(screen: Screen.Games, onScreen: (Screen) -> Unit, router: K
     }
 }
 
+/** 게임 중 일시정지 창이 열려 있는지. 열려 있으면 타이머·컴퓨터 차례·움직임이 모두 멈춘다 */
+private val LocalGamePause = compositionLocalOf<MutableState<Boolean>> { mutableStateOf(false) }
+
 @Composable
 internal fun PlayGameScreen(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, router: KeyRouter) {
-    key(screen.game, screen.difficulty, screen.round) {
+    val pause = remember(screen) { mutableStateOf(false) }
+    CompositionLocalProvider(LocalGamePause provides pause) { key(screen.game, screen.difficulty, screen.round) {
         when (screen.game) {
             GameKind.GOMOKU -> GomokuGame(screen, onScreen, router)
             GameKind.CHESS -> ChessGame(screen, onScreen, router)
@@ -117,23 +121,58 @@ internal fun PlayGameScreen(screen: Screen.PlayGame, onScreen: (Screen) -> Unit,
             GameKind.SUDOKU -> SudokuGame(screen, onScreen, router)
             GameKind.BLOCKS -> BlocksGame(screen, onScreen, router)
         }
-    }
+    } }
 }
+
+private val pauseChoices = listOf("계속하기", "다시 시작", "게임 목록으로")
 
 @Composable
 private fun GameFrame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, router: KeyRouter,
                       center: String, onGameKey: (FolderKey) -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    val pause = LocalGamePause.current
+    var choice by remember { mutableIntStateOf(0) }
+    fun choose(index: Int) {
+        when (index) {
+            0 -> pause.value = false
+            1 -> onScreen(screen.copy(round = screen.round + 1))
+            else -> onScreen(Screen.Games(screen.returnSlot, screen.game.ordinal, screen.difficulty))
+        }
+    }
     val onKey: (FolderKey) -> Unit = { key ->
-        when (key) {
-            FolderKey.SOFT_RIGHT, FolderKey.END -> onScreen(Screen.Games(screen.returnSlot, screen.game.ordinal, screen.difficulty))
+        if (pause.value) when {
+            key == FolderKey.SOFT_RIGHT || key == FolderKey.END -> pause.value = false
+            key == FolderKey.UP -> choice = Math.floorMod(choice - 1, pauseChoices.size)
+            key == FolderKey.DOWN -> choice = (choice + 1) % pauseChoices.size
+            key == FolderKey.OK || key == FolderKey.SOFT_LEFT -> choose(choice)
+            key.digit in 1..pauseChoices.size -> choose(key.digit!! - 1)
+        } else when (key) {
+            // 뒤로: 바로 나가지 않고 일시정지 창을 연다
+            FolderKey.SOFT_RIGHT, FolderKey.END -> { choice = 0; pause.value = true }
             FolderKey.SOFT_LEFT -> onScreen(screen.copy(round = screen.round + 1))
             else -> onGameKey(key)
         }
     }
     BindKeys(router, onKey)
-    FolderPhone("${screen.game.title} · ${screen.difficulty.label}", SoftLabels("다시", center, "뒤로"), onKey) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 3.dp), horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp), content = content)
+    val labels = if (pause.value) SoftLabels("선택", "선택", "계속") else SoftLabels("다시", center, "뒤로")
+    FolderPhone("${screen.game.title} · ${screen.difficulty.label}", labels, onKey) {
+        Box(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 3.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp), content = content)
+            if (pause.value) {
+                Box(Modifier.matchParentSize().background(Color(0xD90E1620)).clickable { }, contentAlignment = Alignment.Center) {
+                    Column(Modifier.fillMaxWidth(.78f), horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("일시정지", style = scrText(20.sp, weight = FontWeight.Bold))
+                        Text("${screen.game.title} · ${screen.difficulty.label}", style = scrText(12.sp, Scr.dim))
+                        pauseChoices.forEachIndexed { i, label ->
+                            Text("${i + 1}  $label", style = scrText(15.sp, weight = FontWeight.Bold), textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).folderChoiceBackground(10.dp, i == choice)
+                                    .clickable { choose(i) }.padding(vertical = 10.dp))
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -293,9 +332,11 @@ private fun GomokuGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
         }
         turn = 3 - color
     }
+    // 입력 순간의 차례를 직접 읽는다 (그릴 때 계산한 값을 붙잡지 않게)
+    fun humanTurn(): Boolean = mode == GomokuMode.SOLO || turn == (if (mode == GomokuMode.BLACK) 1 else 2)
     fun startOrPlace(p: Cell) {
         if (!started && mode == GomokuMode.WHITE) started = true
-        else if (myTurn) place(p, turn)
+        else if (humanTurn()) place(p, turn)
     }
     // The player confirms the mode before the computer is allowed to make its opening move.
     fun switchMode() { if (!started && result == null) mode = GomokuMode.entries[(mode.ordinal + 1) % GomokuMode.entries.size] }
@@ -429,19 +470,24 @@ private fun ChessGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, route
         promotion = emptyList()
         hint = null
     }
+    // 터치·키 입력은 화면을 그릴 때 계산한 값이 아니라 그 순간의 판을 직접 읽는다
+    // (함수 참조가 처음 판의 둘 수 있는 수 목록을 붙잡고 있으면 첫 수 이후 기물이 안 움직였다)
+    fun ended(now: ChessRules.Position): Boolean = ChessRules.legalMoves(now).isEmpty() || now.halfMoves >= 100 ||
+        history.count { it == now.key() } >= 3 || ChessRules.insufficient(now)
     fun pick(p: Cell) {
         cursor = p
-        if (!myTurn || result != null || promotion.isNotEmpty()) return
+        val now = position
+        if (!(solo || now.turn == 1) || promotion.isNotEmpty() || ended(now)) return
         val index = p.index(8)
-        val choices = legal.filter { it.from == selected && it.to == index }
+        val choices = ChessRules.legalMoves(now).filter { it.from == selected && it.to == index }
         if (choices.size > 1) promotion = choices
         else if (choices.size == 1) play(choices.first())
-        else if (position.board[index] * position.turn > 0) selected = if (selected == index) null else index
+        else if (now.board[index] * now.turn > 0) selected = if (selected == index) null else index
         else selected = null
     }
     // 추천 수: 보통 난이도 컴퓨터가 내 편에서 고른 수를 화살표로 보여 준다 (3번)
     fun askHint() {
-        if (hints <= 0 || thinkingHint || hint != null || !myTurn || result != null) return
+        if (hints <= 0 || thinkingHint || hint != null || !(solo || position.turn == 1) || ended(position)) return
         thinkingHint = true
         val current = position
         scope.launch {
@@ -480,7 +526,7 @@ private fun ChessGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, route
         // 기보: 마지막 몇 수만 한 줄로
         val recent = record.withIndex().toList().takeLast(5).joinToString(" ") { (i, text) -> if (i % 2 == 0) "${i / 2 + 1}. $text" else text }
         Text(recent.ifEmpty { "기보가 여기에 적혀요" }, style = scrText(11.sp, Scr.dim), maxLines = 1, modifier = Modifier.fillMaxWidth())
-        GridBoard(8, 8, Modifier.weight(1f).fillMaxWidth(), ::pick) { s ->
+        GridBoard(8, 8, Modifier.weight(1f).fillMaxWidth(), { p -> pick(p) }) { s ->
             fun centerOf(i: Int) = Offset((i % 8 + .5f) * s, (i / 8 + .5f) * s)
             val move = lastMove
             val sliding = move != null && slide.value < 1f
@@ -692,8 +738,10 @@ private fun SudokuGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
     }
 }
 
+/** 게임이 움직여도 되는지: 화면이 앞에 있고 일시정지 창이 닫혀 있을 때 */
 @Composable
-private fun activeScreen(): Boolean = LocalLifecycleOwner.current.lifecycle.currentStateAsState().value.isAtLeast(Lifecycle.State.RESUMED)
+private fun activeScreen(): Boolean = LocalLifecycleOwner.current.lifecycle.currentStateAsState().value.isAtLeast(Lifecycle.State.RESUMED) &&
+    !LocalGamePause.current.value
 
 private fun direction(key: FolderKey): Cell? = when (key) {
     FolderKey.UP, FolderKey.D2 -> Cell(0, -1)

@@ -47,6 +47,51 @@ class MiniGameUiTest {
         compose.onNodeWithText("지금: 혼자 두기 · 흑백 모두").assertExists()
     }
 
+    @Test fun backOpensPauseWindowInsteadOfLeaving() {
+        val screen = mutableStateOf<Screen>(Screen.PlayGame(8, GameKind.SNAKE, GameDifficulty.EASY))
+        val router = KeyRouter()
+        compose.setContent { JeopdaTheme { FolderApp(screen.value, { screen.value = it }, previewMenu, PreviewActions, router, false) } }
+        compose.runOnIdle { router.dispatch(FolderKey.SOFT_RIGHT) }
+        compose.waitForIdle()
+        compose.onNodeWithText("일시정지").assertIsDisplayed()
+        capture("mini_game_pause")
+        org.junit.Assert.assertTrue(screen.value is Screen.PlayGame)
+        // 한 번 더 뒤로 = 계속하기
+        compose.runOnIdle { router.dispatch(FolderKey.SOFT_RIGHT) }
+        compose.waitForIdle()
+        compose.onAllNodesWithText("일시정지").assertCountEquals(0)
+        org.junit.Assert.assertTrue(screen.value is Screen.PlayGame)
+        compose.runOnIdle { router.dispatch(FolderKey.SOFT_RIGHT) }
+        compose.waitForIdle()
+        compose.onNodeWithText("3  게임 목록으로").performClick()
+        compose.waitForIdle()
+        org.junit.Assert.assertTrue(screen.value is Screen.Games)
+    }
+
+    @Test fun chessPiecesKeepMovingAfterTheFirstTurn() {
+        val screen = Screen.PlayGame(8, GameKind.CHESS, GameDifficulty.EASY)
+        val router = KeyRouter()
+        compose.setContent { JeopdaTheme { FolderApp(screen, {}, previewMenu, PreviewActions, router, false) } }
+        fun tap(x: Int, y: Int) {
+            compose.onNodeWithTag("mini_game_board").performTouchInput {
+                click(androidx.compose.ui.geometry.Offset((x + .5f) * width / 8f, (y + .5f) * height / 8f))
+            }
+            compose.waitForIdle()
+        }
+        fun waitFor(text: String) = compose.waitUntil(15_000) {
+            compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        tap(4, 6); tap(4, 4) // e2 → e4
+        waitFor("1. e4 ")
+        waitFor("내 차례")
+        // 예전에는 여기서부터 처음 판 기준으로 수를 찾아서 기물이 움직이지 않았다
+        tap(6, 7); tap(5, 5) // g1 → f3
+        waitFor("2. Nf3")
+        waitFor("내 차례")
+        tap(5, 7); tap(2, 4) // f1 → c4
+        waitFor("3. Bc4")
+    }
+
     @Test fun miniGameIconOpensAssignedMenuSlot() {
         val screen = mutableStateOf<Screen>(Screen.Menu(8))
         val menu = previewMenu.filterNot { it.slot == 8 } + MenuEntry(8, "미니게임", miniGames = true)
@@ -99,7 +144,12 @@ class MiniGameUiTest {
                 } finally { before.recycle(); after.recycle() }
             }
             capture("mini_game_${game.name.lowercase()}")
+            // 뒤로는 일시정지 창을 열고, 3번이 게임 목록으로 돌아간다
             compose.runOnIdle { router.dispatch(FolderKey.SOFT_RIGHT) }
+            compose.mainClock.advanceTimeBy(100)
+            compose.onNodeWithText("일시정지").assertIsDisplayed()
+            org.junit.Assert.assertTrue(screen.value is Screen.PlayGame)
+            compose.runOnIdle { router.dispatch(FolderKey.D3) }
             compose.mainClock.advanceTimeBy(100)
             compose.waitForIdle()
             org.junit.Assert.assertTrue(screen.value is Screen.Games)

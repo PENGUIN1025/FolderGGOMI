@@ -141,7 +141,10 @@ class MainActivity : ComponentActivity() {
         // 뒤로: 하위 화면이면 홈으로, 홈이면 아무것도 안 함 (런처는 닫히지 않는다)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (mode == Mode.FOLDER && screen != Screen.Home) {
+                if (mode == Mode.FOLDER && screen is Screen.PlayGame) {
+                    // 게임 중에는 바로 나가지 않고 일시정지 창을 열고 닫는다
+                    router.dispatch(FolderKey.SOFT_RIGHT)
+                } else if (mode == Mode.FOLDER && screen != Screen.Home) {
                     screen = when (val sc = screen) {
                         is Screen.UnlockInput -> if (sc.step == 1) sc.copy(step = 0) else Screen.UnlockMethod()
                         is Screen.UnlockWait, is Screen.UnlockAd, is Screen.Blocked -> Screen.Home

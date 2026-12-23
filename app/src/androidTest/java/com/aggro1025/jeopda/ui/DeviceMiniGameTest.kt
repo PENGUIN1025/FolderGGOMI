@@ -71,7 +71,9 @@ class DeviceMiniGameTest {
                 GameKind.SUDOKU -> press(FolderKey.D1)
                 GameKind.BLOCKS -> { press(FolderKey.OK); press(FolderKey.UP); press(FolderKey.OK) }
             }
-            press(FolderKey.SOFT_RIGHT)
+            press(FolderKey.SOFT_RIGHT) // 일시정지 창
+            assertTrue(current.value is Screen.PlayGame)
+            press(FolderKey.D3) // 게임 목록으로
             assertTrue(current.value is Screen.Games)
         }
         press(FolderKey.SOFT_RIGHT)
