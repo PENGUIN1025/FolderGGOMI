@@ -363,10 +363,12 @@ private fun DrawScope.drawCloudCat(art: CloudCatArt, st: CloudCatState, full: Bo
             }
         }
         if (!full) {
+            // 글자 화면에서는 가장자리 행성이 버튼·번호를 가리지 않게 반짝이처럼 옅게
+            val pa = 0.3f
             art.miniPlanets.forEach { p ->
-                drawPath(p.fill, p.color)
-                clipPath(p.fill) { drawPath(p.hatch, p.hatchColor, 0.42f) }
-                p.inks.forEach { it.draw(this, st.tick) }
+                drawPath(p.fill, p.color, pa)
+                clipPath(p.fill) { drawPath(p.hatch, p.hatchColor, 0.42f * pa) }
+                p.inks.forEach { it.draw(this, st.tick, alphaMul = pa) }
             }
             return@withTransform
         }

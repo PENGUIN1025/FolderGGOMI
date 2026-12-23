@@ -24,7 +24,6 @@ import com.aggro1025.jeopda.ui.theme.CloudCatScene
 import com.aggro1025.jeopda.ui.theme.FolderTheme
 import com.aggro1025.jeopda.ui.theme.NajeonSansuScene
 import com.aggro1025.jeopda.ui.theme.NajeonScene
-import com.aggro1025.jeopda.ui.theme.NajeonTigerScene
 import com.aggro1025.jeopda.ui.theme.ProvideFolderTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -47,7 +46,6 @@ class DeviceThemeMotionTest {
                             FolderTheme.LITTLE_GHOST -> GhostScene(modifier)
                             FolderTheme.CLOUD_CAT, FolderTheme.CLOUD_DOG -> CloudCatScene(modifier)
                             FolderTheme.NAJEON_CRANE -> NajeonScene(modifier)
-                            FolderTheme.NAJEON_TIGER -> NajeonTigerScene(modifier)
                             FolderTheme.NAJEON_SANSU -> NajeonSansuScene(modifier)
                             FolderTheme.KKOMI, FolderTheme.KKODOL, FolderTheme.KKOMI_DUO -> KkomiRoom(theme.value, modifier)
                             else -> Unit
@@ -65,7 +63,7 @@ class DeviceThemeMotionTest {
             compose.mainClock.advanceTimeBy(250)
             val scene = compose.onNodeWithTag("scene")
             val before = scene.captureToImage().asAndroidBitmap()
-            if (item != FolderTheme.PIXEL_CHICK && item != FolderTheme.NAJEON_TIGER) {
+            if (item != FolderTheme.PIXEL_CHICK) {
                 SystemClock.sleep(260)
                 compose.mainClock.advanceTimeBy(250)
                 val same = before.sameAs(scene.captureToImage().asAndroidBitmap())

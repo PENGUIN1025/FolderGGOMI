@@ -159,7 +159,10 @@ private fun GameFrame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, route
             Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 3.dp), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp), content = content)
             if (pause.value) {
-                Box(Modifier.matchParentSize().background(Color(0xD90E1620)).clickable { }, contentAlignment = Alignment.Center) {
+                // 테마의 화면 바탕색을 그대로 써서 어느 테마에서나 글자가 읽히게 한다 (밝은 테마에서 어두운 막을 쓰면 글자가 묻힌다)
+                Box(Modifier.matchParentSize().clip(RoundedCornerShape(8.dp))
+                    .background(Brush.verticalGradient(listOf(Scr.wallTop.copy(alpha = .97f), Scr.wallBottom.copy(alpha = .97f))))
+                    .clickable { }, contentAlignment = Alignment.Center) {
                     Column(Modifier.fillMaxWidth(.78f), horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("일시정지", style = scrText(20.sp, weight = FontWeight.Bold))
@@ -524,7 +527,9 @@ private fun ChessGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, route
             else -> "내 차례 · 백색"
         })
         // 기보: 마지막 몇 수만 한 줄로
-        val recent = record.withIndex().toList().takeLast(5).joinToString(" ") { (i, text) -> if (i % 2 == 0) "${i / 2 + 1}. $text" else text }
+        // 최근 수만 보여 주되 항상 백의 수(번호)부터 시작해서 "Nf6 2. Nf3"처럼 중간부터 잘리지 않게
+        val from = (record.size - 4).coerceAtLeast(0).let { it - it % 2 }
+        val recent = record.withIndex().drop(from).joinToString(" ") { (i, text) -> if (i % 2 == 0) "${i / 2 + 1}. $text" else text }
         Text(recent.ifEmpty { "기보가 여기에 적혀요" }, style = scrText(11.sp, Scr.dim), maxLines = 1, modifier = Modifier.fillMaxWidth())
         GridBoard(8, 8, Modifier.weight(1f).fillMaxWidth(), { p -> pick(p) }) { s ->
             fun centerOf(i: Int) = Offset((i % 8 + .5f) * s, (i / 8 + .5f) * s)

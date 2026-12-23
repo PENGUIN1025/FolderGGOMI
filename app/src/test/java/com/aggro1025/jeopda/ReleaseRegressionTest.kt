@@ -225,17 +225,13 @@ class ReleaseRegressionTest {
         }
     }
 
-    @Test fun retiredTigerThemeRemainsAvailableToPastBuyers() {
+    @Test fun removedTigerThemeFallsBackToClassic() {
+        // 나전칠기 · 호랑이는 앱에서 완전히 뺐다 (2026-12-24). 예전에 골라 둔 사람도 기본 테마로 돌아온다
         val prefs = AppPrefs(context)
-        val tiger = FolderTheme.NAJEON_TIGER
-        prefs.themeId = tiger.id
-        prefs.ownedProducts = emptySet()
-        assertFalse(tiger in FolderTheme.availableThemes(prefs))
+        prefs.themeId = "najeon_tiger"
+        prefs.ownedProducts = setOf("theme_najeon_tiger")
+        assertTrue(FolderTheme.entries.none { it.id == "najeon_tiger" })
         assertEquals(FolderTheme.CLASSIC, FolderTheme.current(prefs))
-
-        prefs.ownedProducts = setOf(requireNotNull(tiger.productId))
-        assertTrue(tiger in FolderTheme.availableThemes(prefs))
-        assertEquals(tiger, FolderTheme.current(prefs))
     }
 
     private fun installTestApp(pkg: String, category: Int = ApplicationInfo.CATEGORY_UNDEFINED) {

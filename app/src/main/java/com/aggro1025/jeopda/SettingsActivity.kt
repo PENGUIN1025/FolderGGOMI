@@ -226,7 +226,7 @@ private fun SettingsScreen(onStartFolder: () -> Unit, onReturn: () -> Unit) {
         LaunchedEffect(Unit) {
             // 가진 테마를 플레이 기록과 맞추고, 스토어 가격을 읽어 온다
             RefillBilling.restorePending(context, onOwnedChanged = { tick++ })
-            FolderTheme.entries.filterNot { it == FolderTheme.NAJEON_TIGER }.mapNotNull { it.productId }.forEach { id ->
+            FolderTheme.entries.mapNotNull { it.productId }.forEach { id ->
                 RefillBilling.price(context, id) { p -> if (p != null) prices = prices + (id to p) }
             }
         }

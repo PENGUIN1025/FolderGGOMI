@@ -18,6 +18,7 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -51,6 +52,12 @@ internal fun Modifier.folderChoiceBackground(radius: Dp, selected: Boolean, seed
         val colors = theme.starlightColors
         val fill = lerp(colors.menuSky, Color(0xFF181423), .35f)
         return background(fill).border(1.5.dp, Scr.accent, RoundedCornerShape(radius))
+    }
+    // 밝은 테마(글자가 진한 색)는 진한 칸 위에 글자가 묻히므로, 메뉴 칸처럼 옅은 강조색 + 테두리로 고른 칸을 보여 준다
+    if (selected && Scr.text.luminance() < 0.4f) {
+        val shape = RoundedCornerShape(radius)
+        return background(Brush.verticalGradient(listOf(Scr.accent.copy(alpha = 0.30f), Scr.accentDeep.copy(alpha = 0.18f))), shape)
+            .border(2.dp, Scr.accent, shape)
     }
     val brush = if (selected) Brush.verticalGradient(listOf(Scr.accent, Scr.accentDeep))
         else Brush.verticalGradient(listOf(Scr.panel, Scr.panel))

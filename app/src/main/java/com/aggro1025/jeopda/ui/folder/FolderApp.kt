@@ -295,7 +295,9 @@ internal fun HomeDisplay(freeLeft: Int, notifBlockOn: Boolean, onFixNotif: () ->
         Column(Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 2.dp)) {
             Text("폴더폰 모드", style = scrText(15.sp, weight = FontWeight.Bold))
             Text(SimpleDateFormat("M월 d일 (E)", Locale.KOREA).format(date), style = scrText(12.sp, Scr.dim))
-            Row(Modifier.align(Alignment.CenterHorizontally), verticalAlignment = Alignment.Bottom) {
+            // 꼬미, 꼬돌: 왼쪽 위 창문 그림과 겹치지 않게 시계를 오른쪽으로
+            val clockAlign = if (homeTheme == com.aggro1025.jeopda.ui.theme.FolderTheme.KKOMI_DUO) Alignment.End else Alignment.CenterHorizontally
+            Row(Modifier.align(clockAlign), verticalAlignment = Alignment.Bottom) {
                 Text(SimpleDateFormat("a", Locale.KOREA).format(date), style = scrText(15.sp), modifier = Modifier.padding(bottom = 8.dp, end = 6.dp))
                 Text(SimpleDateFormat("h:mm", Locale.KOREA).format(date), style = scrText(46.sp, weight = FontWeight.Light))
             }

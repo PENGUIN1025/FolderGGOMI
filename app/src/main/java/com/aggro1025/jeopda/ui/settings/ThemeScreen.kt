@@ -120,7 +120,7 @@ fun ThemeScreen(
                     }
                 }
             } else {
-                Text("구매 전에도 무료로 터치와 움직임을 체험할 수 있어요.", style = t(13.sp, ScrFixed.dim))
+                Text(if (sel.theme.paid && !sel.owned) "구매 전에도 무료로 터치와 움직임을 체험할 수 있어요." else "화면을 눌러 터치와 움직임을 체험해 보세요.", style = t(13.sp, ScrFixed.dim))
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                 ThemePreview(sel.theme, maxWidth, maxHeight * .94f, interactive = true)
             }

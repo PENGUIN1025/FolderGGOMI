@@ -17,7 +17,6 @@ enum class FolderTheme(val id: String, val label: String, val productId: String?
     CLOUD_CAT("cloud_cat", "구름 고양이", "theme_cloud_cat", "₩4,900", "흰 종이에 펜으로 그린 폴더폰. 달빛 하늘과 구름 위 고양이가 움직여요"),
     CLOUD_DOG("cloud_dog", "구름 강아지", "theme_cloud_dog", "₩4,900", "흰 종이에 펜으로 그린 폴더폰. 달빛 하늘과 구름 위 강아지가 움직여요"),
     NAJEON_CRANE("najeon_crane", "나전칠기 · 학", "theme_najeon_crane", "₩4,900", "검은 옻칠에 자개를 박은 폴더폰. 보름달 아래 학이 날고 매화가 흩날려요"),
-    NAJEON_TIGER("najeon_tiger", "나전칠기 · 호랑이", "theme_najeon_tiger", "₩4,900", "검은 옻칠에 자개를 박은 폴더폰. 달빛 아래 소나무와 호랑이"),
     NAJEON_SANSU("najeon_sansu", "나전칠기 · 산수도", "theme_najeon_sansu", "₩4,900", "자개 산수도. 달빛 아래 폭포와 강, 정자가 있는 풍경"),
     KKOMI("kkomi", "꼬미", "theme_kkomi", "₩4,900", "잠자는 꼬미와 작은 소품"),
     KKODOL("kkodol", "꼬돌", "theme_kkodol", "₩4,900", "달빛 아래 잠자는 꼬돌"),
@@ -46,11 +45,10 @@ enum class FolderTheme(val id: String, val label: String, val productId: String?
     val cloud: Boolean get() = this == CLOUD_CAT || this == CLOUD_DOG
 
     /** 나전칠기 시리즈 (같은 그림체: 검은 옻칠 + 자개). 장면만 테마마다 다르다 */
-    val najeon: Boolean get() = this == NAJEON_CRANE || this == NAJEON_TIGER || this == NAJEON_SANSU
+    val najeon: Boolean get() = this == NAJEON_CRANE || this == NAJEON_SANSU
 
     companion object {
-        fun availableThemes(prefs: AppPrefs): List<FolderTheme> =
-            entries.filter { it != NAJEON_TIGER || it.productId in prefs.ownedProducts }
+        fun availableThemes(@Suppress("UNUSED_PARAMETER") prefs: AppPrefs): List<FolderTheme> = entries
 
         fun of(id: String?): FolderTheme = entries.firstOrNull { it.id == id } ?: CLASSIC
 
@@ -62,7 +60,7 @@ enum class FolderTheme(val id: String, val label: String, val productId: String?
 
         // Debug access is temporary and never writes purchase ownership.
         fun owned(prefs: AppPrefs, t: FolderTheme) =
-            !t.paid || t.productId in prefs.ownedProducts || (BuildConfig.DEBUG && t != NAJEON_TIGER)
+            !t.paid || t.productId in prefs.ownedProducts || BuildConfig.DEBUG
     }
 }
 
