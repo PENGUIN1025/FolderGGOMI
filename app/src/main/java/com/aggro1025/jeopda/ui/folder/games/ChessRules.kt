@@ -18,7 +18,9 @@ internal object ChessRules {
 
     data class Move(val from: Int, val to: Int, val promotion: Int = 0)
     data class Position(val board: IntArray, val turn: Int = 1, val castle: Int = 15, val enPassant: Int = -1,
-                        val halfMoves: Int = 0) {
+                        val halfMoves: Int = 0,
+                        val whiteLost: List<Int> = missingFromStart(board, 1),
+                        val blackLost: List<Int> = missingFromStart(board, -1)) {
         fun key(): String = board.joinToString(",") + ":$turn:$castle:$enPassant"
     }
 
@@ -122,10 +124,12 @@ internal object ChessRules {
         val board = position.board.copyOf()
         val piece = board[move.from]
         val side = position.turn
-        val captured = board[move.to]
+        val enPassantCapture = abs(piece) == PAWN && move.to == position.enPassant && board[move.to] == 0
+        val captureSquare = if (enPassantCapture) move.to + side * 8 else move.to
+        val captured = board[captureSquare]
         board[move.from] = 0
         board[move.to] = if (move.promotion != 0) side * move.promotion else piece
-        if (abs(piece) == PAWN && move.to == position.enPassant && captured == 0) board[move.to + side * 8] = 0
+        if (enPassantCapture) board[captureSquare] = 0
         if (abs(piece) == KING && abs(move.to - move.from) == 2) {
             val kingSide = move.to > move.from
             val rook = move.from / 8 * 8 + if (kingSide) 7 else 0
@@ -138,7 +142,10 @@ internal object ChessRules {
             if (move.from == square || move.to == square) rights = rights and bit.inv()
         }
         val ep = if (abs(piece) == PAWN && abs(move.from - move.to) == 16) (move.from + move.to) / 2 else -1
-        return Position(board, -side, rights, ep, if (abs(piece) == PAWN || captured != 0) 0 else position.halfMoves + 1)
+        val whiteLost = if (captured > 0) position.whiteLost + captured else position.whiteLost
+        val blackLost = if (captured < 0) position.blackLost + abs(captured) else position.blackLost
+        return Position(board, -side, rights, ep, if (abs(piece) == PAWN || captured != 0) 0 else position.halfMoves + 1,
+            whiteLost, blackLost)
     }
 
     fun insufficient(position: Position): Boolean {
@@ -148,14 +155,23 @@ internal object ChessRules {
         return pieces.all { abs(position.board[it]) == BISHOP } && pieces.map { (it / 8 + it % 8) % 2 }.distinct().size == 1
     }
 
-    /** 양쪽이 잃은 기물 (처음 기물 수와 비교). first = 흰색이 잃은 것, second = 검은색이 잃은 것. 승격은 대략 반영 */
-    fun capturedPieces(position: Position): Pair<List<Int>, List<Int>> {
+    // Preserve the conventional starting-material estimate for independently constructed positions.
+    private fun missingFromStart(board: IntArray, side: Int): List<Int> {
         val start = mapOf(PAWN to 8, KNIGHT to 2, BISHOP to 2, ROOK to 2, QUEEN to 1)
-        fun lost(side: Int): List<Int> = listOf(QUEEN, ROOK, BISHOP, KNIGHT, PAWN).flatMap { type ->
-            val have = position.board.count { it == side * type }
+        return listOf(QUEEN, ROOK, BISHOP, KNIGHT, PAWN).flatMap { type ->
+            val have = board.count { it == side * type }
             List((start.getValue(type) - have).coerceAtLeast(0)) { type }
         }
-        return lost(1) to lost(-1)
+    }
+
+    /** The pieces actually captured during play, independently of pawn promotion. */
+    fun capturedPieces(position: Position): Pair<List<Int>, List<Int>> =
+        position.whiteLost.sortedDescending() to position.blackLost.sortedDescending()
+
+    /** Material on the current board, in standard pawn-point units. */
+    fun materialLead(position: Position): Int {
+        val points = intArrayOf(0, 1, 3, 3, 5, 9, 0)
+        return position.board.sumOf { piece -> points[abs(piece)] * if (piece < 0) -1 else 1 }
     }
 
     private fun letter(piece: Int) = when (piece) { KNIGHT -> "N"; BISHOP -> "B"; ROOK -> "R"; QUEEN -> "Q"; KING -> "K"; else -> "" }

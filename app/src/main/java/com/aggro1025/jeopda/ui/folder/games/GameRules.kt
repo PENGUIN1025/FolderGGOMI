@@ -49,6 +49,20 @@ internal object GomokuRules {
         return n
     }
 
+    /** An open three can become four consecutive stones with both ends open in one move. */
+    private fun openThree(board: IntArray, point: Cell, direction: Cell, color: Int): Boolean {
+        fun value(offset: Int): Int {
+            if (offset == 0) return color
+            val cell = Cell(point.x + direction.x * offset, point.y + direction.y * offset)
+            return if (cell.inside(SIZE)) board[cell.index(SIZE)] else -1
+        }
+        return (-3..0).any { start ->
+            value(start - 1) == 0 && value(start + 4) == 0 &&
+                (start..start + 3).count { value(it) == color } == 3 &&
+                (start..start + 3).count { value(it) == 0 } == 1
+        }
+    }
+
     /**
      * 한 방향의 모양 점수. 끊어진 모양(●●_● 같은)도 보도록 [point] 주변 9칸을 본다.
      * 반환값: 점수와 위협 단계 (2 = 막지 않으면 다음 수에 이김, 1 = 열린 셋처럼 두 수 뒤 위협)
@@ -69,20 +83,18 @@ internal object GomokuRules {
         val openEnds = listOf(4 + a + 1, 4 - b - 1).count { it in cells.indices && cells[it] == 0 }
         // 다섯 칸 창 안에 내 돌 n개 + 빈칸 (막힌 칸 없음) → 끊어진 넷/셋도 찾는다
         var bestFour = false
-        var brokenThree = false
         for (start in 0..4) {
             val window = cells.subList(start, start + 5)
             if (window.any { it == -1 }) continue
             val mine = window.count { it == color }
             if (mine == 4) bestFour = true
-            if (mine == 3 && start in 1..3 && cells.getOrNull(start - 1) == 0 && cells.getOrNull(start + 5) == 0) brokenThree = true
         }
+        val three = openThree(board, point, d, color)
         return when {
             length == 4 && openEnds == 2 -> 15_000 to 2
             length == 4 && openEnds == 1 -> 4_000 to 2
             bestFour -> 3_500 to 2
-            length == 3 && openEnds == 2 -> 1_200 to 1
-            brokenThree -> 900 to 1
+            three -> (if (length == 3) 1_200 else 900) to 1
             length == 3 && openEnds == 1 -> 180 to 0
             length == 2 && openEnds == 2 -> 90 to 0
             length == 2 -> 20 to 0
@@ -113,7 +125,7 @@ internal object GomokuRules {
      */
     fun forbidden(board: IntArray, p: Cell): Boolean {
         if (board[p.index(SIZE)] != 0 || winner(board, p, 1)) return false
-        return directions.count { d -> lineShape(board, p, d, 1).second == 1 } >= 2
+        return directions.count { d -> openThree(board, p, d, 1) } >= 2
     }
 
     /** [me]: 컴퓨터 돌 색 (1 흑, 2 백). [renju]가 켜져 있으면 흑은 3-3 자리에 두지 않는다 */
@@ -123,12 +135,14 @@ internal object GomokuRules {
         val empty = board.indices.filter { board[it] == 0 }.map { Cell(it % SIZE, it / SIZE) }
         if (empty.isEmpty()) return null
         if (empty.size == board.size) return Cell(SIZE / 2, SIZE / 2)
-        val candidates = empty.filter { p ->
+        val legal = empty.filterNot { renju && me == 1 && forbidden(board, it) }
+        if (legal.isEmpty()) return null
+        val candidates = legal.filter { p ->
             (-2..2).any { y -> (-2..2).any { x ->
                 val near = p + Cell(x, y)
                 near.inside(SIZE) && board[near.index(SIZE)] != 0
             } }
-        }.ifEmpty { empty }.filterNot { renju && me == 1 && forbidden(board, it) }.ifEmpty { empty }
+        }.ifEmpty { legal }
         candidates.firstOrNull { winner(board, it, me) }?.let { return it }
         candidates.firstOrNull { winner(board, it, you) }?.let { return it }
         val smart = difficulty != GameDifficulty.EASY

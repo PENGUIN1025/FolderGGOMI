@@ -15,6 +15,7 @@ import com.aggro1025.jeopda.ui.folder.PreviewActions
 import com.aggro1025.jeopda.ui.folder.Screen
 import com.aggro1025.jeopda.ui.folder.previewMenu
 import com.aggro1025.jeopda.ui.folder.games.GameKind
+import com.aggro1025.jeopda.ui.folder.games.GameDifficulty
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,6 +30,22 @@ import java.io.File
 class MiniGameUiTest {
     @get:Rule(order = 0) val activity: org.junit.rules.TestRule = ComposeTestActivityRule()
     @get:Rule(order = 1) val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @Test fun gomokuCanChooseSoloAfterPausingOnWhiteMode() {
+        val screen = Screen.PlayGame(8, GameKind.GOMOKU, GameDifficulty.EASY)
+        val router = KeyRouter()
+        compose.setContent { JeopdaTheme { FolderApp(screen, {}, previewMenu, PreviewActions, router, false) } }
+        compose.runOnIdle { router.dispatch(FolderKey.HASH) }
+        compose.waitForIdle()
+        compose.onNodeWithText("컴퓨터 선공 · 중앙키/판 터치로 시작").assertIsDisplayed()
+        // The previous implementation started the computer's opening after 400 ms.
+        compose.mainClock.advanceTimeBy(700)
+        compose.waitForIdle()
+        compose.onNodeWithText("컴퓨터 선공 · 중앙키/판 터치로 시작").assertIsDisplayed()
+        compose.runOnIdle { router.dispatch(FolderKey.HASH) }
+        compose.waitForIdle()
+        compose.onNodeWithText("지금: 혼자 두기 · 흑백 모두").assertExists()
+    }
 
     @Test fun miniGameIconOpensAssignedMenuSlot() {
         val screen = mutableStateOf<Screen>(Screen.Menu(8))

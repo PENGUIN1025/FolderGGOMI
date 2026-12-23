@@ -228,6 +228,45 @@ class GameRulesTest {
         assertNotEquals(Cell(7, 7), move)
     }
 
+    @Test fun gomokuOnlyForbidsThreesThatCanBecomeAnOpenFour() {
+        val board = IntArray(225)
+        val center = Cell(7, 7)
+        // Two gaps span five intersections. A single move cannot make four consecutive stones.
+        listOf(Cell(4, 7), Cell(8, 7), Cell(7, 4), Cell(7, 8)).forEach { board[it.index(15)] = 1 }
+        assertFalse(GomokuRules.forbidden(board, center))
+        // A one-gap three, in both directions, can become two genuine open fours.
+        board.fill(0)
+        listOf(Cell(5, 7), Cell(8, 7), Cell(7, 5), Cell(7, 8)).forEach { board[it.index(15)] = 1 }
+        assertTrue(GomokuRules.forbidden(board, center))
+        board[7 * 15 + 4] = 2 // Block the horizontal opening.
+        assertFalse(GomokuRules.forbidden(board, center))
+    }
+
+    @Test fun chessPromotionIsNotACaptureAndChangesMaterialLead() {
+        val board = ChessRules.initial().board.copyOf().apply {
+            this[48] = 0
+            this[16] = this[8]
+            this[8] = ChessRules.PAWN
+            this[24] = this[0]
+            this[0] = 0
+        }
+        val position = ChessRules.Position(board, castle = 0)
+        val promotion = ChessRules.Move(8, 0, ChessRules.QUEEN)
+        assertTrue(promotion in ChessRules.legalMoves(position))
+        assertEquals(emptyList<Int>() to emptyList<Int>(), ChessRules.capturedPieces(position))
+        val promoted = ChessRules.apply(position, promotion)
+        assertEquals(ChessRules.capturedPieces(position), ChessRules.capturedPieces(promoted))
+        assertEquals(8, ChessRules.materialLead(promoted))
+        // Capturing a promoted piece records its actual type, rather than reconstructing the count.
+        val capture = ChessRules.Position(IntArray(64).apply {
+            this[4] = -ChessRules.KING; this[60] = ChessRules.KING
+            this[0] = ChessRules.QUEEN; this[1] = -ChessRules.ROOK
+        }, turn = -1, castle = 0, whiteLost = emptyList(), blackLost = emptyList())
+        val reply = ChessRules.Move(1, 0)
+        assertTrue(reply in ChessRules.legalMoves(capture))
+        assertEquals(listOf(ChessRules.QUEEN) to emptyList<Int>(), ChessRules.capturedPieces(ChessRules.apply(capture, reply)))
+    }
+
     @Test fun chessNotation() {
         var p = ChessRules.initial()
         fun play(from: Int, to: Int, expected: String) {

@@ -256,6 +256,7 @@ private fun GomokuGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
     var last by remember { mutableStateOf<Cell?>(null) }
     var turn by remember { mutableIntStateOf(1) } // 흑(1)이 먼저 둔다
     var mode by remember { mutableStateOf(GomokuMode.BLACK) } // 컴퓨터와(흑/백) 또는 혼자 흑·백 모두
+    var started by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<String?>(null) }
     var line by remember { mutableStateOf<List<Cell>?>(null) }
     var moves by remember { mutableIntStateOf(0) }
@@ -269,9 +270,13 @@ private fun GomokuGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
         if (renju && myTurn && turn == 1) (0 until n * n).filter { board[it] == 0 && GomokuRules.forbidden(board, Cell(it % n, it / n)) }
         else emptyList()
     }
+    fun outcome(winner: Int): String = if (solo) {
+        if (winner == 1) "흑 승리!" else "백 승리!"
+    } else if (winner == computer) "컴퓨터 승리" else "이겼어요!"
     fun place(p: Cell, color: Int) {
         if (board[p.index(n)] != 0 || result != null || color != turn) return
         if (color == 1 && renju && GomokuRules.forbidden(board, p)) { notice = "흑은 3-3 자리에 둘 수 없어요"; return }
+        started = true
         board = board.copyOf().also { it[p.index(n)] = color }
         last = p
         moves++
@@ -279,19 +284,25 @@ private fun GomokuGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
         val win = GomokuRules.winningLine(board, p, color)
         line = win
         result = when {
-            win != null && solo -> if (color == 1) "흑 승리!" else "백 승리!"
-            win != null -> if (color == computer) "컴퓨터 승리" else "이겼어요!"
+            win != null -> outcome(color)
             board.none { it == 0 } -> "무승부"
+            renju && color == 2 && board.indices.none { i ->
+                board[i] == 0 && !GomokuRules.forbidden(board, Cell(i % n, i / n))
+            } -> outcome(2)
             else -> null
         }
         turn = 3 - color
     }
-    // 첫 수 전에만 바꿀 수 있다: 컴퓨터와(흑) → 컴퓨터와(백) → 혼자 두기
-    fun switchMode() { if (moves == 0 && result == null) mode = GomokuMode.entries[(mode.ordinal + 1) % GomokuMode.entries.size] }
+    fun startOrPlace(p: Cell) {
+        if (!started && mode == GomokuMode.WHITE) started = true
+        else if (myTurn) place(p, turn)
+    }
+    // The player confirms the mode before the computer is allowed to make its opening move.
+    fun switchMode() { if (!started && result == null) mode = GomokuMode.entries[(mode.ordinal + 1) % GomokuMode.entries.size] }
     val wins = rememberWins(GameRecords.key(screen.game, screen.difficulty, "wins"), !solo && result == "이겼어요!")
     val active = activeScreen()
-    LaunchedEffect(board, turn, result, active, mode) {
-        if (!solo && turn == computer && result == null && active) {
+    LaunchedEffect(board, turn, result, active, mode, started) {
+        if (started && !solo && turn == computer && result == null && active) {
             delay(if (moves == 0) 400 else 250)
             val current = board
             val move = withContext(Dispatchers.Default) { GomokuRules.computerMove(current, screen.difficulty, me = computer, renju = renju) }
@@ -301,20 +312,21 @@ private fun GomokuGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
     LaunchedEffect(last) { if (last != null) { drop.snapTo(0f); drop.animateTo(1f, tween(170)) } }
     LaunchedEffect(notice) { if (notice != null) { delay(1600); notice = null } }
     val stoneName = if (turn == 1) "흑돌" else "백돌"
-    GameFrame(screen, onScreen, router, "놓기", { key ->
+    GameFrame(screen, onScreen, router, if (!started && mode == GomokuMode.WHITE) "시작" else "놓기", { key ->
         cursor = moveCursor(cursor, key, n)
         when (key) {
-            FolderKey.OK -> if (myTurn) place(cursor, turn)
+            FolderKey.OK -> startOrPlace(cursor)
             FolderKey.HASH -> switchMode()
             else -> Unit
         }
     }) {
         GameStatus(result ?: notice ?: when {
+            !started && mode == GomokuMode.WHITE -> "컴퓨터 선공 · 중앙키/판 터치로 시작"
             solo -> "$stoneName 차례 · 혼자 두기 · ${moves}수"
             myTurn -> "내 차례 · $stoneName · ${moves}수"
             else -> "컴퓨터 생각 중… · ${moves}수"
         })
-        GridBoard(n, n, Modifier.weight(1f).fillMaxWidth(), { p -> cursor = p; if (myTurn) place(p, turn) },
+        GridBoard(n, n, Modifier.weight(1f).fillMaxWidth(), { p -> cursor = p; startOrPlace(p) },
             "오목판, 흑돌 ${board.count { it == 1 }}개, 백돌 ${board.count { it == 2 }}개") { s ->
             fun at(p: Cell) = Offset((p.x + .5f) * s, (p.y + .5f) * s)
             drawRect(boardCream)
@@ -358,7 +370,7 @@ private fun GomokuGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
         when {
             finished != null -> ResultBanner(finished, if (solo) "혼자 두기 · ${moves}수 · 다시: 왼쪽 키"
                 else "${screen.difficulty.label}에서 이긴 횟수 ${wins}번 · 다시: 왼쪽 키")
-            moves == 0 -> ModeSwitch("지금: ${mode.label}", "# 또는 터치로 바꾸기") { switchMode() }
+            !started -> ModeSwitch("지금: ${mode.label}", "# 또는 터치로 바꾸기") { switchMode() }
             else -> GameHint("터치 또는 방향키 · 중앙키로 놓기${if (renju && (solo || mode == GomokuMode.BLACK)) " · ✕는 흑 3-3 금지" else ""}")
         }
     }
@@ -368,7 +380,6 @@ private val chessGlyphs = mapOf(ChessRules.PAWN to "♟", ChessRules.KNIGHT to "
     ChessRules.ROOK to "♜", ChessRules.QUEEN to "♛", ChessRules.KING to "♚")
 private val chessOutline = mapOf(ChessRules.PAWN to "♙", ChessRules.KNIGHT to "♘", ChessRules.BISHOP to "♗",
     ChessRules.ROOK to "♖", ChessRules.QUEEN to "♕")
-private val chessWorth = mapOf(ChessRules.PAWN to 1, ChessRules.KNIGHT to 3, ChessRules.BISHOP to 3, ChessRules.ROOK to 5, ChessRules.QUEEN to 9)
 
 /** 체스 기물을 칸 사이 어디든 그린다 (움직이는 동안) */
 private fun DrawScope.chessPiece(piece: Int, center: Offset, side: Float) {
@@ -448,8 +459,8 @@ private fun ChessGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, route
         }
     }
     LaunchedEffect(lastMove) { if (lastMove != null) { slide.snapTo(0f); slide.animateTo(1f, tween(200)) } }
-    // 잡은 기물 점수 차이 (+면 내가 앞섬)
-    val lead = captured.second.sumOf { chessWorth.getValue(it) } - captured.first.sumOf { chessWorth.getValue(it) }
+    // 현재 남은 기물 점수 차이 (+면 백이 앞섬). 승격으로 늘어난 기물 가치도 반영한다.
+    val lead = ChessRules.materialLead(position)
     GameFrame(screen, onScreen, router, "선택", { key ->
         cursor = moveCursor(cursor, key, 8)
         if (promotion.isNotEmpty() && key.digit in 1..4) play(promotion[key.digit!! - 1])
@@ -868,7 +879,8 @@ private fun MiniPiece(title: String, piece: List<Cell>?, color: Color, highlight
 private fun BlocksGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, router: KeyRouter) {
     var state by remember { mutableStateOf(BlocksState.start()) }
     var paused by remember { mutableStateOf(true) }
-    var flash by remember { mutableStateOf(false) }
+    var flashLock by remember { mutableIntStateOf(-1) }
+    val flash = state.lastCleared > 0 && flashLock == state.locks
     var levelUp by remember { mutableStateOf(false) }
     var trail by remember { mutableStateOf<Pair<List<Cell>, List<Cell>>?>(null) } // 바로 내리기 전 자리와 떨어진 자리
     val active = activeScreen()
@@ -891,7 +903,13 @@ private fun BlocksGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
             state = state.fall()
         }
     }
-    LaunchedEffect(state.locks) { if (state.lastCleared > 0) { flash = true; delay(280); flash = false } }
+    LaunchedEffect(state.locks) {
+        if (state.lastCleared > 0) {
+            flashLock = state.locks
+            delay(280)
+            flashLock = -1
+        }
+    }
     LaunchedEffect(state.level) { if (state.level > 1) { levelUp = true; delay(1300); levelUp = false } }
     LaunchedEffect(trail) { if (trail != null) { delay(180); trail = null } }
     val (best, newBest) = rememberBest(GameRecords.key(screen.game, screen.difficulty, "score"), state.ended, state.score)
