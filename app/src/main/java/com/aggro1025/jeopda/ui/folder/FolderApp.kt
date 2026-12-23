@@ -75,6 +75,7 @@ data class MenuEntry(
     val label: String,
     val empty: Boolean = false,
     val icon: ImageBitmap? = null,
+    val miniGames: Boolean = false,
 )
 
 interface FolderActions {
@@ -149,14 +150,19 @@ fun FolderApp(
                     key == FolderKey.LEFT -> onScreen(screen.move(-1))
                     key == FolderKey.RIGHT -> onScreen(screen.move(1))
                     key == FolderKey.CALL -> onScreen(Screen.Dialer())
+                    key == FolderKey.HASH -> onScreen(Screen.Games(screen.selected))
                 }
             }
             BindKeys(router, onKey)
             val pageLabel = if (screen.page == 0) "다음" else "이전"
             FolderPhone("메뉴 ${screen.page + 1}/2", SoftLabels(pageLabel, "열기", "뒤로"), onKey) {
-                MenuDisplay(menu, screen, onTap = actions::openMenuSlot)
+                MenuDisplay(menu, screen, onTap = actions::openMenuSlot,
+                    onGames = { onScreen(Screen.Games(screen.selected)) })
             }
         }
+
+        is Screen.Games -> com.aggro1025.jeopda.ui.folder.games.GameHub(screen, onScreen, router)
+        is Screen.PlayGame -> com.aggro1025.jeopda.ui.folder.games.PlayGameScreen(screen, onScreen, router)
 
         is Screen.UnlockMethod -> {
             val options = buildList {
@@ -385,7 +391,7 @@ internal fun HomeDisplay(freeLeft: Int, notifBlockOn: Boolean, onFixNotif: () ->
 // ---------------- 메뉴 (아이콘 격자) ----------------
 
 @Composable
-private fun MenuDisplay(menu: List<MenuEntry>, screen: Screen.Menu, onTap: (Int) -> Unit) {
+private fun MenuDisplay(menu: List<MenuEntry>, screen: Screen.Menu, onTap: (Int) -> Unit, onGames: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 6.dp)) {
         screen.slots.chunked(3).forEach { row ->
             Row(Modifier.fillMaxWidth().weight(1f)) {
@@ -398,6 +404,10 @@ private fun MenuDisplay(menu: List<MenuEntry>, screen: Screen.Menu, onTap: (Int)
             }
         }
         if (screen.page == 1) Spacer(Modifier.weight(1f))
+        if (menu.none { it.miniGames }) {
+            Text("# 미니게임", style = scrText(12.sp, Scr.accent),
+                modifier = Modifier.align(Alignment.End).clickable(onClick = onGames).padding(horizontal = 8.dp, vertical = 4.dp))
+        }
     }
 }
 
@@ -449,6 +459,10 @@ private fun MenuCell(entry: MenuEntry, shortcut: Int, selected: Boolean, modifie
 /** 실제 앱 아이콘. 읽지 못하면(미리보기, 기본 앱을 못 찾은 경우) 색 사각형 + 기호 */
 @Composable
 private fun MenuIcon(entry: MenuEntry, size: Dp) {
+    if (entry.miniGames) {
+        Image(androidx.compose.ui.res.painterResource(com.aggro1025.jeopda.R.drawable.ic_mini_games), null, Modifier.size(size))
+        return
+    }
     if (isCatTheme()) {
         CatMenuIcon(entry.slot, entry.icon, entry.empty, size, entry.label)
         return

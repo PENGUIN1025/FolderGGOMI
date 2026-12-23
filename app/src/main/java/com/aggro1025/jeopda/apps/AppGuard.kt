@@ -35,7 +35,7 @@ object AppGuard {
             add(AppPolicy.PLAY_STORE)
             BuiltIn.entries.forEach { Apps.builtInPackage(context, it)?.let(::add) }
             AppPrefs.USER_SLOTS.forEach { slot ->
-                prefs.slotPackage(slot)?.takeIf { AppPolicy.menuBlockReason(context, it) == null }?.let(::add)
+                prefs.slotPackage(slot)?.takeIf { it != AppPrefs.MINI_GAMES && AppPolicy.menuBlockReason(context, it) == null }?.let(::add)
             }
             prefs.allowedNotifApps.filter { AppPolicy.menuBlockReason(context, it) == null }.forEach(::add)
             context.getSystemService(InputMethodManager::class.java)?.enabledInputMethodList

@@ -1,0 +1,106 @@
+package com.aggro1025.jeopda.ui
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import com.aggro1025.jeopda.ui.folder.FolderApp
+import com.aggro1025.jeopda.ui.folder.FolderActions
+import com.aggro1025.jeopda.ui.folder.FolderKey
+import com.aggro1025.jeopda.ui.folder.KeyRouter
+import com.aggro1025.jeopda.ui.folder.MenuEntry
+import com.aggro1025.jeopda.ui.folder.PreviewActions
+import com.aggro1025.jeopda.ui.folder.Screen
+import com.aggro1025.jeopda.ui.folder.previewMenu
+import com.aggro1025.jeopda.ui.folder.games.GameKind
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w384dp-h832dp-xxhdpi")
+class MiniGameUiTest {
+    @get:Rule(order = 0) val activity: org.junit.rules.TestRule = ComposeTestActivityRule()
+    @get:Rule(order = 1) val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @Test fun miniGameIconOpensAssignedMenuSlot() {
+        val screen = mutableStateOf<Screen>(Screen.Menu(8))
+        val menu = previewMenu.filterNot { it.slot == 8 } + MenuEntry(8, "미니게임", miniGames = true)
+        val actions = object : FolderActions by PreviewActions {
+            override fun openMenuSlot(slot: Int) {
+                if (slot == 8) screen.value = Screen.Games(slot)
+            }
+        }
+        compose.setContent { JeopdaTheme { FolderApp(screen.value, { screen.value = it }, menu, actions, KeyRouter(), false) } }
+        compose.onNodeWithText("미니게임").assertIsDisplayed()
+        capture("mini_games_icon_menu")
+        compose.onNodeWithText("미니게임").performClick()
+        compose.waitForIdle()
+        org.junit.Assert.assertEquals(Screen.Games(8), screen.value)
+    }
+
+    @Test fun gameHubOpensAllSixGamesAndReturnsThroughKeypad() {
+        val screen = mutableStateOf<Screen>(Screen.Menu())
+        val router = KeyRouter()
+        compose.setContent { JeopdaTheme { FolderApp(screen.value, { screen.value = it }, previewMenu, PreviewActions, router, false) } }
+        compose.mainClock.advanceTimeBy(100)
+        compose.onNodeWithText("# 미니게임").performClick()
+        compose.mainClock.advanceTimeBy(100)
+        compose.onNodeWithText("미니게임").assertIsDisplayed()
+        compose.onNodeWithText("쉬움").performClick()
+        compose.mainClock.advanceTimeBy(100)
+        capture("mini_games_hub")
+        for ((index, game) in GameKind.entries.withIndex()) {
+            compose.onNodeWithText("${index + 1}  ${game.title}").performClick()
+            compose.mainClock.advanceTimeBy(100)
+            compose.onNodeWithText("${game.title} · 쉬움").assertIsDisplayed()
+            compose.onNodeWithTag("mini_game_board").assertIsDisplayed()
+            if (game == GameKind.SUDOKU) {
+                compose.waitUntil(5_000) {
+                    compose.onAllNodesWithText("남은 칸", substring = true).fetchSemanticsNodes().isNotEmpty()
+                }
+            }
+            if (game == GameKind.GOMOKU) {
+                val bounds = compose.onNodeWithTag("mini_game_board").fetchSemanticsNode().boundsInRoot
+                capture("mini_game_gomoku_before_touch")
+                compose.onNodeWithTag("mini_game_board").performTouchInput { click(center) }
+                compose.mainClock.advanceTimeBy(200)
+                capture("mini_game_gomoku_after_touch")
+                val before = android.graphics.BitmapFactory.decodeFile("build/screenshots/mini_game_gomoku_before_touch.png")
+                val after = android.graphics.BitmapFactory.decodeFile("build/screenshots/mini_game_gomoku_after_touch.png")
+                try {
+                    val x = (bounds.center.x + bounds.width / 90).toInt()
+                    val y = (bounds.center.y + bounds.height / 90).toInt()
+                    org.junit.Assert.assertNotEquals("A stone appears at the tapped intersection", before.getPixel(x, y), after.getPixel(x, y))
+                } finally { before.recycle(); after.recycle() }
+            }
+            capture("mini_game_${game.name.lowercase()}")
+            compose.runOnIdle { router.dispatch(FolderKey.SOFT_RIGHT) }
+            compose.mainClock.advanceTimeBy(100)
+            compose.waitForIdle()
+            org.junit.Assert.assertTrue(screen.value is Screen.Games)
+        }
+        compose.runOnIdle { router.dispatch(FolderKey.SOFT_RIGHT) }
+        compose.mainClock.advanceTimeBy(100)
+        compose.onNodeWithText("메뉴 1/2").assertIsDisplayed()
+    }
+
+    private fun capture(name: String) {
+        compose.waitForIdle()
+        val view = compose.activity.window.decorView
+        val bmp = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        try {
+            view.draw(Canvas(bmp))
+            File("build/screenshots").apply { mkdirs() }.resolve("$name.png").outputStream().use {
+                bmp.compress(Bitmap.CompressFormat.PNG, 100, it)
+            }
+        } finally { bmp.recycle() }
+    }
+}

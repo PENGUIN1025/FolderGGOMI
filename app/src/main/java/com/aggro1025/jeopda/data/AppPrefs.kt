@@ -122,9 +122,25 @@ class AppPrefs internal constructor(private val sp: SharedPreferences) {
     /** 두 메뉴 페이지의 사용자 선택 앱 패키지명 */
     fun slotPackage(slot: Int): String? = sp.getString("$KEY_SLOT_PREFIX$slot", null)
 
+    /** Offer the built-in game collection in a free slot once, without replacing any apps. */
+    fun ensureMiniGamesSlot() {
+        if (sp.getBoolean(KEY_GAMES_INITIALIZED, false)) return
+        val freeSlot = USER_SLOTS.firstOrNull { slotPackage(it) == null }
+        sp.edit(commit = true) {
+            putBoolean(KEY_GAMES_INITIALIZED, true)
+            if (freeSlot != null && USER_SLOTS.none { slotPackage(it) == MINI_GAMES }) {
+                putString("$KEY_SLOT_PREFIX$freeSlot", MINI_GAMES)
+            }
+        }
+    }
+
     fun setSlotPackage(slot: Int, pkg: String?) {
         require(slot in USER_SLOTS)
-        sp.edit { if (pkg == null) remove("$KEY_SLOT_PREFIX$slot") else putString("$KEY_SLOT_PREFIX$slot", pkg) }
+        sp.edit {
+            if (pkg == MINI_GAMES) USER_SLOTS.filter { it != slot && slotPackage(it) == MINI_GAMES }
+                .forEach { remove("$KEY_SLOT_PREFIX$it") }
+            if (pkg == null) remove("$KEY_SLOT_PREFIX$slot") else putString("$KEY_SLOT_PREFIX$slot", pkg)
+        }
     }
 
     fun moveSlot(from: Int, to: Int): Boolean {
@@ -195,6 +211,8 @@ class AppPrefs internal constructor(private val sp: SharedPreferences) {
 
     companion object {
         val USER_SLOTS = (6..9).toList() + (11..18)
+        const val MINI_GAMES = "@mini_games"
+        private const val KEY_GAMES_INITIALIZED = "mini_games_initialized"
         const val MAX_ALLOWED_NOTIF_APPS = 3
         private const val KEY_SMART_END_ELAPSED = "smart_end_elapsed"
         private const val KEY_FREE_USED = "free_used_count"

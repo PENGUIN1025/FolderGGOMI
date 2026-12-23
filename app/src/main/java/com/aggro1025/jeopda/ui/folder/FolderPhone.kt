@@ -86,6 +86,10 @@ sealed interface Screen {
         }
     }
     data class UnlockMethod(val selected: Int = 0) : Screen
+    data class Games(val returnSlot: Int, val selected: Int = 0,
+                     val difficulty: com.aggro1025.jeopda.ui.folder.games.GameDifficulty = com.aggro1025.jeopda.ui.folder.games.GameDifficulty.NORMAL) : Screen
+    data class PlayGame(val returnSlot: Int, val game: com.aggro1025.jeopda.ui.folder.games.GameKind,
+                        val difficulty: com.aggro1025.jeopda.ui.folder.games.GameDifficulty, val round: Int = 0) : Screen
     /** step 0: 시간(시계), step 1: 사유 */
     data class UnlockInput(
         val method: com.aggro1025.jeopda.session.UnlockMethod,

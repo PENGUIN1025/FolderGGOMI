@@ -133,6 +133,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        prefs.ensureMiniGamesSlot()
         enableEdgeToEdge()
         homeRequested = isHomeIntent(intent)
         handleBlockedExtra(intent)
@@ -150,6 +151,8 @@ class MainActivity : ComponentActivity() {
                             else -> Screen.Home
                         }
                         is Screen.Dialer -> if (sc.number.isNotEmpty()) Screen.Dialer(sc.number.dropLast(1)) else Screen.Home
+                        is Screen.Games -> Screen.Menu(sc.returnSlot)
+                        is Screen.PlayGame -> Screen.Games(sc.returnSlot, sc.game.ordinal, sc.difficulty)
                         else -> Screen.Home
                     }
                 }
@@ -384,6 +387,9 @@ class MainActivity : ComponentActivity() {
         fun icon(pkg: String?) = pkg?.let { Apps.entry(this, it)?.icon }?.toBitmap(144, 144)?.asImageBitmap()
         val builtIns = BuiltIn.entries.map { MenuEntry(it.slot, it.label, icon = icon(Apps.builtInPackage(this, it))) }
         val user = AppPrefs.USER_SLOTS.map { slot ->
+            if (prefs.slotPackage(slot) == AppPrefs.MINI_GAMES) {
+                return@map MenuEntry(slot, "미니게임", icon = ContextCompat.getDrawable(this, R.drawable.ic_mini_games)?.toBitmap(144, 144)?.asImageBitmap(), miniGames = true)
+            }
             val app = prefs.slotPackage(slot)?.let { Apps.entry(this, it) }
             if (app != null) {
                 MenuEntry(slot, app.label, icon = app.icon?.toBitmap(144, 144)?.asImageBitmap())
@@ -430,6 +436,7 @@ class MainActivity : ComponentActivity() {
             }
             val pkg = prefs.slotPackage(slot)
             when {
+                pkg == AppPrefs.MINI_GAMES -> screen = Screen.Games(slot)
                 pkg == null || Apps.entry(this@MainActivity, pkg) == null ->
                     Toast.makeText(this@MainActivity, "이 칸은 비어 있어요. 스마트폰 모드의 설정에서 정할 수 있어요", Toast.LENGTH_SHORT).show()
                 // 이전 버전에서 넣어 둔 앱이 지금 규칙으로 막히는 경우

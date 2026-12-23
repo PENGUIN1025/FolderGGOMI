@@ -117,7 +117,7 @@ private enum class PickerMode { MENU, NOTIF }
 @Composable
 private fun SettingsScreen(onStartFolder: () -> Unit, onReturn: () -> Unit) {
     val context = LocalContext.current
-    val prefs = remember { AppPrefs(context) }
+    val prefs = remember { AppPrefs(context).also { it.ensureMiniGamesSlot() } }
 
     // 다른 화면(권한 설정 등)에서 돌아올 때마다 상태를 다시 읽는다
     var tick by remember { mutableIntStateOf(0) }
@@ -398,6 +398,8 @@ private fun buildUi(context: Context, prefs: AppPrefs): SettingsUi {
     fun icon(pkg: String?) = pkg?.let { Apps.entry(context, it)?.icon }?.toBitmap(108, 108)?.asImageBitmap()
     val slots = BuiltIn.entries.map { SlotItem(it.slot, it.label, icon(Apps.builtInPackage(context, it))) } +
         AppPrefs.USER_SLOTS.map { slot ->
+            if (prefs.slotPackage(slot) == AppPrefs.MINI_GAMES) return@map SlotItem(slot, "미니게임",
+                androidx.core.content.ContextCompat.getDrawable(context, R.drawable.ic_mini_games)?.toBitmap(108, 108)?.asImageBitmap())
             val app = prefs.slotPackage(slot)?.let { Apps.entry(context, it) }
             if (app != null) SlotItem(slot, app.label, icon(app.packageName)) else SlotItem(slot, "비어 있음", empty = true)
         }
@@ -475,7 +477,9 @@ private fun AppPickerDialog(mode: PickerMode, exclude: Set<String>, onDismiss: (
     LaunchedEffect(Unit) {
         rows = withContext(Dispatchers.IO) {
             val browsers = AppPolicy.browserPackages(context)
-            Apps.launchableApps(context)
+            val games = if (mode == PickerMode.MENU) listOf(PickerRow(AppEntry(AppPrefs.MINI_GAMES, "미니게임",
+                androidx.core.content.ContextCompat.getDrawable(context, R.drawable.ic_mini_games)), null)) else emptyList()
+            games + Apps.launchableApps(context)
                 .filter { it.packageName !in exclude }
                 .map { app ->
                     val reason = if (mode == PickerMode.MENU) AppPolicy.menuBlockReason(context, app.packageName, browsers) else null
