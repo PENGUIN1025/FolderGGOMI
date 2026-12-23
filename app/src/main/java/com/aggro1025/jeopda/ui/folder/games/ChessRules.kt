@@ -148,12 +148,97 @@ internal object ChessRules {
         return pieces.all { abs(position.board[it]) == BISHOP } && pieces.map { (it / 8 + it % 8) % 2 }.distinct().size == 1
     }
 
-    private fun evaluate(position: Position, side: Int): Int = position.board.indices.sumOf { i ->
-        val p = position.board[i]
-        if (p == 0) 0 else {
-            val centrality = 7 - abs(i % 8 * 2 - 7) - abs(i / 8 * 2 - 7)
-            (values[abs(p)] + if (abs(p) in PAWN..BISHOP) centrality * 3 else 0) * if (p * side > 0) 1 else -1
+    /** 양쪽이 잃은 기물 (처음 기물 수와 비교). first = 흰색이 잃은 것, second = 검은색이 잃은 것. 승격은 대략 반영 */
+    fun capturedPieces(position: Position): Pair<List<Int>, List<Int>> {
+        val start = mapOf(PAWN to 8, KNIGHT to 2, BISHOP to 2, ROOK to 2, QUEEN to 1)
+        fun lost(side: Int): List<Int> = listOf(QUEEN, ROOK, BISHOP, KNIGHT, PAWN).flatMap { type ->
+            val have = position.board.count { it == side * type }
+            List((start.getValue(type) - have).coerceAtLeast(0)) { type }
         }
+        return lost(1) to lost(-1)
+    }
+
+    private fun letter(piece: Int) = when (piece) { KNIGHT -> "N"; BISHOP -> "B"; ROOK -> "R"; QUEEN -> "Q"; KING -> "K"; else -> "" }
+    private fun square(i: Int) = "${'a' + i % 8}${8 - i / 8}"
+
+    /** 기보 표기 (예: e4, Nxf3+, O-O, e8=Q#). [move]를 두기 전 [position] 기준 */
+    fun notation(position: Position, move: Move): String {
+        val piece = abs(position.board[move.from])
+        val capture = position.board[move.to] != 0 || (piece == PAWN && move.to == position.enPassant)
+        val text = when {
+            piece == KING && abs(move.to - move.from) == 2 -> if (move.to > move.from) "O-O" else "O-O-O"
+            piece == PAWN -> (if (capture) "${'a' + move.from % 8}x" else "") + square(move.to) +
+                if (move.promotion != 0) "=" + letter(move.promotion) else ""
+            else -> {
+                val others = legalMoves(position).filter { it.to == move.to && it.from != move.from && abs(position.board[it.from]) == piece }
+                val which = when {
+                    others.isEmpty() -> ""
+                    others.none { it.from % 8 == move.from % 8 } -> "${'a' + move.from % 8}"
+                    others.none { it.from / 8 == move.from / 8 } -> "${8 - move.from / 8}"
+                    else -> square(move.from)
+                }
+                letter(piece) + which + (if (capture) "x" else "") + square(move.to)
+            }
+        }
+        val next = apply(position, move)
+        return text + if (!checked(next)) "" else if (legalMoves(next).isEmpty()) "#" else "+"
+    }
+
+    /** 체크된 쪽 왕의 칸. 체크가 아니면 -1 */
+    fun checkedKing(position: Position): Int =
+        if (checked(position)) position.board.indexOf(position.turn * KING) else -1
+
+    private fun piecePlace(piece: Int, i: Int, queens: Boolean): Int {
+        val side = if (piece > 0) 1 else -1
+        val x = i % 8
+        val y = i / 8
+        val forward = if (side == 1) 6 - y else y - 1 // 앞으로 나간 칸 수 (폰 기준)
+        val centrality = 7 - abs(x * 2 - 7) - abs(y * 2 - 7)
+        return when (abs(piece)) {
+            PAWN -> forward * 7 + (if (x in 3..4) forward * 3 else 0)
+            KNIGHT -> centrality * 4 - (if (x == 0 || x == 7) 15 else 0)
+            BISHOP -> centrality * 3
+            ROOK -> if (forward == 5) 20 else 0
+            QUEEN -> centrality
+            KING -> if (queens) {
+                val home = if (side == 1) 7 else 0
+                (if (y == home) 15 else -20) + (if (x <= 2 || x >= 6) 15 else 0)
+            } else centrality * 3
+            else -> 0
+        }
+    }
+
+    private fun evaluate(position: Position, side: Int): Int {
+        val queens = position.board.any { abs(it) == QUEEN }
+        var total = 0
+        for (i in position.board.indices) {
+            val p = position.board[i]
+            if (p == 0) continue
+            val value = values[abs(p)] + piecePlace(p, i, queens)
+            total += if (p * side > 0) value else -value
+        }
+        return total
+    }
+
+    /** 잡기 수만 끝까지 따라가서 수 교환 도중에 판단을 멈추지 않게 한다 */
+    private fun quiescence(p: Position, side: Int, alpha: Int, beta: Int, depth: Int): Int {
+        val stand = evaluate(p, side)
+        val maximizing = p.turn == side
+        if (depth == 0) return stand
+        var low = alpha
+        var high = beta
+        if (maximizing) { if (stand >= high) return stand; low = maxOf(low, stand) }
+        else { if (stand <= low) return stand; high = minOf(high, stand) }
+        val captures = legalMoves(p).filter { p.board[it.to] != 0 || it.promotion != 0 }
+            .sortedByDescending { abs(p.board[it.to]) * 10 - abs(p.board[it.from]) }
+        var value = stand
+        for (m in captures) {
+            val score = quiescence(apply(p, m), side, low, high, depth - 1)
+            if (maximizing) { value = maxOf(value, score); low = maxOf(low, value) }
+            else { value = minOf(value, score); high = minOf(high, value) }
+            if (low >= high) break
+        }
+        return value
     }
 
     fun computerMove(position: Position, difficulty: GameDifficulty, random: Random = Random.Default): Move? {
@@ -161,10 +246,11 @@ internal object ChessRules {
         if (moves.isEmpty()) return null
         val side = position.turn
         val depth = when (difficulty) { GameDifficulty.EASY -> 1; GameDifficulty.NORMAL -> 2; GameDifficulty.HARD -> 3 }
+        val quiet = when (difficulty) { GameDifficulty.EASY -> 0; GameDifficulty.NORMAL -> 2; GameDifficulty.HARD -> 4 }
         fun search(p: Position, remaining: Int, alpha: Int, beta: Int): Int {
-            if (remaining == 0) return evaluate(p, side)
+            if (remaining == 0) return quiescence(p, side, alpha, beta, quiet)
             val legal = legalMoves(p)
-            if (legal.isEmpty()) return if (checked(p)) (if (p.turn == side) -100_000 else 100_000) else 0
+            if (legal.isEmpty()) return if (checked(p)) (if (p.turn == side) -100_000 - remaining else 100_000 + remaining) else 0
             if (p.halfMoves >= 100 || insufficient(p)) return 0
             var low = alpha
             var high = beta
@@ -177,9 +263,18 @@ internal object ChessRules {
             }
             return value
         }
-        return moves.maxBy { move ->
-            val next = apply(position, move)
-            search(next, depth - 1, -100_001, 100_001) + if (difficulty == GameDifficulty.EASY) random.nextInt(120) else random.nextInt(8)
+        if (difficulty == GameDifficulty.EASY) {
+            return moves.maxBy { move -> search(apply(position, move), depth - 1, -100_001, 100_001) + random.nextInt(120) }
         }
+        // 가장 좋은 점수보다 확실히 나쁜 수는 일찍 끊고, 같은 점수끼리는 무작위로 고른다
+        var bestScore = Int.MIN_VALUE
+        val best = mutableListOf<Move>()
+        for (move in moves.sortedByDescending { abs(position.board[it.to]) * 10 - abs(position.board[it.from]) }) {
+            val floor = if (bestScore == Int.MIN_VALUE) -100_001 else bestScore - 1
+            val score = search(apply(position, move), depth - 1, floor, 100_001)
+            if (score > bestScore) { bestScore = score; best.clear(); best.add(move) }
+            else if (score == bestScore) best.add(move)
+        }
+        return best.random(random)
     }
 }

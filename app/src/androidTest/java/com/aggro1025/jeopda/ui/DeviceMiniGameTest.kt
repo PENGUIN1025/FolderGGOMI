@@ -69,7 +69,6 @@ class DeviceMiniGameTest {
                 GameKind.CHESS -> { press(FolderKey.OK); press(FolderKey.UP); press(FolderKey.OK) }
                 GameKind.SNAKE -> { press(FolderKey.OK); compose.mainClock.advanceTimeBy(300); press(FolderKey.OK) }
                 GameKind.SUDOKU -> press(FolderKey.D1)
-                GameKind.BASKETBALL -> { press(FolderKey.OK); compose.mainClock.advanceTimeBy(400) }
                 GameKind.BLOCKS -> { press(FolderKey.OK); press(FolderKey.UP); press(FolderKey.OK) }
             }
             press(FolderKey.SOFT_RIGHT)
