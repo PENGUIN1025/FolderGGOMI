@@ -14,7 +14,11 @@ import com.aggro1025.jeopda.ui.folder.MenuEntry
 import com.aggro1025.jeopda.ui.folder.PreviewActions
 import com.aggro1025.jeopda.ui.folder.Screen
 import com.aggro1025.jeopda.ui.folder.previewMenu
+import com.aggro1025.jeopda.ui.folder.games.BlocksState
 import com.aggro1025.jeopda.ui.folder.games.GameKind
+import com.aggro1025.jeopda.ui.folder.games.GameRecords
+import com.aggro1025.jeopda.ui.folder.games.GameSaves
+import com.aggro1025.jeopda.ui.folder.games.toGameData
 import com.aggro1025.jeopda.ui.folder.games.GameDifficulty
 import org.junit.Rule
 import org.junit.Test
@@ -67,6 +71,58 @@ class MiniGameUiTest {
         compose.onNodeWithText("3  게임 목록으로").performClick()
         compose.waitForIdle()
         org.junit.Assert.assertTrue(screen.value is Screen.Games)
+    }
+
+    @Test fun pausedGomokuCanResumeFromTheGameListAfterLeavingTheScreen() {
+        val screen = mutableStateOf<Screen>(Screen.Games(8, difficulty = GameDifficulty.EASY))
+        val router = KeyRouter()
+        compose.setContent { JeopdaTheme { FolderApp(screen.value, { screen.value = it }, previewMenu, PreviewActions, router, false) } }
+
+        compose.onNodeWithText("1  오목").performClick()
+        compose.onNodeWithText("혼자 하기").performClick()
+        compose.onNodeWithTag("mini_game_board").performTouchInput { click(center) }
+        compose.onNodeWithContentDescription("오목판, 흑돌 1개, 백돌 0개").assertExists()
+        compose.runOnIdle { router.dispatch(FolderKey.SOFT_RIGHT) }
+        compose.onNodeWithText("기기에 저장됨").assertIsDisplayed()
+
+        compose.runOnIdle { screen.value = Screen.Home }
+        compose.waitForIdle()
+        compose.runOnIdle { screen.value = Screen.Games(8) }
+        compose.onNodeWithText("# 이어하기 · 오목 · 쉬움").assertIsDisplayed().performClick()
+        compose.onNodeWithText("일시정지").assertIsDisplayed()
+        compose.onNodeWithText("1  계속하기").performClick()
+        compose.onNodeWithContentDescription("오목판, 흑돌 1개, 백돌 0개").assertExists()
+        compose.onNodeWithText("백돌 차례 · 혼자 두기 · 1수").assertIsDisplayed()
+
+        compose.runOnIdle { router.dispatch(FolderKey.SOFT_LEFT) }
+        compose.onNodeWithContentDescription("오목판, 흑돌 0개, 백돌 0개").assertExists()
+        compose.runOnIdle {
+            org.junit.Assert.assertNull(GameSaves.read(compose.activity, screen.value as Screen.PlayGame))
+        }
+    }
+
+    @Test fun blocksChallengeRestoresItsClockAndKeepsASeparateBest() {
+        val play = Screen.PlayGame(8, GameKind.BLOCKS, GameDifficulty.NORMAL, timed = true)
+        val board = BlocksState.start().copy(score = 250)
+        org.junit.Assert.assertTrue(GameSaves.write(compose.activity, play, board.toGameData()
+            .put("paused", false).put("remaining", 600_000_000L)))
+        val screen = mutableStateOf<Screen>(Screen.Games(8))
+        val router = KeyRouter()
+        compose.setContent { JeopdaTheme { FolderApp(screen.value, { screen.value = it }, previewMenu, PreviewActions, router, false) } }
+
+        compose.onNodeWithText("6  블록 2분 도전").performClick()
+        compose.onNodeWithText("일시정지").assertIsDisplayed()
+        compose.mainClock.advanceTimeBy(1200)
+        compose.onNodeWithText("0:01 · 최고 0").assertExists()
+        compose.onNodeWithText("1  계속하기").performClick()
+        compose.mainClock.advanceTimeBy(800)
+        compose.onNodeWithText("도전 완료 · 250점").assertIsDisplayed()
+        compose.runOnIdle {
+            val context = compose.activity
+            org.junit.Assert.assertEquals(250, GameRecords.best(context, GameRecords.key(play.game, play.difficulty, "timed_score")))
+            org.junit.Assert.assertNull(GameRecords.best(context, GameRecords.key(play.game, play.difficulty, "score")))
+            org.junit.Assert.assertNull(GameSaves.read(context, play))
+        }
     }
 
     @Test fun chessPiecesKeepMovingAfterTheFirstTurn() {
@@ -136,7 +192,7 @@ class MiniGameUiTest {
         org.junit.Assert.assertEquals(Screen.Games(8), screen.value)
     }
 
-    @Test fun gameHubOpensAllSixGamesAndReturnsThroughKeypad() {
+    @Test fun gameHubSavesAndReopensEveryStandardGameThroughKeypad() {
         val screen = mutableStateOf<Screen>(Screen.Menu())
         val router = KeyRouter()
         compose.setContent { JeopdaTheme { FolderApp(screen.value, { screen.value = it }, previewMenu, PreviewActions, router, false) } }
@@ -181,6 +237,10 @@ class MiniGameUiTest {
             compose.mainClock.advanceTimeBy(100)
             compose.waitForIdle()
             org.junit.Assert.assertTrue(screen.value is Screen.Games)
+            compose.onNodeWithText("${index + 1}  ${game.title}").performClick()
+            compose.onNodeWithText("기기에 저장됨").assertIsDisplayed()
+            compose.onNodeWithTag("mini_game_board").assertExists()
+            compose.runOnIdle { router.dispatch(FolderKey.D3) }
         }
         compose.runOnIdle { router.dispatch(FolderKey.SOFT_RIGHT) }
         compose.mainClock.advanceTimeBy(100)

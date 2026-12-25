@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import com.aggro1025.jeopda.ui.Scr
@@ -51,6 +52,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
 import kotlin.math.abs
 import kotlin.math.min
 
@@ -60,11 +63,52 @@ private val focusGold = Color(0xFFFFCB67)
 private val arcadeBg = Color(0xFF152A35)
 private val arcadeGrid = Color(0xFF29454D)
 
+private const val BLOCKS_CHALLENGE_SECONDS = 120
+private const val NANOS_PER_SECOND = 1_000_000_000L
+private val gameChoices = GameKind.entries.map { it to false } + (GameKind.BLOCKS to true)
+private val Screen.PlayGame.hubIndex: Int get() = if (timed) gameChoices.lastIndex else game.ordinal
+private val Screen.PlayGame.gameTitle: String get() = if (timed) "블록 2분 도전" else game.title
+
 @Composable
 internal fun GameHub(screen: Screen.Games, onScreen: (Screen) -> Unit, router: KeyRouter) {
-    val games = GameKind.entries
-    val selected = screen.selected.coerceIn(games.indices)
-    fun choose(index: Int) = onScreen(Screen.PlayGame(screen.returnSlot, games[index], screen.difficulty))
+    val context = LocalContext.current
+    val selected = screen.selected.coerceIn(gameChoices.indices)
+    fun gameAt(index: Int, difficulty: GameDifficulty = screen.difficulty): Screen.PlayGame {
+        val (game, timed) = gameChoices[index]
+        return Screen.PlayGame(screen.returnSlot, game, difficulty, timed = timed)
+    }
+    fun choose(index: Int) = onScreen(gameAt(index))
+    val savedGames = remember(context, screen.returnSlot) {
+        buildMap {
+            for (difficulty in GameDifficulty.entries) {
+                for (index in gameChoices.indices) {
+                    val play = gameAt(index, difficulty)
+                    GameSaves.read(context, play)?.let { put(play, it.optLong("savedAt")) }
+                }
+            }
+        }
+    }
+    val latest = savedGames.maxByOrNull { it.value }?.key
+    val details = remember(context, screen.difficulty, savedGames) {
+        gameChoices.indices.map { index ->
+            val play = gameAt(index)
+            if (play in savedGames) "이어하기"
+            else {
+                val key = when (play.game) {
+                    GameKind.GOMOKU, GameKind.CHESS -> "wins"
+                    GameKind.SUDOKU -> "time"
+                    else -> if (play.timed) "timed_score" else "score"
+                }
+                val record = GameRecords.best(context, GameRecords.key(play.game, play.difficulty, key))
+                when {
+                    record == null -> if (play.timed) "2분 동안 최고점 도전" else play.game.description
+                    key == "wins" -> "컴퓨터전 ${record}승"
+                    key == "time" -> "최단 ${clock(record)}"
+                    else -> "최고 ${record}점"
+                }
+            }
+        }
+    }
     fun level(direction: Int) = onScreen(screen.copy(difficulty = GameDifficulty.entries[Math.floorMod(screen.difficulty.ordinal + direction, 3)]))
     val onKey: (FolderKey) -> Unit = { k ->
         when {
@@ -72,9 +116,10 @@ internal fun GameHub(screen: Screen.Games, onScreen: (Screen) -> Unit, router: K
             k == FolderKey.OK || k == FolderKey.SOFT_LEFT -> choose(selected)
             k == FolderKey.LEFT -> level(-1)
             k == FolderKey.RIGHT -> level(1)
-            k == FolderKey.UP -> onScreen(screen.copy(selected = Math.floorMod(selected - 1, games.size)))
-            k == FolderKey.DOWN -> onScreen(screen.copy(selected = (selected + 1) % games.size))
-            k.digit in 1..games.size -> choose(k.digit!! - 1)
+            k == FolderKey.HASH && latest != null -> onScreen(latest)
+            k == FolderKey.UP -> onScreen(screen.copy(selected = Math.floorMod(selected - 1, gameChoices.size)))
+            k == FolderKey.DOWN -> onScreen(screen.copy(selected = (selected + 1) % gameChoices.size))
+            k.digit in 1..gameChoices.size -> choose(k.digit!! - 1)
         }
     }
     BindKeys(router, onKey)
@@ -88,21 +133,29 @@ internal fun GameHub(screen: Screen.Games, onScreen: (Screen) -> Unit, router: K
                             .clickable { onScreen(screen.copy(difficulty = level)) }.padding(vertical = 7.dp), textAlign = TextAlign.Center)
                 }
             }
+            if (latest != null) {
+                Text(
+                    "# 이어하기 · ${latest.gameTitle} · ${latest.difficulty.label}",
+                    style = scrText(12.sp, Scr.accent, FontWeight.Bold),
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp))
+                        .folderChoiceBackground(6.dp, false).clickable { onScreen(latest) }.padding(vertical = 6.dp),
+                )
+            }
             // Both a numeric shortcut and a touch target remain available for each card.
-            games.chunked(2).forEachIndexed { row, pair ->
+            gameChoices.chunked(2).forEachIndexed { row, pair ->
                 Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    pair.forEachIndexed { col, game ->
+                    pair.forEachIndexed { col, (game, timed) ->
                         val index = row * 2 + col
                         Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(10.dp))
                             .folderChoiceBackground(10.dp, index == selected).clickable { choose(index) }.padding(4.dp),
                             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                             Text(game.symbol, style = scrText(23.sp, if (index == selected) Scr.text else Scr.accent, FontWeight.Bold))
-                            Text("${index + 1}  ${game.title}", style = scrText(14.sp, weight = FontWeight.Bold), maxLines = 1)
-                            Text(game.description, style = scrText(10.sp, if (index == selected) Scr.text else Scr.dim), maxLines = 1)
+                            Text("${index + 1}  ${if (timed) "블록 2분 도전" else game.title}", style = scrText(14.sp, weight = FontWeight.Bold), maxLines = 1)
+                            Text(details[index], style = scrText(10.sp, if (index == selected) Scr.text else Scr.dim), maxLines = 1)
                         }
                     }
-                    // 게임 수가 홀수면 마지막 카드도 반 칸 크기로
-                    if (pair.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
         }
@@ -111,11 +164,14 @@ internal fun GameHub(screen: Screen.Games, onScreen: (Screen) -> Unit, router: K
 
 /** 게임 중 일시정지 창이 열려 있는지. 열려 있으면 타이머·컴퓨터 차례·움직임이 모두 멈춘다 */
 private val LocalGamePause = compositionLocalOf<MutableState<Boolean>> { mutableStateOf(false) }
+private val LocalGameSave = compositionLocalOf<JSONObject?> { null }
 
 @Composable
 internal fun PlayGameScreen(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, router: KeyRouter) {
-    val pause = remember(screen) { mutableStateOf(false) }
-    CompositionLocalProvider(LocalGamePause provides pause) { key(screen.game, screen.difficulty, screen.round) {
+    val context = LocalContext.current
+    val restored = remember(context, screen) { GameSaves.read(context, screen) }
+    val pause = remember(screen) { mutableStateOf(restored != null) }
+    CompositionLocalProvider(LocalGamePause provides pause, LocalGameSave provides restored) { key(screen) {
         when (screen.game) {
             GameKind.GOMOKU -> GomokuGame(screen, onScreen, router)
             GameKind.CHESS -> ChessGame(screen, onScreen, router)
@@ -130,15 +186,43 @@ private val pauseChoices = listOf("계속하기", "다시 시작", "게임 목�
 
 @Composable
 private fun GameFrame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, router: KeyRouter,
-                      center: String, onGameKey: (FolderKey) -> Unit, content: @Composable ColumnScope.() -> Unit) {
+                      center: String, onGameKey: (FolderKey) -> Unit, finished: Boolean,
+                      saveProgress: () -> JSONObject?, saveOnPause: Boolean = false,
+                      content: @Composable ColumnScope.() -> Unit) {
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     val pause = LocalGamePause.current
+    val latestProgress by rememberUpdatedState(saveProgress)
+    val gameFinished by rememberUpdatedState(finished)
+    val restored = LocalGameSave.current != null
+    var saved by remember { mutableStateOf<Boolean?>(true.takeIf { restored }) }
     var choice by remember { mutableIntStateOf(0) }
+
+    fun save() {
+        if (gameFinished) return
+        latestProgress()?.let { saved = GameSaves.write(context, screen, it) }
+    }
+    fun restart() {
+        GameSaves.clear(context, screen)
+        onScreen(screen.copy(round = screen.round + 1))
+    }
     fun choose(index: Int) {
         when (index) {
             0 -> pause.value = false
-            1 -> onScreen(screen.copy(round = screen.round + 1))
-            else -> onScreen(Screen.Games(screen.returnSlot, screen.game.ordinal, screen.difficulty))
+            1 -> restart()
+            else -> {
+                save()
+                onScreen(Screen.Games(screen.returnSlot, screen.hubIndex, screen.difficulty))
+            }
         }
+    }
+
+    LaunchedEffect(finished) { if (finished) GameSaves.clear(context, screen) }
+    LaunchedEffect(saveOnPause) { if (saveOnPause) save() }
+    DisposableEffect(lifecycle, screen) {
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_PAUSE) save() }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
     }
     val onKey: (FolderKey) -> Unit = { key ->
         if (pause.value) when {
@@ -149,14 +233,14 @@ private fun GameFrame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, route
             key.digit in 1..pauseChoices.size -> choose(key.digit!! - 1)
         } else when (key) {
             // 뒤로: 바로 나가지 않고 일시정지 창을 연다
-            FolderKey.SOFT_RIGHT, FolderKey.END -> { choice = 0; pause.value = true }
-            FolderKey.SOFT_LEFT -> onScreen(screen.copy(round = screen.round + 1))
+            FolderKey.SOFT_RIGHT, FolderKey.END -> { choice = 0; pause.value = true; save() }
+            FolderKey.SOFT_LEFT -> restart()
             else -> onGameKey(key)
         }
     }
     BindKeys(router, onKey)
     val labels = if (pause.value) SoftLabels("선택", "선택", "계속") else SoftLabels("다시", center, "뒤로")
-    FolderPhone("${screen.game.title} · ${screen.difficulty.label}", labels, onKey) {
+    FolderPhone("${screen.gameTitle} · ${screen.difficulty.label}", labels, onKey) {
         Box(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 3.dp), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp), content = content)
@@ -168,7 +252,13 @@ private fun GameFrame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, route
                     Column(Modifier.fillMaxWidth(.78f), horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("일시정지", style = scrText(20.sp, weight = FontWeight.Bold))
-                        Text("${screen.game.title} · ${screen.difficulty.label}", style = scrText(12.sp, Scr.dim))
+                        val status = when {
+                            finished -> "게임 종료"
+                            saved == true -> "기기에 저장됨"
+                            saved == false -> "저장하지 못했어요"
+                            else -> "${screen.game.title} · ${screen.difficulty.label}"
+                        }
+                        Text(status, style = scrText(12.sp, if (saved == false) Scr.warn else Scr.dim))
                         pauseChoices.forEachIndexed { i, label ->
                             Text("${i + 1}  $label", style = scrText(15.sp, weight = FontWeight.Bold), textAlign = TextAlign.Center,
                                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).folderChoiceBackground(10.dp, i == choice)
@@ -311,16 +401,20 @@ private fun PlayModeButton(label: String, selected: Boolean, onClick: () -> Unit
 private fun GomokuGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, router: KeyRouter) {
     val n = GomokuRules.SIZE
     val renju = screen.difficulty != GameDifficulty.EASY
-    var board by remember { mutableStateOf(IntArray(n * n)) }
-    var cursor by remember { mutableStateOf(Cell(7, 7)) }
-    var last by remember { mutableStateOf<Cell?>(null) }
-    var turn by remember { mutableIntStateOf(1) } // 흑(1)이 먼저 둔다
-    var mode by remember { mutableStateOf(GomokuMode.BLACK) } // 컴퓨터와(흑/백) 또는 혼자 흑·백 모두
-    var computerMatchMode by remember { mutableStateOf(GomokuMode.BLACK) }
-    var started by remember { mutableStateOf(false) }
+    val saved = LocalGameSave.current
+    var board by remember { mutableStateOf(saved?.let { readGameData { it.gameBoard("board", n * n, 0..2) } } ?: IntArray(n * n)) }
+    var cursor by remember { mutableStateOf(saved?.let { readGameData { it.gameCell("cursor", n) } } ?: Cell(7, 7)) }
+    var last by remember { mutableStateOf(saved?.let { readGameData { it.gameCell("last", n) } }) }
+    val count = remember { board.count { it != 0 } }
+    var turn by remember { mutableIntStateOf(if (count % 2 == 0) 1 else 2) }
+    var mode by remember { mutableStateOf(GomokuMode.entries.getOrNull(saved?.optInt("mode") ?: 0) ?: GomokuMode.BLACK) }
+    var computerMatchMode by remember {
+        mutableStateOf(if (saved?.optInt("computerMode") == GomokuMode.WHITE.ordinal) GomokuMode.WHITE else GomokuMode.BLACK)
+    }
+    var started by remember { mutableStateOf(count > 0 || saved?.optBoolean("started") == true) }
     var result by remember { mutableStateOf<String?>(null) }
     var line by remember { mutableStateOf<List<Cell>?>(null) }
-    var moves by remember { mutableIntStateOf(0) }
+    var moves by remember { mutableIntStateOf(count) }
     var notice by remember { mutableStateOf<String?>(null) }
     val drop = remember { Animatable(1f) }
     val solo = mode == GomokuMode.SOLO
@@ -386,6 +480,11 @@ private fun GomokuGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
             FolderKey.HASH -> selectMode(GomokuMode.entries[(mode.ordinal + 1) % GomokuMode.entries.size])
             else -> Unit
         }
+    }, finished = result != null, saveProgress = {
+        gameData(
+            "board" to board.toGameData(), "cursor" to cursor.toGameData(), "last" to last?.toGameData(),
+            "mode" to mode.ordinal, "computerMode" to computerMatchMode.ordinal, "started" to started,
+        )
     }) {
         GameStatus(result ?: notice ?: when {
             !started && mode == GomokuMode.WHITE -> "컴퓨터 선공 · 중앙키/판 터치로 시작"
@@ -476,17 +575,32 @@ private fun DrawScope.chessPiece(piece: Int, center: Offset, side: Float) {
 
 @Composable
 private fun ChessGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, router: KeyRouter) {
-    var position by remember { mutableStateOf(ChessRules.initial()) }
-    var selected by remember { mutableStateOf<Int?>(null) }
-    var cursor by remember { mutableStateOf(Cell(4, 6)) }
-    var promotion by remember { mutableStateOf<List<ChessRules.Move>>(emptyList()) }
-    var history by remember { mutableStateOf(listOf(position.key())) }
-    var record by remember { mutableStateOf(listOf<String>()) } // 기보
-    var lastMove by remember { mutableStateOf<ChessRules.Move?>(null) }
-    var hint by remember { mutableStateOf<ChessRules.Move?>(null) }
-    var hints by remember { mutableIntStateOf(3) }
+    val saved = LocalGameSave.current
+    var position by remember {
+        mutableStateOf(saved?.let { readGameData { it.getJSONObject("position").chessPosition() } } ?: ChessRules.initial())
+    }
+    var selected by remember { mutableStateOf(saved?.optInt("selected", -1)?.takeIf { it in 0..63 }) }
+    var cursor by remember { mutableStateOf(saved?.let { readGameData { it.gameCell("cursor", 8) } } ?: Cell(4, 6)) }
+    var promotion by remember {
+        mutableStateOf<List<ChessRules.Move>>(saved?.optJSONArray("promotion")?.let { list ->
+            readGameData { List(list.length()) { list.getJSONArray(it).chessMove() } }
+        } ?: emptyList())
+    }
+    var history by remember {
+        mutableStateOf<List<String>>(saved?.optJSONArray("history")?.let { list ->
+            readGameData { List(list.length()) { list.getString(it) } }
+        } ?: listOf(position.key()))
+    }
+    var record by remember {
+        mutableStateOf<List<String>>(saved?.optJSONArray("record")?.let { list ->
+            readGameData { List(list.length()) { list.getString(it) } }
+        } ?: emptyList())
+    }
+    var lastMove by remember { mutableStateOf(saved?.optJSONArray("lastMove")?.let { readGameData { it.chessMove() } }) }
+    var hint by remember { mutableStateOf(saved?.optJSONArray("hint")?.let { readGameData { it.chessMove() } }) }
+    var hints by remember { mutableIntStateOf(saved?.optInt("hints", 3)?.coerceIn(0, 3) ?: 3) }
     var thinkingHint by remember { mutableStateOf(false) }
-    var solo by remember { mutableStateOf(false) } // 혼자 두기: 한 폰으로 백·흑 모두
+    var solo by remember { mutableStateOf(saved?.optBoolean("solo") == true) } // 혼자 두기: 한 폰으로 백·흑 모두
     val slide = remember { Animatable(1f) }
     val scope = rememberCoroutineScope()
     val legal = remember(position) { ChessRules.legalMoves(position) }
@@ -526,13 +640,15 @@ private fun ChessGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, route
         else selected = null
     }
     // 추천 수: 보통 난이도 컴퓨터가 내 편에서 고른 수를 화살표로 보여 준다 (3번)
+    val pause = LocalGamePause.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     fun askHint() {
         if (hints <= 0 || thinkingHint || hint != null || !(solo || position.turn == 1) || ended(position)) return
         thinkingHint = true
         val current = position
         scope.launch {
             val move = withContext(Dispatchers.Default) { ChessRules.computerMove(current, GameDifficulty.NORMAL) }
-            if (position === current) { hint = move; hints-- }
+            if (position === current && !pause.value && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) { hint = move; hints-- }
             thinkingHint = false
         }
     }
@@ -554,6 +670,13 @@ private fun ChessGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, route
             if (promotion.isNotEmpty()) play(promotion.first()) else pick(cursor)
         } else if (key == FolderKey.STAR) askHint()
         else if (key == FolderKey.HASH && record.isEmpty()) solo = !solo
+    }, finished = result != null, saveProgress = {
+        gameData(
+            "position" to position.toGameData(), "selected" to selected, "cursor" to cursor.toGameData(),
+            "promotion" to JSONArray(promotion.map { it.toGameData() }),
+            "history" to JSONArray(history), "record" to JSONArray(record),
+            "lastMove" to lastMove?.toGameData(), "hint" to hint?.toGameData(), "hints" to hints, "solo" to solo,
+        )
     }) {
         val side = if (position.turn == 1) "백" else "흑"
         GameStatus(result ?: when {
@@ -643,19 +766,27 @@ private fun completedUnits(board: IntArray, solution: IntArray, index: Int): Set
 
 @Composable
 private fun SudokuGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, router: KeyRouter) {
-    var session by remember { mutableStateOf<Pair<SudokuPuzzle, IntArray>?>(null) }
+    val saved = LocalGameSave.current
+    var session by remember {
+        mutableStateOf(saved?.let { readGameData {
+            SudokuPuzzle(it.gameBoard("clues", 81, 0..9), it.gameBoard("solution", 81, 1..9)) to it.gameBoard("board", 81, 0..9)
+        } })
+    }
     val emptyBoard = remember { IntArray(81) }
     val puzzle = session?.first
     val board = session?.second ?: emptyBoard
-    var cursor by remember { mutableStateOf(Cell(0, 0)) }
-    var memos by remember { mutableStateOf(IntArray(81)) } // 칸마다 후보 숫자 비트
-    var memoMode by remember { mutableStateOf(false) }
-    var mistakes by remember { mutableIntStateOf(0) }
-    var hints by remember { mutableIntStateOf(SudokuRules.HINTS) }
-    var hinted by remember { mutableStateOf(emptySet<Int>()) }
-    var seconds by remember { mutableIntStateOf(0) }
+    var cursor by remember { mutableStateOf(saved?.let { readGameData { it.gameCell("cursor", 9) } } ?: Cell(0, 0)) }
+    var memos by remember { mutableStateOf(saved?.let { readGameData { it.gameBoard("memos", 81, 0..1022) } } ?: IntArray(81)) }
+    var memoMode by remember { mutableStateOf(saved?.optBoolean("memoMode") == true) }
+    var mistakes by remember { mutableIntStateOf(saved?.optInt("mistakes")?.coerceIn(0, SudokuRules.MAX_MISTAKES) ?: 0) }
+    var hints by remember { mutableIntStateOf(saved?.optInt("hints", SudokuRules.HINTS)?.coerceIn(0, SudokuRules.HINTS) ?: SudokuRules.HINTS) }
+    var hinted by remember {
+        mutableStateOf<Set<Int>>(saved?.optJSONArray("hinted")?.let { readGameData { it.intList().filter { index -> index in 0..80 }.toSet() } } ?: emptySet())
+    }
+    var seconds by remember { mutableIntStateOf(saved?.optInt("seconds")?.coerceAtLeast(0) ?: 0) }
     var flash by remember { mutableStateOf(emptySet<Int>()) } // 막 완성한 줄·칸·상자
     LaunchedEffect(Unit) {
+        if (session != null) return@LaunchedEffect
         val created = withContext(Dispatchers.Default) { SudokuRules.create(screen.difficulty) }
         session = created to created.clues.copyOf()
         val i = created.clues.indexOf(0).coerceAtLeast(0)
@@ -711,6 +842,15 @@ private fun SudokuGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
             FolderKey.STAR -> hint()
             FolderKey.HASH -> memoMode = !memoMode
             else -> Unit
+        }
+    }, finished = solved || failed, saveProgress = {
+        session?.let { (currentPuzzle, currentBoard) ->
+            gameData(
+                "clues" to currentPuzzle.clues.toGameData(), "solution" to currentPuzzle.solution.toGameData(),
+                "board" to currentBoard.toGameData(), "cursor" to cursor.toGameData(), "memos" to memos.toGameData(),
+                "memoMode" to memoMode, "mistakes" to mistakes, "hints" to hints,
+                "hinted" to JSONArray(hinted), "seconds" to seconds,
+            )
         }
     }) {
         GameStatus(when {
@@ -832,11 +972,12 @@ private val snakeTail = Color(0xFF3E8A78)
 
 @Composable
 private fun SnakeGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, router: KeyRouter) {
-    var state by remember { mutableStateOf(SnakeState.start(difficulty = screen.difficulty)) }
+    val saved = LocalGameSave.current
+    var state by remember { mutableStateOf(saved?.let { readGameData { it.snakeState() } } ?: SnakeState.start(difficulty = screen.difficulty)) }
     var previous by remember { mutableStateOf(state.body) } // 한 칸 움직이기 전 몸통 (부드럽게 잇기용)
     var requested by remember { mutableStateOf(state.direction) }
-    var paused by remember { mutableStateOf(true) }
-    var started by remember { mutableStateOf(false) }
+    var started by remember { mutableStateOf(saved?.optBoolean("started") == true) }
+    var paused by remember { mutableStateOf(!started || saved?.optBoolean("paused") == true) }
     var countdown by remember { mutableIntStateOf(0) }
     var pop by remember { mutableStateOf<Pair<Cell, Int>?>(null) } // 먹은 자리와 점수
     var blink by remember { mutableStateOf(false) }
@@ -874,7 +1015,9 @@ private fun SnakeGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, route
     GameFrame(screen, onScreen, router, if (paused) "시작" else "멈춤", { k ->
         direction(k)?.let(::steer)
         if (k == FolderKey.OK || k == FolderKey.D5) paused = !paused
-    }) {
+    }, finished = state.ended, saveProgress = {
+        state.toGameData().put("started", started).put("paused", paused)
+    }, saveOnPause = started && paused) {
         GameStatus(when {
             state.ended -> "게임 종료 · 점수 ${state.score}"
             else -> "점수 ${state.score} · Lv ${state.level} · 최고 ${best ?: 0}${if (paused && started) " · 일시정지" else ""}"
@@ -966,30 +1109,51 @@ private fun MiniPiece(title: String, piece: List<Cell>?, color: Color, highlight
 
 @Composable
 private fun BlocksGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, router: KeyRouter) {
-    var state by remember { mutableStateOf(BlocksState.start()) }
-    var paused by remember { mutableStateOf(true) }
+    val saved = LocalGameSave.current
+    var state by remember { mutableStateOf(saved?.let { readGameData { it.blocksState() } } ?: BlocksState.start()) }
+    var paused by remember { mutableStateOf(saved?.optBoolean("paused", true) ?: true) }
+    var started by remember { mutableStateOf(saved?.optBoolean("started") == true) }
+    val duration = BLOCKS_CHALLENGE_SECONDS * NANOS_PER_SECOND
+    var remaining by remember { mutableLongStateOf(saved?.optLong("remaining", duration)?.coerceIn(1, duration) ?: duration) }
+    val secondsLeft by remember { derivedStateOf { ((remaining + NANOS_PER_SECOND - 1) / NANOS_PER_SECOND).toInt() } }
+    val finished = state.ended || screen.timed && secondsLeft == 0
     var flashLock by remember { mutableIntStateOf(-1) }
     val flash = state.lastCleared > 0 && flashLock == state.locks
     var levelUp by remember { mutableStateOf(false) }
     var trail by remember { mutableStateOf<Pair<List<Cell>, List<Cell>>?>(null) } // 바로 내리기 전 자리와 떨어진 자리
     val active = activeScreen()
-    fun command(d: Cell) {
-        if (state.ended) return
+    fun ended() = state.ended || screen.timed && remaining == 0L
+    fun start() {
+        if (ended()) return
+        started = true
         paused = false
+    }
+    fun command(d: Cell) {
+        if (ended()) return
+        start()
         state = when { d.x != 0 -> state.move(d.x); d.y < 0 -> state.rotate(); else -> state.fall() }
     }
     fun hardDrop() {
-        if (state.ended) return
+        if (ended()) return
         trail = state.active to state.ghost
         state = state.drop()
     }
-    fun hold() { if (!state.ended) { paused = false; state = state.hold() } }
-    LaunchedEffect(paused, active, state.ended) {
-        if (paused || !active || state.ended) return@LaunchedEffect
+    fun hold() { if (!ended()) { start(); state = state.hold() } }
+    LaunchedEffect(paused, active, finished) {
+        if (!screen.timed || paused || !active || finished) return@LaunchedEffect
+        var previousFrame = withFrameNanos { it }
+        while (!ended()) {
+            val frame = withFrameNanos { it }
+            remaining = (remaining - (frame - previousFrame)).coerceAtLeast(0)
+            previousFrame = frame
+        }
+    }
+    LaunchedEffect(paused, active, finished) {
+        if (paused || !active || finished) return@LaunchedEffect
         val base = when (screen.difficulty) { GameDifficulty.EASY -> 850.0; GameDifficulty.NORMAL -> 570.0; GameDifficulty.HARD -> 370.0 }
-        while (!state.ended) {
+        while (!ended()) {
             delay((base * Math.pow(.86, state.level - 1.0)).toLong().coerceAtLeast(120L))
-            state = state.fall()
+            if (!ended()) state = state.fall()
         }
     }
     LaunchedEffect(state.locks) {
@@ -1001,17 +1165,21 @@ private fun BlocksGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
     }
     LaunchedEffect(state.level) { if (state.level > 1) { levelUp = true; delay(1300); levelUp = false } }
     LaunchedEffect(trail) { if (trail != null) { delay(180); trail = null } }
-    val (best, newBest) = rememberBest(GameRecords.key(screen.game, screen.difficulty, "score"), state.ended, state.score)
+    val record = GameRecords.key(screen.game, screen.difficulty, if (screen.timed) "timed_score" else "score")
+    val (best, newBest) = rememberBest(record, finished, state.score)
     GameFrame(screen, onScreen, router, if (paused) "시작" else "내리기", { key ->
         direction(key)?.let(::command)
         when (key) {
-            FolderKey.OK, FolderKey.D5 -> if (paused) paused = false else hardDrop()
+            FolderKey.OK, FolderKey.D5 -> if (paused) start() else hardDrop()
             FolderKey.HASH -> hold()
-            FolderKey.STAR -> paused = !paused
+            FolderKey.STAR -> if (paused) start() else paused = true
             else -> Unit
         }
-    }) {
+    }, finished = finished, saveProgress = {
+        state.toGameData().put("paused", paused).put("started", started).put("remaining", remaining)
+    }, saveOnPause = paused && started) {
         GameStatus(when {
+            screen.timed && secondsLeft == 0 -> "도전 완료 · ${state.score}점"
             state.ended -> "게임 종료 · ${state.score}점"
             levelUp -> "레벨 업! Lv ${state.level}"
             flash && state.combo > 1 -> "${state.lastCleared}줄! 콤보 ${state.combo} · ${state.score}점"
@@ -1022,7 +1190,10 @@ private fun BlocksGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
             MiniPiece("보관", state.heldShape, blockColors[state.held + 1].copy(alpha = if (state.canHold) 1f else .45f), false) { hold() }
             MiniPiece("다음", state.nextShape, blockColors[state.next + 1], false)
             Spacer(Modifier.weight(1f))
-            Text("최고 ${best ?: 0}", style = scrText(11.sp, Scr.dim))
+            Text(
+                if (screen.timed) "${clock(secondsLeft)} · 최고 ${best ?: 0}" else "최고 ${best ?: 0}",
+                style = scrText(11.sp, Scr.dim),
+            )
         }
         ArcadeBoard(BlocksState.WIDTH, BlocksState.HEIGHT, Modifier.weight(1f).fillMaxWidth(), ::command, { command(Cell(0, -1)) }) { s ->
             repeat(BlocksState.WIDTH + 1) { i -> drawLine(arcadeGrid, Offset(i * s, 0f), Offset(i * s, size.height), .7f) }
@@ -1037,7 +1208,7 @@ private fun BlocksGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
                 }
             }
             state.board.forEachIndexed { i, color -> if (color != 0) blockCell(Cell(i % BlocksState.WIDTH, i / BlocksState.WIDTH), s, blockColors[color]) }
-            if (!state.ended) {
+            if (!finished) {
                 val pieceColor = blockColors[state.color]
                 state.ghost.forEach { p ->
                     drawRoundRect(pieceColor.copy(alpha = .55f), Offset(p.x * s + 2.5f, p.y * s + 2.5f), Size(s - 5f, s - 5f),
@@ -1049,10 +1220,12 @@ private fun BlocksGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
                 if (state.grounded) state.active.forEach { p -> arcadeCell(p, s, Color.White.copy(alpha = .22f)) }
             }
             if (flash) drawRect(Color.White.copy(alpha = .26f))
-            if (paused && !state.ended) label("시작을 눌러요", size.width / 2f, size.height / 2f, s * .9f, Color.White.copy(alpha = .8f))
+            if (paused && !finished) label("시작을 눌러요", size.width / 2f, size.height / 2f, s * .9f, Color.White.copy(alpha = .8f))
         }
-        if (state.ended) ResultBanner(if (newBest) "최고 기록! ${state.score}점" else "게임 종료 · ${state.score}점",
-            "${screen.difficulty.label} 최고 ${best ?: state.score}점 · ${state.lines}줄 · 다시: 왼쪽 키")
+        if (finished) ResultBanner(
+            if (newBest) "최고 기록! ${state.score}점" else "최종 ${state.score}점",
+            "${screen.difficulty.label} 최고 ${best ?: state.score}점 · ${state.lines}줄 · 다시: 왼쪽 키",
+        )
         else GameHint("↑/터치 회전 · ←→ 이동 · ↓ 한 칸 · 중앙키 바로 내리기 · # 보관 · * 정지")
     }
 }
