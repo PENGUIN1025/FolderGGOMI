@@ -21,20 +21,34 @@ import kotlin.math.sin
 /**
  * 미니게임 효과음·진동.
  * 소리는 외부 파일 없이 앱 안에서 짧은 파형을 직접 만들어 낸다 (저작권 걱정 없는 합성음).
- * 설정 > 소리·진동(jeopda_feedback)의 소리 켬/끔, 진동 켬/끔, 음량을 그대로 따른다.
+ * 소리 켬/끔·음량·진동 켬/끔은 미니게임 전용 설정(`GameFeedbackPrefs`)을 따른다.
  */
 enum class GameSound { AIM, PLACE, MOVE, CAPTURE, ERROR, POINT, CLEAR, LEVEL_UP, TICK, WIN, LOSE, DRAW }
 
-class GameFeedback internal constructor(private val context: Context?, private val view: View?) {
-    private val prefs = context?.getSharedPreferences("jeopda_feedback", Context.MODE_PRIVATE)
+/**
+ * 미니게임 전용 소리·진동 설정 (게임 목록·일시정지 창의 "소리·진동"에서 바꾼다).
+ * 버튼 효과음 설정(jeopda_feedback)과 따로 저장하고, 한 번도 바꾸지 않았으면 버튼 설정 값을 처음 값으로 쓴다.
+ */
+object GameFeedbackPrefs {
+    private fun game(context: Context) = context.getSharedPreferences("jeopda_game_feedback", Context.MODE_PRIVATE)
+    private fun buttons(context: Context) = context.getSharedPreferences("jeopda_feedback", Context.MODE_PRIVATE)
+    fun sound(context: Context) = game(context).getBoolean("sound", buttons(context).getBoolean("sound", true))
+    fun vibration(context: Context) = game(context).getBoolean("vibration", buttons(context).getBoolean("vibration", true))
+    fun volume(context: Context) = game(context).getInt("volume", buttons(context).getInt("volume", 30)).coerceIn(0, 100)
+    fun setSound(context: Context, on: Boolean) = game(context).edit().putBoolean("sound", on).apply()
+    fun setVibration(context: Context, on: Boolean) = game(context).edit().putBoolean("vibration", on).apply()
+    fun setVolume(context: Context, volume: Int) = game(context).edit().putInt("volume", volume.coerceIn(0, 100)).apply()
+}
 
-    fun play(sound: GameSound) {
-        val p = prefs ?: return
-        if (p.getBoolean("sound", true)) {
-            val volume = p.getInt("volume", 30).coerceIn(0, 100)
+class GameFeedback internal constructor(private val context: Context?, private val view: View?) {
+    /** 설정에 따라 소리와 진동을 낸다. audio/haptic을 끄면 그쪽은 건너뛴다 (설정 화면 미리 듣기·미리 느끼기용) */
+    fun play(sound: GameSound, audio: Boolean = true, haptic: Boolean = true) {
+        val c = context ?: return
+        if (audio && GameFeedbackPrefs.sound(c)) {
+            val volume = GameFeedbackPrefs.volume(c)
             if (volume > 0) GameSynth.play(sound, volume)
         }
-        if (p.getBoolean("vibration", true)) view?.let { v -> runCatching { v.performHapticFeedback(haptic(sound)) } }
+        if (haptic && GameFeedbackPrefs.vibration(c)) view?.let { v -> runCatching { v.performHapticFeedback(haptic(sound)) } }
     }
 
     private fun haptic(sound: GameSound): Int = when (sound) {

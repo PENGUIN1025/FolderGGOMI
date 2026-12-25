@@ -20,6 +20,7 @@ import com.aggro1025.jeopda.ui.folder.games.GameRecords
 import com.aggro1025.jeopda.ui.folder.games.GameSaves
 import com.aggro1025.jeopda.ui.folder.games.toGameData
 import com.aggro1025.jeopda.ui.folder.games.GameDifficulty
+import com.aggro1025.jeopda.ui.folder.games.GameFeedbackPrefs
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -320,6 +321,53 @@ class MiniGameUiTest {
         compose.onNodeWithText("2  체스").performClick()
         compose.mainClock.advanceTimeBy(100)
         compose.onAllNodesWithText("일시정지").assertCountEquals(0)
+    }
+
+    @Test fun miniGameSoundSettingsOpenFromTheListAndThePauseWindow() {
+        val context = compose.activity
+        val screen = mutableStateOf<Screen>(Screen.Games(8, 1, GameDifficulty.EASY))
+        val router = KeyRouter()
+        compose.setContent { JeopdaTheme { FolderApp(screen.value, { screen.value = it }, previewMenu, PreviewActions, router, false) } }
+        compose.mainClock.advanceTimeBy(100)
+        val soundBefore = GameFeedbackPrefs.sound(context)
+        val volumeBefore = GameFeedbackPrefs.volume(context)
+        val buttonVolume = context.getSharedPreferences("jeopda_feedback", android.content.Context.MODE_PRIVATE).getInt("volume", 30)
+        val buttonSound = context.getSharedPreferences("jeopda_feedback", android.content.Context.MODE_PRIVATE).getBoolean("sound", true)
+
+        // 게임 목록: "* 소리" 버튼 (또는 * 키)
+        compose.onNodeWithText("* 소리").performClick()
+        compose.mainClock.advanceTimeBy(100)
+        capture("mini_game_sound_settings")
+        compose.onNodeWithTag("game_sound_settings").assertIsDisplayed()
+        compose.runOnIdle { router.dispatch(FolderKey.D1) } // 효과음 켬/끔
+        compose.runOnIdle { org.junit.Assert.assertEquals(!soundBefore, GameFeedbackPrefs.sound(context)) }
+        compose.onNodeWithContentDescription("음량 줄이기").performClick()
+        compose.runOnIdle { org.junit.Assert.assertEquals((volumeBefore - 10).coerceAtLeast(0), GameFeedbackPrefs.volume(context)) }
+        // 버튼 효과음 설정과 따로 저장된다
+        val buttons = context.getSharedPreferences("jeopda_feedback", android.content.Context.MODE_PRIVATE)
+        org.junit.Assert.assertEquals(buttonVolume, buttons.getInt("volume", 30))
+        org.junit.Assert.assertEquals(buttonSound, buttons.getBoolean("sound", true))
+        compose.runOnIdle { router.dispatch(FolderKey.SOFT_RIGHT) } // 닫기
+        compose.mainClock.advanceTimeBy(100)
+        compose.onAllNodesWithTag("game_sound_settings").assertCountEquals(0)
+        org.junit.Assert.assertTrue(screen.value is Screen.Games)
+
+        // 게임 중: 뒤로 → 일시정지 창 → 4 소리·진동
+        compose.onNodeWithText("2  체스").performClick()
+        compose.mainClock.advanceTimeBy(100)
+        compose.runOnIdle { router.dispatch(FolderKey.SOFT_RIGHT) }
+        compose.mainClock.advanceTimeBy(100)
+        compose.onNodeWithText("4  소리·진동").performClick()
+        compose.mainClock.advanceTimeBy(100)
+        compose.onNodeWithTag("game_sound_settings").assertIsDisplayed()
+        val vibrationBefore = GameFeedbackPrefs.vibration(context)
+        compose.runOnIdle { router.dispatch(FolderKey.D3) } // 진동 켬/끔
+        compose.runOnIdle { org.junit.Assert.assertEquals(!vibrationBefore, GameFeedbackPrefs.vibration(context)) }
+        capture("mini_game_sound_settings_pause")
+        compose.runOnIdle { router.dispatch(FolderKey.SOFT_RIGHT) } // 설정 닫기 → 일시정지 창으로
+        compose.mainClock.advanceTimeBy(100)
+        compose.onNodeWithText("일시정지").assertIsDisplayed()
+        org.junit.Assert.assertTrue(screen.value is Screen.PlayGame)
     }
 
     private fun capture(name: String) {

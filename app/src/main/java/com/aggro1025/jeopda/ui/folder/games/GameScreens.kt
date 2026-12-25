@@ -111,8 +111,13 @@ internal fun GameHub(screen: Screen.Games, onScreen: (Screen) -> Unit, router: K
         }
     }
     fun level(direction: Int) = onScreen(screen.copy(difficulty = GameDifficulty.entries[Math.floorMod(screen.difficulty.ordinal + direction, 3)]))
+    var soundOpen by remember { mutableStateOf(false) }
+    val soundPanel = rememberGameSoundPanel()
     val onKey: (FolderKey) -> Unit = { k ->
-        when {
+        if (soundOpen) {
+            if (k == FolderKey.SOFT_RIGHT || k == FolderKey.END) soundOpen = false else soundPanel.key(k)
+        } else when {
+            k == FolderKey.STAR -> soundOpen = true
             k == FolderKey.SOFT_RIGHT || k == FolderKey.END -> onScreen(Screen.Menu(screen.returnSlot))
             k == FolderKey.OK || k == FolderKey.SOFT_LEFT -> choose(selected)
             k == FolderKey.LEFT -> level(-1)
@@ -124,7 +129,8 @@ internal fun GameHub(screen: Screen.Games, onScreen: (Screen) -> Unit, router: K
         }
     }
     BindKeys(router, onKey)
-    FolderPhone("미니게임", SoftLabels("시작", "선택", "뒤로"), onKey) {
+    FolderPhone("미니게임", if (soundOpen) SoftLabels("바꾸기", "바꾸기", "닫기") else SoftLabels("시작", "선택", "뒤로"), onKey) {
+        Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 2.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                 GameDifficulty.entries.forEach { level ->
@@ -133,6 +139,10 @@ internal fun GameHub(screen: Screen.Games, onScreen: (Screen) -> Unit, router: K
                             .folderChoiceBackground(9.dp, screen.difficulty == level)
                             .clickable { onScreen(screen.copy(difficulty = level)) }.touchHeight(44.dp), textAlign = TextAlign.Center)
                 }
+                // 소리·진동 설정 (* 키로도 연다)
+                Text("* 소리", style = scrText(13.sp, Scr.accent, FontWeight.Bold), maxLines = 1, textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f).padding(2.dp).clip(RoundedCornerShape(9.dp)).folderChoiceBackground(9.dp, false)
+                        .clickable(role = Role.Button) { soundOpen = true }.touchHeight(44.dp))
             }
             if (latest != null) {
                 Text(
@@ -160,6 +170,8 @@ internal fun GameHub(screen: Screen.Games, onScreen: (Screen) -> Unit, router: K
                 }
             }
         }
+        if (soundOpen) GameSoundSettings(soundPanel) { soundOpen = false }
+        }
     }
 }
 
@@ -183,7 +195,7 @@ internal fun PlayGameScreen(screen: Screen.PlayGame, onScreen: (Screen) -> Unit,
     } }
 }
 
-private val pauseChoices = listOf("계속하기", "다시 시작", "게임 목록으로")
+private val pauseChoices = listOf("계속하기", "다시 시작", "게임 목록으로", "소리·진동")
 
 @Composable
 private fun GameFrame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, router: KeyRouter,
@@ -198,6 +210,8 @@ private fun GameFrame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, route
     val restored = LocalGameSave.current != null
     var saved by remember { mutableStateOf<Boolean?>(true.takeIf { restored }) }
     var choice by remember { mutableIntStateOf(0) }
+    var soundOpen by remember { mutableStateOf(false) }
+    val soundPanel = rememberGameSoundPanel()
 
     // saveProgress가 null이면 아직 한 수도 안 둔 판: 저장하지 않아서 빈 판에 "이어하기"가 뜨지 않게 한다
     fun save() {
@@ -212,6 +226,7 @@ private fun GameFrame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, route
         when (index) {
             0 -> pause.value = false
             1 -> restart()
+            3 -> soundOpen = true
             else -> {
                 save()
                 onScreen(Screen.Games(screen.returnSlot, screen.hubIndex, screen.difficulty))
@@ -227,7 +242,9 @@ private fun GameFrame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, route
         onDispose { lifecycle.removeObserver(observer) }
     }
     val onKey: (FolderKey) -> Unit = { key ->
-        if (pause.value) when {
+        if (pause.value && soundOpen) {
+            if (key == FolderKey.SOFT_RIGHT || key == FolderKey.END) soundOpen = false else soundPanel.key(key)
+        } else if (pause.value) when {
             key == FolderKey.SOFT_RIGHT || key == FolderKey.END -> pause.value = false
             key == FolderKey.UP -> choice = Math.floorMod(choice - 1, pauseChoices.size)
             key == FolderKey.DOWN -> choice = (choice + 1) % pauseChoices.size
@@ -241,7 +258,12 @@ private fun GameFrame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, route
         }
     }
     BindKeys(router, onKey)
-    val labels = if (pause.value) SoftLabels("선택", "선택", "계속") else SoftLabels("다시", center, "뒤로")
+    LaunchedEffect(pause.value) { if (!pause.value) soundOpen = false }
+    val labels = when {
+        pause.value && soundOpen -> SoftLabels("바꾸기", "바꾸기", "닫기")
+        pause.value -> SoftLabels("선택", "선택", "계속")
+        else -> SoftLabels("다시", center, "뒤로")
+    }
     // 게임 중에는 숫자 키패드를 가려서 게임판과 버튼을 크게 쓴다 (숫자 기능은 모두 화면 버튼·터치로도 된다)
     FolderPhone("${screen.gameTitle} · ${screen.difficulty.label}", labels, onKey, numberKeys = false) {
         Box(Modifier.fillMaxSize()) {
@@ -270,8 +292,109 @@ private fun GameFrame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, route
                         }
                     }
                 }
+                if (soundOpen) GameSoundSettings(soundPanel) { soundOpen = false }
             }
         }
+    }
+}
+
+/**
+ * 미니게임 소리·진동 설정 (게임 목록의 "* 소리", 일시정지 창의 "4 소리·진동").
+ * 1 효과음 켬/끔 · 2 음량(10% 단위, 좌우키/−+) · 3 진동 켬/끔. 바꿀 때마다 바로 들려주고 느끼게 한다.
+ */
+private class GameSoundPanel(context: android.content.Context, private val fx: GameFeedback) {
+    private val app = context.applicationContext
+    var sound by mutableStateOf(GameFeedbackPrefs.sound(app))
+    var volume by mutableIntStateOf(GameFeedbackPrefs.volume(app))
+    var vibration by mutableStateOf(GameFeedbackPrefs.vibration(app))
+    var row by mutableIntStateOf(0)
+
+    fun toggleSound() {
+        row = 0
+        sound = !sound
+        GameFeedbackPrefs.setSound(app, sound)
+        if (sound) fx.play(GameSound.POINT, haptic = false)
+    }
+    fun changeVolume(step: Int, wrap: Boolean = false) {
+        row = 1
+        val next = volume + step * 10
+        volume = if (wrap && next > 100) 10 else next.coerceIn(0, 100)
+        GameFeedbackPrefs.setVolume(app, volume)
+        fx.play(GameSound.POINT, haptic = false)
+    }
+    fun toggleVibration() {
+        row = 2
+        vibration = !vibration
+        GameFeedbackPrefs.setVibration(app, vibration)
+        if (vibration) fx.play(GameSound.WIN, audio = false)
+    }
+    fun activate(index: Int) = when (index) { 0 -> toggleSound(); 1 -> changeVolume(1, wrap = true); else -> toggleVibration() }
+    /** 설정 창이 열려 있을 때의 키. 닫기(뒤로·종료)는 부르는 쪽에서 처리한다 */
+    fun key(key: FolderKey) {
+        when {
+            key == FolderKey.UP -> row = Math.floorMod(row - 1, 3)
+            key == FolderKey.DOWN -> row = (row + 1) % 3
+            key == FolderKey.LEFT && row == 1 -> changeVolume(-1)
+            key == FolderKey.RIGHT && row == 1 -> changeVolume(1)
+            key == FolderKey.LEFT || key == FolderKey.RIGHT -> activate(row)
+            key == FolderKey.OK || key == FolderKey.SOFT_LEFT -> activate(row)
+            key.digit in 1..3 -> activate(key.digit!! - 1)
+        }
+    }
+}
+
+@Composable
+private fun rememberGameSoundPanel(): GameSoundPanel {
+    val context = LocalContext.current
+    val fx = rememberGameFeedback()
+    return remember(context, fx) { GameSoundPanel(context, fx) }
+}
+
+/** 화면 위를 덮는 설정 창 (일시정지 창과 같은 바탕: 테마의 화면색) */
+@Composable
+private fun GameSoundSettings(panel: GameSoundPanel, onClose: () -> Unit) {
+    Box(Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp))
+        .background(Brush.verticalGradient(listOf(Scr.wallTop, Scr.wallBottom))) // 불투명: 일시정지 창 위에 열려도 뒤 글자가 비치지 않게
+        .clickable { }.testTag("game_sound_settings"), contentAlignment = Alignment.Center) {
+        Column(Modifier.fillMaxWidth(.84f), horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("소리·진동", style = scrText(20.sp, weight = FontWeight.Bold))
+            Text("미니게임에만 적용돼요", style = scrText(13.sp, Scr.dim))
+            SoundSettingRow("1  효과음", if (panel.sound) "켬" else "끔", panel.row == 0) { panel.toggleSound() }
+            // 음량: − / 칸 막대 / + (효과음을 끄면 흐리게)
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).folderChoiceBackground(10.dp, panel.row == 1).touchHeight(48.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                val tone = if (panel.sound) Scr.text else Scr.dim
+                Text("−", style = scrText(20.sp, tone, FontWeight.Bold), textAlign = TextAlign.Center,
+                    modifier = Modifier.width(48.dp).clickable(role = Role.Button) { panel.changeVolume(-1) }.touchHeight(48.dp)
+                        .semantics { contentDescription = "음량 줄이기" })
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("2  음량 ${panel.volume}%", style = scrText(15.sp, tone, FontWeight.Bold), maxLines = 1)
+                    Row(Modifier.padding(top = 3.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        repeat(10) { i ->
+                            Box(Modifier.size(width = 9.dp, height = 5.dp).clip(RoundedCornerShape(2.dp))
+                                .background(if (i < panel.volume / 10) tone else tone.copy(alpha = .22f)))
+                        }
+                    }
+                }
+                Text("+", style = scrText(20.sp, tone, FontWeight.Bold), textAlign = TextAlign.Center,
+                    modifier = Modifier.width(48.dp).clickable(role = Role.Button) { panel.changeVolume(1) }.touchHeight(48.dp)
+                        .semantics { contentDescription = "음량 키우기" })
+            }
+            SoundSettingRow("3  진동", if (panel.vibration) "켬" else "끔", panel.row == 2) { panel.toggleVibration() }
+            Text("닫기", style = scrText(14.sp, Scr.dim, FontWeight.Bold), textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button, onClick = onClose).touchHeight(44.dp))
+        }
+    }
+}
+
+@Composable
+private fun SoundSettingRow(label: String, value: String, selected: Boolean, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).folderChoiceBackground(10.dp, selected)
+        .clickable(role = Role.Switch, onClick = onClick).touchHeight(48.dp).padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = scrText(15.sp, weight = FontWeight.Bold), modifier = Modifier.weight(1f), maxLines = 1)
+        Text(value, style = scrText(15.sp, if (value == "켬") Scr.accent else Scr.dim, FontWeight.Bold))
     }
 }
 
