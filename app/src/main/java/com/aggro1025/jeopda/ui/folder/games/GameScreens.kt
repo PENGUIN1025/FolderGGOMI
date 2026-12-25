@@ -556,7 +556,10 @@ private fun GomokuGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
         when {
             finished != null -> ResultBanner(finished, if (solo) "혼자 두기 · ${moves}수 · 다시: 왼쪽 키"
                 else "${screen.difficulty.label}에서 이긴 횟수 ${wins}번 · 다시: 왼쪽 키")
-            !started -> PlayModeButtons(solo, { playSolo ->
+            !started -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                // 첫 돌을 놓기 전에도 겨냥했으면 어떻게 놓는지 알려 준다
+                if (aimed) GameHint("같은 자리를 한 번 더 누르면 놓아요 · 중앙키로도 놓기")
+                PlayModeButtons(solo, { playSolo ->
                 selectMode(if (playSolo) GomokuMode.SOLO else computerMatchMode)
             }) {
                 if (!solo) {
@@ -570,6 +573,7 @@ private fun GomokuGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
                             .touchHeight(48.dp).padding(horizontal = 10.dp),
                     )
                 }
+            }
             }
             aimed -> GameHint("같은 자리를 한 번 더 누르면 놓아요 · 중앙키로도 놓기")
             else -> GameHint("두 번 눌러 놓기 · 방향키+중앙키${if (renju && (solo || mode == GomokuMode.BLACK)) " · ✕는 흑 3-3 금지" else ""}")

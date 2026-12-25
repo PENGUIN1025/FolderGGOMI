@@ -231,7 +231,8 @@ class MiniGameUiTest {
             when (game) {
                 GameKind.CHESS -> listOf(FolderKey.OK, FolderKey.UP, FolderKey.OK)
                 GameKind.SUDOKU -> listOf(FolderKey.D1)
-                GameKind.SNAKE, GameKind.BLOCKS -> listOf(FolderKey.OK)
+                GameKind.BLOCKS -> listOf(FolderKey.OK)
+                GameKind.SNAKE -> emptyList() // 3·2·1을 다 세야 시작한 판이라 여기서는 시작하지 않는다
                 GameKind.GOMOKU -> emptyList() // 위에서 판을 눌러 돌을 놓았다
             }.forEach { key -> compose.runOnIdle { router.dispatch(key) }; compose.mainClock.advanceTimeBy(100) }
             capture("mini_game_${game.name.lowercase()}")
@@ -244,6 +245,8 @@ class MiniGameUiTest {
             compose.mainClock.advanceTimeBy(100)
             compose.waitForIdle()
             org.junit.Assert.assertTrue(screen.value is Screen.Games)
+            // 시작하지 않은 스네이크는 저장되지 않으므로 다시 열기 확인은 건너뛴다
+            if (game == GameKind.SNAKE) continue
             compose.onNodeWithText("${index + 1}  ${game.title}").performClick()
             compose.onNodeWithText("기기에 저장됨").assertIsDisplayed()
             compose.onNodeWithTag("mini_game_board").assertExists()
@@ -278,9 +281,15 @@ class MiniGameUiTest {
         compose.setContent { JeopdaTheme { FolderApp(screen.value, { screen.value = it }, previewMenu, PreviewActions, router, false) } }
         compose.mainClock.advanceTimeBy(100)
         compose.onAllNodesWithText("ㅅㅎ").assertCountEquals(1) // 게임 목록: 숫자 키(8 ㅅㅎ) 그대로
+        compose.mainClock.autoAdvance = false
         compose.onNodeWithText("2  체스").performClick()
-        compose.mainClock.advanceTimeBy(150)
-        compose.onAllNodesWithText("ㅅㅎ").assertCountEquals(1) // 키패드가 내려가는 중
+        // 키패드가 내려가는 모습을 몇 장 찍어 둔다 (keypad_slide_0 ~ 4)
+        for (step in 0..4) {
+            compose.mainClock.advanceTimeBy(if (step == 0) 16 else 90)
+            capture("keypad_slide_$step")
+            if (step == 1) compose.onAllNodesWithText("ㅅㅎ").assertCountEquals(1) // 내려가는 중에는 아직 보인다
+        }
+        compose.mainClock.autoAdvance = true
         compose.mainClock.advanceTimeBy(500)
         compose.onAllNodesWithText("ㅅㅎ").assertCountEquals(0) // 다 내려가면 숫자 키패드는 사라진다
         capture("mini_game_chess_no_number_keys")
