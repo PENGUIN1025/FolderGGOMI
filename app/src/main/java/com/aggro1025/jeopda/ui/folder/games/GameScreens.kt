@@ -245,8 +245,9 @@ private fun GameFrame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, route
     // 게임 중에는 숫자 키패드를 가려서 게임판과 버튼을 크게 쓴다 (숫자 기능은 모두 화면 버튼·터치로도 된다)
     FolderPhone("${screen.gameTitle} · ${screen.difficulty.label}", labels, onKey, numberKeys = false) {
         Box(Modifier.fillMaxSize()) {
+            // 판·상태·버튼을 한 덩어리로 가운데에 모은다 (정사각형 판은 너비에 막혀서 위아래에 빈 띠가 생기지 않게)
             Column(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 3.dp), horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp), content = content)
+                verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically), content = content)
             if (pause.value) {
                 // 테마의 화면 바탕색을 그대로 써서 어느 테마에서나 글자가 읽히게 한다 (밝은 테마에서 어두운 막을 쓰면 글자가 묻힌다)
                 Box(Modifier.matchParentSize().clip(RoundedCornerShape(8.dp))
@@ -261,7 +262,7 @@ private fun GameFrame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, route
                             saved == false -> "저장하지 못했어요"
                             else -> "${screen.game.title} · ${screen.difficulty.label}"
                         }
-                        Text(status, style = scrText(12.sp, if (saved == false) Scr.warn else Scr.dim))
+                        Text(status, style = scrText(13.sp, if (saved == false) Scr.warn else Scr.dim))
                         pauseChoices.forEachIndexed { i, label ->
                             Text("${i + 1}  $label", style = scrText(15.sp, weight = FontWeight.Bold), textAlign = TextAlign.Center,
                                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).folderChoiceBackground(10.dp, i == choice)
@@ -275,11 +276,11 @@ private fun GameFrame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, route
 }
 
 @Composable
-private fun GameStatus(text: String) = Text(text, style = scrText(13.sp, weight = FontWeight.Bold), textAlign = TextAlign.Center,
+private fun GameStatus(text: String) = Text(text, style = scrText(16.sp, weight = FontWeight.Bold), textAlign = TextAlign.Center,
     modifier = Modifier.fillMaxWidth(), maxLines = 2)
 
 @Composable
-private fun GameHint(text: String) = Text(text, style = scrText(11.sp, Scr.dim), textAlign = TextAlign.Center,
+private fun GameHint(text: String) = Text(text, style = scrText(13.sp, Scr.dim), textAlign = TextAlign.Center,
     modifier = Modifier.fillMaxWidth(), maxLines = 2)
 
 /** 손가락으로 누르기 쉬운 최소 높이를 주고 글자는 가운데에 (배경·터치 영역은 이 높이 전체) */
@@ -341,10 +342,10 @@ private fun DrawScope.label(text: String, x: Float, y: Float, sizePx: Float, col
 /** 게임이 끝났을 때 결과와 기록 */
 @Composable
 private fun ResultBanner(title: String, detail: String) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).folderChoiceBackground(8.dp, true).padding(vertical = 3.dp),
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).folderChoiceBackground(8.dp, true).padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(title, style = scrText(14.sp, weight = FontWeight.Bold), textAlign = TextAlign.Center, maxLines = 1)
-        Text(detail, style = scrText(11.sp), textAlign = TextAlign.Center, maxLines = 1)
+        Text(title, style = scrText(17.sp, weight = FontWeight.Bold), textAlign = TextAlign.Center, maxLines = 1)
+        Text(detail, style = scrText(13.sp), textAlign = TextAlign.Center, maxLines = 1)
     }
 }
 
@@ -392,7 +393,7 @@ private fun PlayModeButtons(
 private fun PlayModeButton(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Text(
         label,
-        style = scrText(12.sp, weight = if (selected) FontWeight.Bold else FontWeight.Normal),
+        style = scrText(14.sp, weight = if (selected) FontWeight.Bold else FontWeight.Normal),
         textAlign = TextAlign.Center,
         maxLines = 1,
         modifier = modifier.clip(RoundedCornerShape(6.dp))
@@ -436,11 +437,13 @@ private fun GomokuGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
     } else if (winner == computer) "컴퓨터 승리" else "이겼어요!"
     // 터치로 겨냥한 자리 (흐린 돌이 진하게 보이고, 같은 자리를 한 번 더 누르면 놓인다)
     var aimed by remember { mutableStateOf(false) }
+    val fx = rememberGameFeedback()
     fun place(p: Cell, color: Int) {
         if (board[p.index(n)] != 0 || result != null || color != turn) return
         aimed = false
-        if (color == 1 && renju && GomokuRules.forbidden(board, p)) { notice = "흑은 3-3 자리에 둘 수 없어요"; return }
+        if (color == 1 && renju && GomokuRules.forbidden(board, p)) { notice = "흑은 3-3 자리에 둘 수 없어요"; fx.play(GameSound.ERROR); return }
         started = true
+        fx.play(GameSound.PLACE)
         board = board.copyOf().also { it[p.index(n)] = color }
         last = p
         moves++
@@ -469,6 +472,7 @@ private fun GomokuGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
         if (aimed && cursor == p) { startOrPlace(p); return }
         cursor = p
         aimed = humanTurn() && result == null && board[p.index(n)] == 0
+        if (aimed) fx.play(GameSound.AIM)
     }
     // The player confirms the mode before the computer is allowed to make its opening move.
     fun selectMode(next: GomokuMode) {
@@ -487,6 +491,9 @@ private fun GomokuGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
         }
     }
     LaunchedEffect(last) { if (last != null) { drop.snapTo(0f); drop.animateTo(1f, tween(170)) } }
+    OnChange(result) { _, now ->
+        if (now != null) { delay(180); fx.play(when { now == "무승부" -> GameSound.DRAW; !solo && now == "컴퓨터 승리" -> GameSound.LOSE; else -> GameSound.WIN }) }
+    }
     LaunchedEffect(notice) { if (notice != null) { delay(1600); notice = null } }
     val stoneName = if (turn == 1) "흑돌" else "백돌"
     GameFrame(screen, onScreen, router, if (!started && mode == GomokuMode.WHITE) "시작" else "놓기", { key ->
@@ -509,7 +516,7 @@ private fun GomokuGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
             myTurn -> "내 차례 · $stoneName · ${moves}수"
             else -> "컴퓨터 생각 중… · ${moves}수"
         })
-        GridBoard(n, n, Modifier.weight(1f).fillMaxWidth(), { p -> tapBoard(p) },
+        GridBoard(n, n, Modifier.weight(1f, fill = false).fillMaxWidth(), { p -> tapBoard(p) },
             "오목판, 흑돌 ${board.count { it == 1 }}개, 백돌 ${board.count { it == 2 }}개") { s ->
             fun at(p: Cell) = Offset((p.x + .5f) * s, (p.y + .5f) * s)
             drawRect(boardCream)
@@ -557,8 +564,8 @@ private fun GomokuGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
             finished != null -> ResultBanner(finished, if (solo) "혼자 두기 · ${moves}수 · 다시: 왼쪽 키"
                 else "${screen.difficulty.label}에서 이긴 횟수 ${wins}번 · 다시: 왼쪽 키")
             !started -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                // 첫 돌을 놓기 전에도 겨냥했으면 어떻게 놓는지 알려 준다
-                if (aimed) GameHint("같은 자리를 한 번 더 누르면 놓아요 · 중앙키로도 놓기")
+                // 안내 줄은 늘 자리를 잡아 둔다: 겨냥할 때 글이 새로 생기면 가운데 정렬된 판이 밀려 두 번째 터치가 빗나간다
+                GameHint(if (aimed) "같은 자리를 한 번 더 누르면 놓아요 · 중앙키로도 놓기" else "칸을 두 번 눌러 돌을 놓아요")
                 PlayModeButtons(solo, { playSolo ->
                 selectMode(if (playSolo) GomokuMode.SOLO else computerMatchMode)
             }) {
@@ -566,7 +573,7 @@ private fun GomokuGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
                     val black = mode == GomokuMode.BLACK
                     Text(
                         if (black) "나는 흑 ↔" else "나는 백 ↔",
-                        style = scrText(12.sp),
+                        style = scrText(14.sp),
                         maxLines = 1,
                         modifier = Modifier.clip(RoundedCornerShape(6.dp)).folderChoiceBackground(6.dp, false)
                             .clickable(role = Role.Button) { selectMode(if (black) GomokuMode.WHITE else GomokuMode.BLACK) }
@@ -640,9 +647,13 @@ private fun ChessGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, route
     }
     val wins = rememberWins(GameRecords.key(screen.game, screen.difficulty, "wins"), !solo && result == "체크메이트 · 내 승리")
     val myTurn = solo || position.turn == 1
+    val fx = rememberGameFeedback()
     fun play(move: ChessRules.Move) {
+        val next = ChessRules.apply(position, move)
+        val taken = next.whiteLost.size + next.blackLost.size > position.whiteLost.size + position.blackLost.size
+        fx.play(if (taken) GameSound.CAPTURE else GameSound.MOVE)
         record = record + ChessRules.notation(position, move)
-        position = ChessRules.apply(position, move)
+        position = next
         history = history + position.key()
         lastMove = move
         selected = null
@@ -661,7 +672,7 @@ private fun ChessGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, route
         val choices = ChessRules.legalMoves(now).filter { it.from == selected && it.to == index }
         if (choices.size > 1) promotion = choices
         else if (choices.size == 1) play(choices.first())
-        else if (now.board[index] * now.turn > 0) selected = if (selected == index) null else index
+        else if (now.board[index] * now.turn > 0) { selected = if (selected == index) null else index; if (selected != null) fx.play(GameSound.AIM) }
         else selected = null
     }
     // 추천 수: 보통 난이도 컴퓨터가 내 편에서 고른 수를 화살표로 보여 준다 (3번)
@@ -686,6 +697,9 @@ private fun ChessGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, route
         }
     }
     LaunchedEffect(lastMove) { if (lastMove != null) { slide.snapTo(0f); slide.animateTo(1f, tween(200)) } }
+    OnChange(result) { _, now ->
+        if (now != null) { delay(220); fx.play(when { "무승부" in now -> GameSound.DRAW; "컴퓨터 승리" in now -> GameSound.LOSE; else -> GameSound.WIN }) }
+    }
     // 현재 남은 기물 점수 차이 (+면 백이 앞섬). 승격으로 늘어난 기물 가치도 반영한다.
     val lead = ChessRules.materialLead(position)
     GameFrame(screen, onScreen, router, "선택", { key ->
@@ -715,8 +729,8 @@ private fun ChessGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, route
         // 최근 수만 보여 주되 항상 백의 수(번호)부터 시작해서 "Nf6 2. Nf3"처럼 중간부터 잘리지 않게
         val from = (record.size - 4).coerceAtLeast(0).let { it - it % 2 }
         val recent = record.withIndex().drop(from).joinToString(" ") { (i, text) -> if (i % 2 == 0) "${i / 2 + 1}. $text" else text }
-        Text(recent.ifEmpty { "기보가 여기에 적혀요" }, style = scrText(11.sp, Scr.dim), maxLines = 1, modifier = Modifier.fillMaxWidth())
-        GridBoard(8, 8, Modifier.weight(1f).fillMaxWidth(), { p -> pick(p) }) { s ->
+        Text(recent.ifEmpty { "기보가 여기에 적혀요" }, style = scrText(13.sp, Scr.dim), maxLines = 1, modifier = Modifier.fillMaxWidth())
+        GridBoard(8, 8, Modifier.weight(1f, fill = false).fillMaxWidth(), { p -> pick(p) }) { s ->
             fun centerOf(i: Int) = Offset((i % 8 + .5f) * s, (i / 8 + .5f) * s)
             val move = lastMove
             val sliding = move != null && slide.value < 1f
@@ -761,7 +775,7 @@ private fun ChessGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, route
         }
         Text((if (solo) "백이 잡음 " else "잡음 ") + captured.second.joinToString("") { chessGlyphs.getValue(it) }.ifEmpty { "-" } +
             (if (solo) " · 흑이 잡음 " else " · 잃음 ") + captured.first.joinToString("") { chessOutline.getValue(it) }.ifEmpty { "-" } +
-            if (lead != 0) "  ${if (lead > 0) "+" else ""}$lead" else "", style = scrText(11.sp, Scr.dim), maxLines = 1, modifier = Modifier.fillMaxWidth())
+            if (lead != 0) "  ${if (lead > 0) "+" else ""}$lead" else "", style = scrText(13.sp, Scr.dim), maxLines = 1, modifier = Modifier.fillMaxWidth())
         if (promotion.isNotEmpty()) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             promotion.forEachIndexed { i, move -> Text("${i + 1} ${chessGlyphs.getValue(move.promotion)}", style = scrText(15.sp),
                 modifier = Modifier.weight(1f).clip(RoundedCornerShape(5.dp)).folderChoiceBackground(5.dp, true).clickable { play(move) }.touchHeight(48.dp), textAlign = TextAlign.Center) }
@@ -769,8 +783,8 @@ private fun ChessGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, route
             else "${screen.difficulty.label}에서 이긴 횟수 ${wins}번 · 다시: 왼쪽 키")
         else if (record.isEmpty()) PlayModeButtons(solo, { solo = it })
         else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("기물을 터치하고 이동 칸을 선택하세요", style = scrText(11.sp, Scr.dim), maxLines = 1, modifier = Modifier.weight(1f))
-            Text(if (thinkingHint) "찾는 중…" else "힌트 $hints", style = scrText(12.sp, weight = FontWeight.Bold), maxLines = 1,
+            Text("기물을 터치하고 이동 칸을 선택하세요", style = scrText(13.sp, Scr.dim), maxLines = 1, modifier = Modifier.weight(1f))
+            Text(if (thinkingHint) "찾는 중…" else "힌트 $hints", style = scrText(14.sp, weight = FontWeight.Bold), maxLines = 1,
                 modifier = Modifier.clip(RoundedCornerShape(5.dp)).folderChoiceBackground(5.dp, hint != null)
                     .clickable { askHint() }.touchHeight(44.dp).padding(horizontal = 14.dp))
         }
@@ -826,6 +840,9 @@ private fun SudokuGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
         while (true) { delay(1000); seconds++ }
     }
     LaunchedEffect(flash) { if (flash.isNotEmpty()) { delay(500); flash = emptySet() } }
+    val fx = rememberGameFeedback()
+    OnChange(solved) { _, now -> if (now) fx.play(GameSound.WIN) }
+    OnChange(failed) { _, now -> if (now) { delay(150); fx.play(GameSound.LOSE) } }
     val (bestTime, newBest) = rememberBest(GameRecords.key(screen.game, screen.difficulty, "time"), solved, seconds, higherIsBetter = false)
     fun locked(index: Int) = clues == null || clues[index] != 0 || index in hinted || solved || failed
     fun enter(digit: Int) {
@@ -846,6 +863,8 @@ private fun SudokuGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
             if (right) SudokuRules.peers(index).forEach { m[it] = m[it] and (1 shl digit).inv() }
         }
         if (right) flash = completedUnits(next, current.first.solution, index) else mistakes++
+        val done = right && next.indices.all { next[it] == current.first.solution[it] }
+        if (!done) fx.play(when { !right -> GameSound.ERROR; flash.isNotEmpty() -> GameSound.CLEAR; else -> GameSound.POINT })
     }
     fun hint() {
         val current = session ?: return
@@ -886,7 +905,7 @@ private fun SudokuGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
             failed -> "실수 ${SudokuRules.MAX_MISTAKES}번 · 게임 종료"
             else -> "남은 칸 ${board.count { it == 0 }}개 · 실수 $mistakes/${SudokuRules.MAX_MISTAKES} · ${clock(seconds)}"
         })
-        GridBoard(9, 9, Modifier.weight(1f).fillMaxWidth(), { cursor = it }) { s ->
+        GridBoard(9, 9, Modifier.weight(1f, fill = false).fillMaxWidth(), { cursor = it }) { s ->
             drawRect(Color(0xFFF1E9D8))
             val focusValue = board[cursor.index(9)]
             for (i in board.indices) {
@@ -939,7 +958,7 @@ private fun SudokuGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
         } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             listOf("지우기" to { enter(0) }, "메모 ${if (memoMode) "켬" else "끔"}" to { memoMode = !memoMode },
                 "힌트 $hints" to { hint() }).forEachIndexed { i, (text, action) ->
-                Text(text, style = scrText(12.sp, weight = FontWeight.Bold), textAlign = TextAlign.Center, maxLines = 1,
+                Text(text, style = scrText(14.sp, weight = FontWeight.Bold), textAlign = TextAlign.Center, maxLines = 1,
                     modifier = Modifier.weight(1f).clip(RoundedCornerShape(5.dp)).folderChoiceBackground(5.dp, i == 1 && memoMode)
                         .clickable { action() }.touchHeight(44.dp))
             }
@@ -1011,6 +1030,7 @@ private fun SnakeGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, route
     var blink by remember { mutableStateOf(false) }
     val step = remember { Animatable(1f) }
     val active = activeScreen()
+    val fx = rememberGameFeedback()
     fun steer(d: Cell) {
         if (d.x != -state.direction.x || d.y != -state.direction.y) requested = d
         if (!state.ended) paused = false
@@ -1019,7 +1039,7 @@ private fun SnakeGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, route
         if (paused || !active || state.ended) return@LaunchedEffect
         if (!started) {
             try {
-                for (c in 3 downTo 1) { countdown = c; delay(450) }
+                for (c in 3 downTo 1) { countdown = c; fx.play(GameSound.TICK); delay(450) }
                 started = true
             } finally { countdown = 0 }
         }
@@ -1030,7 +1050,7 @@ private fun SnakeGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, route
             previous = before.body
             state = before.tick(requested)
             val gained = state.score - before.score
-            if (gained > 0) pop = state.body.first() to gained
+            if (gained > 0) { pop = state.body.first() to gained; fx.play(if (state.level > before.level) GameSound.LEVEL_UP else GameSound.POINT) }
             step.snapTo(0f)
             step.animateTo(1f, tween(interval.toInt(), easing = LinearEasing))
         }
@@ -1040,6 +1060,9 @@ private fun SnakeGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, route
         if (state.ended) { repeat(6) { blink = !blink; delay(150) }; blink = false }
     }
     val (best, newBest) = rememberBest(GameRecords.key(screen.game, screen.difficulty, "score"), state.ended, state.score)
+    val newBestNow by rememberUpdatedState(newBest)
+    // 끝나면 부딪힌 소리, 최고 기록이면 축하 소리 (기록 저장이 먼저 끝나도록 잠깐 기다린다)
+    OnChange(state.ended) { _, now -> if (now) { delay(120); fx.play(if (newBestNow) GameSound.WIN else GameSound.LOSE) } }
     GameFrame(screen, onScreen, router, if (paused) "시작" else "멈춤", { k ->
         direction(k)?.let(::steer)
         if (k == FolderKey.OK || k == FolderKey.D5) paused = !paused
@@ -1050,7 +1073,7 @@ private fun SnakeGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, route
             state.ended -> "게임 종료 · 점수 ${state.score}"
             else -> "점수 ${state.score} · Lv ${state.level} · 최고 ${best ?: 0}${if (paused && started) " · 일시정지" else ""}"
         })
-        ArcadeBoard(SnakeState.WIDTH, SnakeState.HEIGHT, Modifier.weight(1f).fillMaxWidth(), ::steer, { paused = !paused }) { s ->
+        ArcadeBoard(SnakeState.WIDTH, SnakeState.HEIGHT, Modifier.weight(1f, fill = false).fillMaxWidth(), ::steer, { paused = !paused }) { s ->
             for (y in 0 until SnakeState.HEIGHT) for (x in 0 until SnakeState.WIDTH) if ((x + y) % 2 == 0) {
                 drawRect(Color(0x0EFFFFFF), Offset(x * s, y * s), Size(s, s))
             }
@@ -1104,8 +1127,10 @@ private fun SnakeGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, route
             pop?.let { (cell, points) ->
                 label("+$points", (cell.x + .5f) * s, (cell.y - .4f) * s, s * .75f, if (points > 1) Color(0xFFFFD45C) else Color.White)
             }
+            // 멈춰 있을 때는 판을 어둡게 덮어 가운데 글자가 뱀 몸통에 묻히지 않게 한다
+            if (countdown > 0 || paused && !state.ended) drawRect(Color.Black.copy(alpha = .42f))
             if (countdown > 0) label("$countdown", size.width / 2f, size.height / 2f, size.width * .3f, Color.White.copy(alpha = .85f))
-            else if (paused && !state.ended) label(if (started) "일시정지" else "시작을 눌러요", size.width / 2f, size.height / 2f, s * 1.1f, Color.White.copy(alpha = .8f))
+            else if (paused && !state.ended) label(if (started) "일시정지" else "시작을 눌러요", size.width / 2f, size.height / 2f, s * 1.1f, Color.White.copy(alpha = .9f))
         }
         if (state.ended) ResultBanner(if (newBest) "최고 기록! ${state.score}점" else "게임 종료 · ${state.score}점",
             "${screen.difficulty.label} 최고 ${best ?: state.score}점 · Lv ${state.level} · 다시: 왼쪽 키")
@@ -1122,7 +1147,7 @@ private fun MiniPiece(title: String, piece: List<Cell>?, color: Color, highlight
     Row(Modifier.clip(RoundedCornerShape(5.dp)).folderChoiceBackground(5.dp, highlighted)
         .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier).heightIn(min = 40.dp).padding(horizontal = 8.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(title, style = scrText(11.sp, Scr.dim))
+        Text(title, style = scrText(13.sp, Scr.dim))
         Canvas(Modifier.size(30.dp, 22.dp)) {
             if (piece == null) return@Canvas
             val columns = piece.maxOf { it.x } + 1
@@ -1148,8 +1173,10 @@ private fun BlocksGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
     var flashLock by remember { mutableIntStateOf(-1) }
     val flash = state.lastCleared > 0 && flashLock == state.locks
     var levelUp by remember { mutableStateOf(false) }
+    var levelHeard by remember { mutableIntStateOf(state.level) } // 레벨 업과 줄 지움이 겹치면 레벨 업 소리만
     var trail by remember { mutableStateOf<Pair<List<Cell>, List<Cell>>?>(null) } // 바로 내리기 전 자리와 떨어진 자리
     val active = activeScreen()
+    val fx = rememberGameFeedback()
     fun ended() = state.ended || screen.timed && remaining == 0L
     fun start() {
         if (ended()) return
@@ -1165,8 +1192,9 @@ private fun BlocksGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
         if (ended()) return
         trail = state.active to state.ghost
         state = state.drop()
+        if (state.lastCleared == 0 || state.ended) fx.play(GameSound.PLACE)
     }
-    fun hold() { if (!ended()) { start(); state = state.hold() } }
+    fun hold() { if (!ended()) { start(); val before = state; state = state.hold(); if (state !== before) fx.play(GameSound.AIM) } }
     LaunchedEffect(paused, active, finished) {
         if (!screen.timed || paused || !active || finished) return@LaunchedEffect
         var previousFrame = withFrameNanos { it }
@@ -1186,15 +1214,23 @@ private fun BlocksGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
     }
     LaunchedEffect(state.locks) {
         if (state.lastCleared > 0) {
+            if (state.level == levelHeard) fx.play(GameSound.CLEAR)
             flashLock = state.locks
             delay(280)
             flashLock = -1
         }
     }
     LaunchedEffect(state.level) { if (state.level > 1) { levelUp = true; delay(1300); levelUp = false } }
+    OnChange(state.level) { old, now -> levelHeard = now; if (now > old) fx.play(GameSound.LEVEL_UP) }
+    // 2분 도전: 마지막 10초는 초마다 똑딱
+    OnChange(secondsLeft) { _, now -> if (screen.timed && now in 1..10 && !state.ended) fx.play(GameSound.TICK) }
     LaunchedEffect(trail) { if (trail != null) { delay(180); trail = null } }
     val record = GameRecords.key(screen.game, screen.difficulty, if (screen.timed) "timed_score" else "score")
     val (best, newBest) = rememberBest(record, finished, state.score)
+    val newBestNow by rememberUpdatedState(newBest)
+    OnChange(finished) { _, now ->
+        if (now) { delay(120); fx.play(if (newBestNow || screen.timed && !state.ended) GameSound.WIN else GameSound.LOSE) }
+    }
     GameFrame(screen, onScreen, router, if (paused) "시작" else "내리기", { key ->
         direction(key)?.let(::command)
         when (key) {
@@ -1220,10 +1256,10 @@ private fun BlocksGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
             Spacer(Modifier.weight(1f))
             Text(
                 if (screen.timed) "${clock(secondsLeft)} · 최고 ${best ?: 0}" else "최고 ${best ?: 0}",
-                style = scrText(11.sp, Scr.dim),
+                style = scrText(13.sp, Scr.dim),
             )
         }
-        ArcadeBoard(BlocksState.WIDTH, BlocksState.HEIGHT, Modifier.weight(1f).fillMaxWidth(), ::command, { command(Cell(0, -1)) }) { s ->
+        ArcadeBoard(BlocksState.WIDTH, BlocksState.HEIGHT, Modifier.weight(1f, fill = false).fillMaxWidth(), ::command, { command(Cell(0, -1)) }) { s ->
             repeat(BlocksState.WIDTH + 1) { i -> drawLine(arcadeGrid, Offset(i * s, 0f), Offset(i * s, size.height), .7f) }
             repeat(BlocksState.HEIGHT + 1) { i -> drawLine(arcadeGrid, Offset(0f, i * s), Offset(size.width, i * s), .7f) }
             trail?.let { (from, to) ->
@@ -1248,7 +1284,10 @@ private fun BlocksGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
                 if (state.grounded) state.active.forEach { p -> arcadeCell(p, s, Color.White.copy(alpha = .22f)) }
             }
             if (flash) drawRect(Color.White.copy(alpha = .26f))
-            if (paused && !finished) label("시작을 눌러요", size.width / 2f, size.height / 2f, s * .9f, Color.White.copy(alpha = .8f))
+            if (paused && !finished) {
+                drawRect(Color.Black.copy(alpha = .42f))
+                label("시작을 눌러요", size.width / 2f, size.height / 2f, s * .9f, Color.White.copy(alpha = .9f))
+            }
         }
         if (finished) ResultBanner(
             if (newBest) "최고 기록! ${state.score}점" else "최종 ${state.score}점",
