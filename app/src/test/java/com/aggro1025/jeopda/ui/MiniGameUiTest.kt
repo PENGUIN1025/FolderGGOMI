@@ -80,7 +80,7 @@ class MiniGameUiTest {
 
         compose.onNodeWithText("1  오목").performClick()
         compose.onNodeWithText("혼자 하기").performClick()
-        compose.onNodeWithTag("mini_game_board").performTouchInput { click(center) }
+        compose.onNodeWithTag("mini_game_board").performTouchInput { click(center); advanceEventTime(400); click(center) } // 오목은 두 번 눌러 놓는다
         compose.onNodeWithContentDescription("오목판, 흑돌 1개, 백돌 0개").assertExists()
         compose.runOnIdle { router.dispatch(FolderKey.SOFT_RIGHT) }
         compose.onNodeWithText("기기에 저장됨").assertIsDisplayed()
@@ -216,7 +216,7 @@ class MiniGameUiTest {
             if (game == GameKind.GOMOKU) {
                 val bounds = compose.onNodeWithTag("mini_game_board").fetchSemanticsNode().boundsInRoot
                 capture("mini_game_gomoku_before_touch")
-                compose.onNodeWithTag("mini_game_board").performTouchInput { click(center) }
+                compose.onNodeWithTag("mini_game_board").performTouchInput { click(center); advanceEventTime(400); click(center) } // 오목은 두 번 눌러 놓는다
                 compose.mainClock.advanceTimeBy(200)
                 capture("mini_game_gomoku_after_touch")
                 val before = android.graphics.BitmapFactory.decodeFile("build/screenshots/mini_game_gomoku_before_touch.png")
@@ -252,6 +252,24 @@ class MiniGameUiTest {
         compose.runOnIdle { router.dispatch(FolderKey.SOFT_RIGHT) }
         compose.mainClock.advanceTimeBy(100)
         compose.onNodeWithText("메뉴 1/2").assertIsDisplayed()
+    }
+
+    @Test fun gomokuNeedsTwoTapsOnTheSameSpotToPlaceAStone() {
+        val screen = Screen.PlayGame(8, GameKind.GOMOKU, GameDifficulty.EASY)
+        val router = KeyRouter()
+        compose.setContent { JeopdaTheme { FolderApp(screen, {}, previewMenu, PreviewActions, router, false) } }
+        compose.onNodeWithText("혼자 하기").performClick()
+        val board = compose.onNodeWithTag("mini_game_board")
+        board.performTouchInput { click(center) }
+        compose.mainClock.advanceTimeBy(100)
+        compose.onNodeWithText("흑돌 차례 · 혼자 두기 · 0수").assertIsDisplayed() // 첫 터치는 겨냥만
+        compose.onNodeWithText("같은 자리를 한 번 더 누르면 놓아요", substring = true).assertIsDisplayed()
+        board.performTouchInput { click(center + androidx.compose.ui.geometry.Offset(width / 15f, 0f)) }
+        compose.mainClock.advanceTimeBy(100)
+        compose.onNodeWithText("흑돌 차례 · 혼자 두기 · 0수").assertIsDisplayed() // 다른 자리를 누르면 옮기기만
+        board.performTouchInput { click(center + androidx.compose.ui.geometry.Offset(width / 15f, 0f)) }
+        compose.mainClock.advanceTimeBy(300)
+        compose.onNodeWithText("백돌 차례 · 혼자 두기 · 1수").assertIsDisplayed()
     }
 
     @Test fun leavingAnUntouchedGameDoesNotLeaveASave() {

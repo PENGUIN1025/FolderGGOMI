@@ -429,8 +429,11 @@ private fun GomokuGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
     fun outcome(winner: Int): String = if (solo) {
         if (winner == 1) "흑 승리!" else "백 승리!"
     } else if (winner == computer) "컴퓨터 승리" else "이겼어요!"
+    // 터치로 겨냥한 자리 (흐린 돌이 진하게 보이고, 같은 자리를 한 번 더 누르면 놓인다)
+    var aimed by remember { mutableStateOf(false) }
     fun place(p: Cell, color: Int) {
         if (board[p.index(n)] != 0 || result != null || color != turn) return
+        aimed = false
         if (color == 1 && renju && GomokuRules.forbidden(board, p)) { notice = "흑은 3-3 자리에 둘 수 없어요"; return }
         started = true
         board = board.copyOf().also { it[p.index(n)] = color }
@@ -455,6 +458,13 @@ private fun GomokuGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
         if (!started && mode == GomokuMode.WHITE) started = true
         else if (humanTurn()) place(p, turn)
     }
+    // 판 터치: 칸이 작아서 잘못 놓지 않게 두 번 눌러 놓는다. 첫 터치는 겨냥, 같은 자리를 한 번 더 누르면 놓기 (중앙키는 바로 놓기)
+    fun tapBoard(p: Cell) {
+        if (!started && mode == GomokuMode.WHITE) { cursor = p; started = true; return }
+        if (aimed && cursor == p) { startOrPlace(p); return }
+        cursor = p
+        aimed = humanTurn() && result == null && board[p.index(n)] == 0
+    }
     // The player confirms the mode before the computer is allowed to make its opening move.
     fun selectMode(next: GomokuMode) {
         if (started || result != null) return
@@ -475,7 +485,8 @@ private fun GomokuGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
     LaunchedEffect(notice) { if (notice != null) { delay(1600); notice = null } }
     val stoneName = if (turn == 1) "흑돌" else "백돌"
     GameFrame(screen, onScreen, router, if (!started && mode == GomokuMode.WHITE) "시작" else "놓기", { key ->
-        cursor = moveCursor(cursor, key, n)
+        val moved = moveCursor(cursor, key, n)
+        if (moved != cursor) { cursor = moved; aimed = false }
         when (key) {
             FolderKey.OK -> startOrPlace(cursor)
             FolderKey.HASH -> selectMode(GomokuMode.entries[(mode.ordinal + 1) % GomokuMode.entries.size])
@@ -493,7 +504,7 @@ private fun GomokuGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
             myTurn -> "내 차례 · $stoneName · ${moves}수"
             else -> "컴퓨터 생각 중… · ${moves}수"
         })
-        GridBoard(n, n, Modifier.weight(1f).fillMaxWidth(), { p -> cursor = p; startOrPlace(p) },
+        GridBoard(n, n, Modifier.weight(1f).fillMaxWidth(), { p -> tapBoard(p) },
             "오목판, 흑돌 ${board.count { it == 1 }}개, 백돌 ${board.count { it == 2 }}개") { s ->
             fun at(p: Cell) = Offset((p.x + .5f) * s, (p.y + .5f) * s)
             drawRect(boardCream)
@@ -514,7 +525,10 @@ private fun GomokuGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
             }
             // 내 차례에 커서 자리에 놓일 돌을 흐리게 미리 보여 준다
             if (myTurn && result == null && board[cursor.index(n)] == 0) {
-                drawCircle(if (turn == 1) Color(0x55151720) else Color(0x88FFFFFF), s * .40f, at(cursor))
+                // 터치로 겨냥하면 더 진하게 + 테두리: "여기에 놓을까요?"
+                val ghost = if (turn == 1) Color(if (aimed) 0xAA151720 else 0x55151720) else Color(if (aimed) 0xDDFFFFFF else 0x88FFFFFF)
+                drawCircle(ghost, s * .40f, at(cursor))
+                if (aimed) drawCircle(Color(0xFFB16D20), s * .46f, at(cursor), style = Stroke(1.5.dp.toPx()))
             }
             for (i in board.indices) if (board[i] != 0) {
                 val p = Cell(i % n, i / n)
@@ -552,7 +566,8 @@ private fun GomokuGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
                     )
                 }
             }
-            else -> GameHint("터치 또는 방향키 · 중앙키로 놓기${if (renju && (solo || mode == GomokuMode.BLACK)) " · ✕는 흑 3-3 금지" else ""}")
+            aimed -> GameHint("같은 자리를 한 번 더 누르면 놓아요 · 중앙키로도 놓기")
+            else -> GameHint("두 번 눌러 놓기 · 방향키+중앙키${if (renju && (solo || mode == GomokuMode.BLACK)) " · ✕는 흑 3-3 금지" else ""}")
         }
     }
 }
