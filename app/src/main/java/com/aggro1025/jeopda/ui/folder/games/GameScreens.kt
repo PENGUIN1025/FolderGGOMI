@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -130,7 +131,7 @@ internal fun GameHub(screen: Screen.Games, onScreen: (Screen) -> Unit, router: K
                     Text(level.label, style = scrText(13.sp, weight = if (screen.difficulty == level) FontWeight.Bold else FontWeight.Normal),
                         modifier = Modifier.weight(1f).padding(2.dp).clip(RoundedCornerShape(9.dp))
                             .folderChoiceBackground(9.dp, screen.difficulty == level)
-                            .clickable { onScreen(screen.copy(difficulty = level)) }.padding(vertical = 7.dp), textAlign = TextAlign.Center)
+                            .clickable { onScreen(screen.copy(difficulty = level)) }.touchHeight(44.dp), textAlign = TextAlign.Center)
                 }
             }
             if (latest != null) {
@@ -140,7 +141,7 @@ internal fun GameHub(screen: Screen.Games, onScreen: (Screen) -> Unit, router: K
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                     modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp))
-                        .folderChoiceBackground(6.dp, false).clickable { onScreen(latest) }.padding(vertical = 6.dp),
+                        .folderChoiceBackground(6.dp, false).clickable { onScreen(latest) }.touchHeight(44.dp),
                 )
             }
             // Both a numeric shortcut and a touch target remain available for each card.
@@ -241,9 +242,10 @@ private fun GameFrame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, route
     }
     BindKeys(router, onKey)
     val labels = if (pause.value) SoftLabels("선택", "선택", "계속") else SoftLabels("다시", center, "뒤로")
-    FolderPhone("${screen.gameTitle} · ${screen.difficulty.label}", labels, onKey) {
+    // 게임 중에는 숫자 키패드를 가려서 게임판과 버튼을 크게 쓴다 (숫자 기능은 모두 화면 버튼·터치로도 된다)
+    FolderPhone("${screen.gameTitle} · ${screen.difficulty.label}", labels, onKey, numberKeys = false) {
         Box(Modifier.fillMaxSize()) {
-            Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 3.dp), horizontalAlignment = Alignment.CenterHorizontally,
+            Column(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 3.dp), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp), content = content)
             if (pause.value) {
                 // 테마의 화면 바탕색을 그대로 써서 어느 테마에서나 글자가 읽히게 한다 (밝은 테마에서 어두운 막을 쓰면 글자가 묻힌다)
@@ -263,7 +265,7 @@ private fun GameFrame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, route
                         pauseChoices.forEachIndexed { i, label ->
                             Text("${i + 1}  $label", style = scrText(15.sp, weight = FontWeight.Bold), textAlign = TextAlign.Center,
                                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).folderChoiceBackground(10.dp, i == choice)
-                                    .clickable { choose(i) }.padding(vertical = 10.dp))
+                                    .clickable { choose(i) }.touchHeight(48.dp))
                         }
                     }
                 }
@@ -279,6 +281,9 @@ private fun GameStatus(text: String) = Text(text, style = scrText(13.sp, weight 
 @Composable
 private fun GameHint(text: String) = Text(text, style = scrText(11.sp, Scr.dim), textAlign = TextAlign.Center,
     modifier = Modifier.fillMaxWidth(), maxLines = 2)
+
+/** 손가락으로 누르기 쉬운 최소 높이를 주고 글자는 가운데에 (배경·터치 영역은 이 높이 전체) */
+private fun Modifier.touchHeight(min: Dp): Modifier = heightIn(min = min).wrapContentHeight(Alignment.CenterVertically)
 
 private fun moveCursor(point: Cell, key: FolderKey, width: Int, height: Int = width): Cell = when (key) {
     FolderKey.UP -> point.copy(y = (point.y - 1).coerceAtLeast(0))
@@ -394,7 +399,7 @@ private fun PlayModeButton(label: String, selected: Boolean, onClick: () -> Unit
             .folderChoiceBackground(6.dp, selected)
             .then(if (selected) Modifier.border(1.dp, Scr.accent, RoundedCornerShape(6.dp)) else Modifier)
             .selectable(selected = selected, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 8.dp),
+            .touchHeight(48.dp).padding(horizontal = 6.dp),
     )
 }
 
@@ -562,7 +567,7 @@ private fun GomokuGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
                         maxLines = 1,
                         modifier = Modifier.clip(RoundedCornerShape(6.dp)).folderChoiceBackground(6.dp, false)
                             .clickable(role = Role.Button) { selectMode(if (black) GomokuMode.WHITE else GomokuMode.BLACK) }
-                            .padding(horizontal = 6.dp, vertical = 8.dp),
+                            .touchHeight(48.dp).padding(horizontal = 10.dp),
                     )
                 }
             }
@@ -755,15 +760,15 @@ private fun ChessGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, route
             if (lead != 0) "  ${if (lead > 0) "+" else ""}$lead" else "", style = scrText(11.sp, Scr.dim), maxLines = 1, modifier = Modifier.fillMaxWidth())
         if (promotion.isNotEmpty()) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             promotion.forEachIndexed { i, move -> Text("${i + 1} ${chessGlyphs.getValue(move.promotion)}", style = scrText(15.sp),
-                modifier = Modifier.weight(1f).clip(RoundedCornerShape(5.dp)).folderChoiceBackground(5.dp, true).clickable { play(move) }.padding(4.dp), textAlign = TextAlign.Center) }
+                modifier = Modifier.weight(1f).clip(RoundedCornerShape(5.dp)).folderChoiceBackground(5.dp, true).clickable { play(move) }.touchHeight(48.dp), textAlign = TextAlign.Center) }
         } else if (result != null) ResultBanner(result, if (solo) "혼자 두기 · ${(record.size + 1) / 2}수 · 다시: 왼쪽 키"
             else "${screen.difficulty.label}에서 이긴 횟수 ${wins}번 · 다시: 왼쪽 키")
         else if (record.isEmpty()) PlayModeButtons(solo, { solo = it })
         else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("기물을 터치하고 이동 칸을 선택하세요", style = scrText(11.sp, Scr.dim), maxLines = 1, modifier = Modifier.weight(1f))
-            Text(if (thinkingHint) "* 찾는 중…" else "* 힌트 $hints", style = scrText(12.sp, weight = FontWeight.Bold), maxLines = 1,
+            Text(if (thinkingHint) "찾는 중…" else "힌트 $hints", style = scrText(12.sp, weight = FontWeight.Bold), maxLines = 1,
                 modifier = Modifier.clip(RoundedCornerShape(5.dp)).folderChoiceBackground(5.dp, hint != null)
-                    .clickable { askHint() }.padding(horizontal = 8.dp, vertical = 4.dp))
+                    .clickable { askHint() }.touchHeight(44.dp).padding(horizontal = 14.dp))
         }
     }
 }
@@ -917,7 +922,8 @@ private fun SudokuGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
             (1..9).forEach { d ->
                 val left = (9 - board.count { it == d }).coerceAtLeast(0)
                 Column(Modifier.weight(1f).clip(RoundedCornerShape(4.dp)).folderChoiceBackground(4.dp, false)
-                    .clickable { enter(d) }.padding(vertical = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    .clickable { enter(d) }.heightIn(min = 48.dp).padding(vertical = 2.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     Text("$d", style = scrText(15.sp, if (left == 0) Scr.dim else Scr.text, FontWeight.Bold))
                     Text(if (left == 0) "✓" else "$left", style = scrText(9.sp, Scr.dim))
                 }
@@ -927,11 +933,11 @@ private fun SudokuGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
             ResultBanner(if (solved && newBest) "최고 기록! ${clock(seconds)}" else if (solved) "완성 · ${clock(seconds)}" else "아쉬워요, 다시 도전해요",
                 "${screen.difficulty.label} 최고 기록 ${bestTime?.let(::clock) ?: "-"}")
         } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-            listOf("0 지우기" to { enter(0) }, "# 메모 ${if (memoMode) "켬" else "끔"}" to { memoMode = !memoMode },
-                "* 힌트 $hints" to { hint() }).forEachIndexed { i, (text, action) ->
+            listOf("지우기" to { enter(0) }, "메모 ${if (memoMode) "켬" else "끔"}" to { memoMode = !memoMode },
+                "힌트 $hints" to { hint() }).forEachIndexed { i, (text, action) ->
                 Text(text, style = scrText(12.sp, weight = FontWeight.Bold), textAlign = TextAlign.Center, maxLines = 1,
                     modifier = Modifier.weight(1f).clip(RoundedCornerShape(5.dp)).folderChoiceBackground(5.dp, i == 1 && memoMode)
-                        .clickable { action() }.padding(vertical = 5.dp))
+                        .clickable { action() }.touchHeight(44.dp))
             }
         }
     }
@@ -1110,7 +1116,7 @@ private val blockColors = listOf(Color.Transparent, Color(0xFF94D6AF), Color(0xF
 @Composable
 private fun MiniPiece(title: String, piece: List<Cell>?, color: Color, highlighted: Boolean, onClick: (() -> Unit)? = null) {
     Row(Modifier.clip(RoundedCornerShape(5.dp)).folderChoiceBackground(5.dp, highlighted)
-        .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier).padding(horizontal = 5.dp, vertical = 2.dp),
+        .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier).heightIn(min = 40.dp).padding(horizontal = 8.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(title, style = scrText(11.sp, Scr.dim))
         Canvas(Modifier.size(30.dp, 22.dp)) {
@@ -1244,6 +1250,6 @@ private fun BlocksGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
             if (newBest) "최고 기록! ${state.score}점" else "최종 ${state.score}점",
             "${screen.difficulty.label} 최고 ${best ?: state.score}점 · ${state.lines}줄 · 다시: 왼쪽 키",
         )
-        else GameHint("↑/터치 회전 · ←→ 이동 · ↓ 한 칸 · 중앙키 바로 내리기 · # 보관 · * 정지")
+        else GameHint("↑/터치 회전 · ←→ 이동 · ↓ 한 칸 · 중앙키 바로 내리기 · 보관 칸 터치 · 뒤로 정지")
     }
 }

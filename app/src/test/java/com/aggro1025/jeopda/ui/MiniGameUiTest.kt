@@ -272,6 +272,22 @@ class MiniGameUiTest {
         compose.onNodeWithText("백돌 차례 · 혼자 두기 · 1수").assertIsDisplayed()
     }
 
+    @Test fun gamesHideTheNumberKeypadButTheGameListKeepsIt() {
+        val screen = mutableStateOf<Screen>(Screen.Games(8, 1, GameDifficulty.EASY))
+        val router = KeyRouter()
+        compose.setContent { JeopdaTheme { FolderApp(screen.value, { screen.value = it }, previewMenu, PreviewActions, router, false) } }
+        compose.mainClock.advanceTimeBy(100)
+        compose.onAllNodesWithText("ㅅㅎ").assertCountEquals(1) // 게임 목록: 숫자 키(8 ㅅㅎ) 그대로
+        compose.onNodeWithText("2  체스").performClick()
+        compose.mainClock.advanceTimeBy(100)
+        compose.onAllNodesWithText("ㅅㅎ").assertCountEquals(0) // 게임 중: 숫자 키패드를 가린다
+        capture("mini_game_chess_no_number_keys")
+        // 소프트키·방향키는 남아 있어서 뒤로 → 일시정지는 그대로
+        compose.runOnIdle { router.dispatch(FolderKey.SOFT_RIGHT) }
+        compose.mainClock.advanceTimeBy(100)
+        compose.onNodeWithText("일시정지").assertIsDisplayed()
+    }
+
     @Test fun leavingAnUntouchedGameDoesNotLeaveASave() {
         val screen = mutableStateOf<Screen>(Screen.Games(8, 1, GameDifficulty.EASY))
         val router = KeyRouter()

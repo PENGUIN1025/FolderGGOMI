@@ -135,6 +135,7 @@ internal fun CloudCatPhone(
     onKey: (FolderKey) -> Unit,
     scene: Boolean,
     applyInsets: Boolean,
+    numberKeys: Boolean = true,
     display: @Composable () -> Unit,
 ) {
     val imeVisible = WindowInsets.isImeVisible
@@ -146,7 +147,7 @@ internal fun CloudCatPhone(
     ) {
         Box(
             Modifier
-                .weight(if (imeVisible) 1f else 0.55f)
+                .weight(if (imeVisible) 1f else if (numberKeys) 0.55f else 0.83f)
                 .fillMaxWidth()
                 .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 2.dp),
         ) {
@@ -176,7 +177,7 @@ internal fun CloudCatPhone(
         }
         if (!imeVisible) {
             Hinge(Modifier.fillMaxWidth().height(14.dp))
-            InkKeypad(onKey, Modifier.weight(0.45f), soft)
+            InkKeypad(onKey, Modifier.weight(if (numberKeys) 0.45f else 0.17f), soft, numberKeys)
         }
     }
 }
@@ -315,7 +316,7 @@ private fun Hinge(modifier: Modifier) {
 // ---------------- 펜으로 그린 버튼부 ----------------
 
 @Composable
-internal fun InkKeypad(onKey: (FolderKey) -> Unit, modifier: Modifier = Modifier, soft: SoftLabels = SoftLabels()) {
+internal fun InkKeypad(onKey: (FolderKey) -> Unit, modifier: Modifier = Modifier, soft: SoftLabels = SoftLabels(), numberKeys: Boolean = true) {
     Column(modifier.fillMaxSize().padding(start = 10.dp, end = 10.dp, bottom = 6.dp, top = 10.dp)) {
         Row(Modifier.fillMaxWidth().weight(0.36f)) {
             Column(Modifier.weight(1f).fillMaxHeight()) {
@@ -328,24 +329,26 @@ internal fun InkKeypad(onKey: (FolderKey) -> Unit, modifier: Modifier = Modifier
                 KeyArea(FolderKey.END, onKey, Modifier.weight(1f), pressedColor = CC.pressed) { Handset(call = false) }
             }
         }
-        Canvas(Modifier.fillMaxWidth().height(8.dp)) {
-            val d = density
-            scale(d, d, Offset.Zero) {
-                InkStroke(densify(8f, 4f, size.width / d - 8f, 3.6f), w = 0.8f, alpha = 0.45f, taper = 1.2f, rnd = Random(2)).draw(this, 0)
+        if (numberKeys) {
+            Canvas(Modifier.fillMaxWidth().height(8.dp)) {
+                val d = density
+                scale(d, d, Offset.Zero) {
+                    InkStroke(densify(8f, 4f, size.width / d - 8f, 3.6f), w = 0.8f, alpha = 0.45f, taper = 1.2f, rnd = Random(2)).draw(this, 0)
+                }
             }
-        }
-        val rows = listOf(
-            listOf(FolderKey.D1, FolderKey.D2, FolderKey.D3),
-            listOf(FolderKey.D4, FolderKey.D5, FolderKey.D6),
-            listOf(FolderKey.D7, FolderKey.D8, FolderKey.D9),
-            listOf(FolderKey.STAR, FolderKey.D0, FolderKey.HASH),
-        )
-        Column(Modifier.fillMaxWidth().weight(0.64f)) {
-            rows.forEachIndexed { r, row ->
-                Row(Modifier.fillMaxWidth().weight(1f)) {
-                    row.forEachIndexed { c, k ->
-                        KeyArea(k, onKey, Modifier.weight(1f).fillMaxHeight(), pressedColor = Color.Transparent) { pressed ->
-                            InkKey(k, pressed, seed = r * 3 + c)
+            val rows = listOf(
+                listOf(FolderKey.D1, FolderKey.D2, FolderKey.D3),
+                listOf(FolderKey.D4, FolderKey.D5, FolderKey.D6),
+                listOf(FolderKey.D7, FolderKey.D8, FolderKey.D9),
+                listOf(FolderKey.STAR, FolderKey.D0, FolderKey.HASH),
+            )
+            Column(Modifier.fillMaxWidth().weight(0.64f)) {
+                rows.forEachIndexed { r, row ->
+                    Row(Modifier.fillMaxWidth().weight(1f)) {
+                        row.forEachIndexed { c, k ->
+                            KeyArea(k, onKey, Modifier.weight(1f).fillMaxHeight(), pressedColor = Color.Transparent) { pressed ->
+                                InkKey(k, pressed, seed = r * 3 + c)
+                            }
                         }
                     }
                 }

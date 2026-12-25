@@ -136,6 +136,7 @@ fun PearlKeypad(
     onKey: (FolderKey) -> Unit,
     modifier: Modifier = Modifier,
     soft: SoftLabels = SoftLabels(),
+    numberKeys: Boolean = true,
 ) {
     Box(
         modifier
@@ -150,8 +151,10 @@ fun PearlKeypad(
                 .border(1.dp, PearlKp.rim, RoundedCornerShape(22.dp)),
         ) {
             PearlNavSection(onKey, soft, Modifier.fillMaxWidth().weight(0.36f))
-            PearlHLine()
-            PearlNumberGrid(onKey, Modifier.fillMaxWidth().weight(0.64f))
+            if (numberKeys) {
+                PearlHLine()
+                PearlNumberGrid(onKey, Modifier.fillMaxWidth().weight(0.64f))
+            }
         }
     }
 }

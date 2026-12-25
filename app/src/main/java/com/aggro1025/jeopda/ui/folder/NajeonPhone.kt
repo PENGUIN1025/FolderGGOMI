@@ -79,6 +79,7 @@ internal fun NajeonPhone(
     onKey: (FolderKey) -> Unit,
     scene: Boolean,
     applyInsets: Boolean,
+    numberKeys: Boolean = true,
     display: @Composable () -> Unit,
 ) {
     val imeVisible = WindowInsets.isImeVisible
@@ -90,7 +91,7 @@ internal fun NajeonPhone(
     ) {
         Box(
             Modifier
-                .weight(if (imeVisible) 1f else 0.55f)
+                .weight(if (imeVisible) 1f else if (numberKeys) 0.55f else 0.83f)
                 .fillMaxWidth()
                 .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 2.dp),
         ) {
@@ -121,13 +122,13 @@ internal fun NajeonPhone(
                 drawRoundRect(NJ.lacquer, Offset(22 * d, 2 * d), androidx.compose.ui.geometry.Size(size.width - 44 * d, 10 * d), CornerRadius(5 * d))
                 drawLine(NJ.goldLine, Offset(32 * d, 7 * d), Offset(size.width - 32 * d, 7 * d), 1f * d, alpha = 0.75f)
             }
-            NajeonKeypad(onKey, Modifier.weight(0.45f), soft)
+            NajeonKeypad(onKey, Modifier.weight(if (numberKeys) 0.45f else 0.17f), soft, numberKeys)
         }
     }
 }
 
 @Composable
-private fun NajeonKeypad(onKey: (FolderKey) -> Unit, modifier: Modifier, soft: SoftLabels) {
+private fun NajeonKeypad(onKey: (FolderKey) -> Unit, modifier: Modifier, soft: SoftLabels, numberKeys: Boolean = true) {
     Column(modifier.fillMaxSize().padding(start = 10.dp, end = 10.dp, bottom = 6.dp, top = 10.dp)) {
         Row(Modifier.fillMaxWidth().weight(0.36f)) {
             Column(Modifier.weight(1f).fillMaxHeight()) {
@@ -140,20 +141,22 @@ private fun NajeonKeypad(onKey: (FolderKey) -> Unit, modifier: Modifier, soft: S
                 KeyArea(FolderKey.END, onKey, Modifier.weight(1f), pressedColor = Color(0x22FFFFFF)) { PearlHandset(false) }
             }
         }
-        Canvas(Modifier.fillMaxWidth().height(8.dp)) {
-            drawLine(NJ.goldLine, Offset(10 * density, 4 * density), Offset(size.width - 10 * density, 4 * density), 0.7f * density, alpha = 0.75f)
-        }
-        val rows = listOf(
-            listOf(FolderKey.D1, FolderKey.D2, FolderKey.D3),
-            listOf(FolderKey.D4, FolderKey.D5, FolderKey.D6),
-            listOf(FolderKey.D7, FolderKey.D8, FolderKey.D9),
-            listOf(FolderKey.STAR, FolderKey.D0, FolderKey.HASH),
-        )
-        Column(Modifier.fillMaxWidth().weight(0.64f)) {
-            rows.forEach { row ->
-                Row(Modifier.fillMaxWidth().weight(1f)) {
-                    row.forEach { k ->
-                        KeyArea(k, onKey, Modifier.weight(1f).fillMaxHeight(), pressedColor = Color.Transparent) { pressed -> PearlKey(k, pressed) }
+        if (numberKeys) {
+            Canvas(Modifier.fillMaxWidth().height(8.dp)) {
+                drawLine(NJ.goldLine, Offset(10 * density, 4 * density), Offset(size.width - 10 * density, 4 * density), 0.7f * density, alpha = 0.75f)
+            }
+            val rows = listOf(
+                listOf(FolderKey.D1, FolderKey.D2, FolderKey.D3),
+                listOf(FolderKey.D4, FolderKey.D5, FolderKey.D6),
+                listOf(FolderKey.D7, FolderKey.D8, FolderKey.D9),
+                listOf(FolderKey.STAR, FolderKey.D0, FolderKey.HASH),
+            )
+            Column(Modifier.fillMaxWidth().weight(0.64f)) {
+                rows.forEach { row ->
+                    Row(Modifier.fillMaxWidth().weight(1f)) {
+                        row.forEach { k ->
+                            KeyArea(k, onKey, Modifier.weight(1f).fillMaxHeight(), pressedColor = Color.Transparent) { pressed -> PearlKey(k, pressed) }
+                        }
                     }
                 }
             }

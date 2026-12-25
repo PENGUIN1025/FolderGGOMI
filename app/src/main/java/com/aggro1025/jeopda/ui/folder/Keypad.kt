@@ -108,7 +108,8 @@ private val Backlit = Shadow(Color(0x995AB0FF), Offset.Zero, 10f)
  * 소프트키 이름은 파란 막대 위에, 가운데 기능 이름은 확인 키 안에 화면마다 바뀌어 표시된다.
  */
 @Composable
-fun Keypad(onKey: (FolderKey) -> Unit, modifier: Modifier = Modifier, soft: SoftLabels = SoftLabels()) {
+/** numberKeys = false: 미니게임처럼 숫자 키가 필요 없는 화면은 소프트키·방향키 줄만 남기고 숫자 키패드를 가린다 */
+fun Keypad(onKey: (FolderKey) -> Unit, modifier: Modifier = Modifier, soft: SoftLabels = SoftLabels(), numberKeys: Boolean = true) {
     Box(
         modifier
             .fillMaxSize()
@@ -122,8 +123,10 @@ fun Keypad(onKey: (FolderKey) -> Unit, modifier: Modifier = Modifier, soft: Soft
                 .border(1.dp, Kp.rim, RoundedCornerShape(22.dp)),
         ) {
             NavSection(onKey, soft, Modifier.fillMaxWidth().weight(0.36f))
-            HLine()
-            NumberGrid(onKey, Modifier.fillMaxWidth().weight(0.64f))
+            if (numberKeys) {
+                HLine()
+                NumberGrid(onKey, Modifier.fillMaxWidth().weight(0.64f))
+            }
         }
     }
 }
