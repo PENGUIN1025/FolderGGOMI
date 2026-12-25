@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalView
+import androidx.core.content.edit
 import java.util.concurrent.Executors
 import kotlin.math.PI
 import kotlin.math.exp
@@ -35,9 +36,9 @@ object GameFeedbackPrefs {
     fun sound(context: Context) = game(context).getBoolean("sound", buttons(context).getBoolean("sound", true))
     fun vibration(context: Context) = game(context).getBoolean("vibration", buttons(context).getBoolean("vibration", true))
     fun volume(context: Context) = game(context).getInt("volume", buttons(context).getInt("volume", 30)).coerceIn(0, 100)
-    fun setSound(context: Context, on: Boolean) = game(context).edit().putBoolean("sound", on).apply()
-    fun setVibration(context: Context, on: Boolean) = game(context).edit().putBoolean("vibration", on).apply()
-    fun setVolume(context: Context, volume: Int) = game(context).edit().putInt("volume", volume.coerceIn(0, 100)).apply()
+    fun setSound(context: Context, on: Boolean) = game(context).edit { putBoolean("sound", on) }
+    fun setVibration(context: Context, on: Boolean) = game(context).edit { putBoolean("vibration", on) }
+    fun setVolume(context: Context, volume: Int) = game(context).edit { putInt("volume", volume.coerceIn(0, 100)) }
 }
 
 class GameFeedback internal constructor(private val context: Context?, private val view: View?) {
