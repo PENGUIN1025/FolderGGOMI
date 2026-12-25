@@ -36,6 +36,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.ColumnScope
+import kotlin.math.roundToInt
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
@@ -108,8 +112,8 @@ private val Backlit = Shadow(Color(0x995AB0FF), Offset.Zero, 10f)
  * 소프트키 이름은 파란 막대 위에, 가운데 기능 이름은 확인 키 안에 화면마다 바뀌어 표시된다.
  */
 @Composable
-/** numberKeys = false: 미니게임처럼 숫자 키가 필요 없는 화면은 소프트키·방향키 줄만 남기고 숫자 키패드를 가린다 */
-fun Keypad(onKey: (FolderKey) -> Unit, modifier: Modifier = Modifier, soft: SoftLabels = SoftLabels(), numberKeys: Boolean = true) {
+/** keysShown < 1: 미니게임처럼 숫자 키가 필요 없는 화면은 숫자 키패드를 아래로 내려 가리고 소프트키·방향키 줄만 남긴다 */
+fun Keypad(onKey: (FolderKey) -> Unit, modifier: Modifier = Modifier, soft: SoftLabels = SoftLabels(), keysShown: Float = 1f) {
     Box(
         modifier
             .fillMaxSize()
@@ -123,9 +127,11 @@ fun Keypad(onKey: (FolderKey) -> Unit, modifier: Modifier = Modifier, soft: Soft
                 .border(1.dp, Kp.rim, RoundedCornerShape(22.dp)),
         ) {
             NavSection(onKey, soft, Modifier.fillMaxWidth().weight(0.36f))
-            if (numberKeys) {
-                HLine()
-                NumberGrid(onKey, Modifier.fillMaxWidth().weight(0.64f))
+            SlidingNumberKeys(keysShown) {
+                Column(Modifier.fillMaxSize()) {
+                    HLine()
+                    NumberGrid(onKey, Modifier.fillMaxWidth().weight(1f))
+                }
             }
         }
     }
@@ -362,3 +368,27 @@ private fun HLine() = Box(
         .height(1.dp)
         .background(Kp.divider),
 )
+
+// ---------------- 숫자 키패드 접기 ----------------
+
+/** 숫자 키패드가 보이는 정도 (FolderApp이 화면 사이에서 이어지게 들고 있다). 없으면 화면이 정한 값을 바로 쓴다 */
+internal val LocalKeysShown = androidx.compose.runtime.compositionLocalOf<androidx.compose.animation.core.Animatable<Float, androidx.compose.animation.core.AnimationVector1D>?> { null }
+
+/** 키패드 전체 높이 비율: 소프트키·방향키 줄(0.162)은 그대로, 숫자 줄(0.288)만 보이는 만큼 */
+internal fun keypadWeightFor(keysShown: Float): Float = 0.162f + 0.288f * keysShown
+
+/**
+ * 숫자 키패드 부분. shown(0~1)만큼만 자리를 차지하고, 숫자 줄은 원래 크기 그대로 둔 채 잘라서
+ * 키패드가 화면 아래로 밀려 내려가듯 아래 줄부터 사라진다 (찌그러지지 않게).
+ */
+@Composable
+internal fun ColumnScope.SlidingNumberKeys(shown: Float, content: @Composable () -> Unit) {
+    if (shown <= 0.001f) return
+    Box(Modifier.fillMaxWidth().weight(0.64f * shown).clipToBounds()) {
+        Box(Modifier.fillMaxWidth().layout { measurable, constraints ->
+            val full = (constraints.maxHeight / shown).roundToInt()
+            val placeable = measurable.measure(constraints.copy(minHeight = full, maxHeight = full))
+            layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, 0) }
+        }) { content() }
+    }
+}

@@ -135,7 +135,7 @@ internal fun CloudCatPhone(
     onKey: (FolderKey) -> Unit,
     scene: Boolean,
     applyInsets: Boolean,
-    numberKeys: Boolean = true,
+    keysShown: Float = 1f,
     display: @Composable () -> Unit,
 ) {
     val imeVisible = WindowInsets.isImeVisible
@@ -147,7 +147,7 @@ internal fun CloudCatPhone(
     ) {
         Box(
             Modifier
-                .weight(if (imeVisible) 1f else if (numberKeys) 0.55f else 0.83f)
+                .weight(if (imeVisible) 1f else 1f - keypadWeightFor(keysShown))
                 .fillMaxWidth()
                 .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 2.dp),
         ) {
@@ -177,7 +177,7 @@ internal fun CloudCatPhone(
         }
         if (!imeVisible) {
             Hinge(Modifier.fillMaxWidth().height(14.dp))
-            InkKeypad(onKey, Modifier.weight(if (numberKeys) 0.45f else 0.17f), soft, numberKeys)
+            InkKeypad(onKey, Modifier.weight(keypadWeightFor(keysShown)), soft, keysShown)
         }
     }
 }
@@ -316,7 +316,7 @@ private fun Hinge(modifier: Modifier) {
 // ---------------- 펜으로 그린 버튼부 ----------------
 
 @Composable
-internal fun InkKeypad(onKey: (FolderKey) -> Unit, modifier: Modifier = Modifier, soft: SoftLabels = SoftLabels(), numberKeys: Boolean = true) {
+internal fun InkKeypad(onKey: (FolderKey) -> Unit, modifier: Modifier = Modifier, soft: SoftLabels = SoftLabels(), keysShown: Float = 1f) {
     Column(modifier.fillMaxSize().padding(start = 10.dp, end = 10.dp, bottom = 6.dp, top = 10.dp)) {
         Row(Modifier.fillMaxWidth().weight(0.36f)) {
             Column(Modifier.weight(1f).fillMaxHeight()) {
@@ -329,7 +329,7 @@ internal fun InkKeypad(onKey: (FolderKey) -> Unit, modifier: Modifier = Modifier
                 KeyArea(FolderKey.END, onKey, Modifier.weight(1f), pressedColor = CC.pressed) { Handset(call = false) }
             }
         }
-        if (numberKeys) {
+        SlidingNumberKeys(keysShown) { Column(Modifier.fillMaxSize()) {
             Canvas(Modifier.fillMaxWidth().height(8.dp)) {
                 val d = density
                 scale(d, d, Offset.Zero) {
@@ -342,7 +342,7 @@ internal fun InkKeypad(onKey: (FolderKey) -> Unit, modifier: Modifier = Modifier
                 listOf(FolderKey.D7, FolderKey.D8, FolderKey.D9),
                 listOf(FolderKey.STAR, FolderKey.D0, FolderKey.HASH),
             )
-            Column(Modifier.fillMaxWidth().weight(0.64f)) {
+            Column(Modifier.fillMaxWidth().weight(1f)) {
                 rows.forEachIndexed { r, row ->
                     Row(Modifier.fillMaxWidth().weight(1f)) {
                         row.forEachIndexed { c, k ->
@@ -353,7 +353,7 @@ internal fun InkKeypad(onKey: (FolderKey) -> Unit, modifier: Modifier = Modifier
                     }
                 }
             }
-        }
+        } }
     }
 }
 

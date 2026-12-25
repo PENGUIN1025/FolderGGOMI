@@ -169,10 +169,17 @@ fun FolderPhone(
     scene: Boolean = false,
     /** 미리보기처럼 화면 일부에 그릴 때는 시스템 여백을 빼지 않는다 */
     applyInsets: Boolean = true,
-    /** false: 숫자 키패드를 가리고 소프트키·방향키 줄만 남겨 화면을 크게 쓴다 (미니게임) */
+    /** false: 숫자 키패드를 아래로 내려 가리고 소프트키·방향키 줄만 남겨 화면을 크게 쓴다 (미니게임) */
     numberKeys: Boolean = true,
     display: @Composable () -> Unit,
 ) {
+    // 화면이 바뀌면 숫자 키패드가 부드럽게 내려가거나(가림) 올라온다(보임)
+    val shared = LocalKeysShown.current
+    LaunchedEffect(shared, numberKeys) {
+        shared?.animateTo(if (numberKeys) 1f else 0f,
+            androidx.compose.animation.core.tween(380, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+    }
+    val keysShown = shared?.value ?: if (numberKeys) 1f else 0f
     val context = LocalContext.current
     val view = androidx.compose.ui.platform.LocalView.current
     val feedback = remember(context) { context.getSharedPreferences("jeopda_feedback", Context.MODE_PRIVATE) }
@@ -185,17 +192,17 @@ fun FolderPhone(
         onKey(key)
     }
     if (com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current.cloud) {
-        CloudCatPhone(title, soft, keyAction, scene, applyInsets, numberKeys, display)
+        CloudCatPhone(title, soft, keyAction, scene, applyInsets, keysShown, display)
         return
     }
     if (com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current.najeon) {
-        NajeonPhone(title, soft, keyAction, scene, applyInsets, numberKeys, display)
+        NajeonPhone(title, soft, keyAction, scene, applyInsets, keysShown, display)
         return
     }
     val theme = com.aggro1025.jeopda.ui.theme.LocalFolderTheme.current
     val pearl = theme.id in listOf("pearl_white", "pixel_chick") || theme.character
     val imeVisible = WindowInsets.isImeVisible
-    val keypadWeight = if (numberKeys) 0.45f else 0.17f
+    val keypadWeight = keypadWeightFor(keysShown)
     val displayWeight = if (imeVisible) 1f else 1f - keypadWeight
     if (theme.starlight) {
         val ground = theme.starlightColors.ground
@@ -226,7 +233,7 @@ fun FolderPhone(
                     Box(Modifier.weight(1f).fillMaxWidth()) { display() }
                 }
             }
-            if (!imeVisible) PearlKeypad(keyAction, Modifier.weight(keypadWeight), soft, numberKeys)
+            if (!imeVisible) PearlKeypad(keyAction, Modifier.weight(keypadWeight), soft, keysShown)
         }
         return
     }
@@ -258,8 +265,8 @@ fun FolderPhone(
             }
         }
         if (!imeVisible) {
-            if (pearl) PearlKeypad(onKey = keyAction, modifier = Modifier.weight(keypadWeight), soft = soft, numberKeys = numberKeys)
-            else Keypad(onKey = keyAction, modifier = Modifier.weight(keypadWeight), soft = soft, numberKeys = numberKeys)
+            if (pearl) PearlKeypad(onKey = keyAction, modifier = Modifier.weight(keypadWeight), soft = soft, keysShown = keysShown)
+            else Keypad(onKey = keyAction, modifier = Modifier.weight(keypadWeight), soft = soft, keysShown = keysShown)
         }
     }
 }

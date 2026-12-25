@@ -279,13 +279,20 @@ class MiniGameUiTest {
         compose.mainClock.advanceTimeBy(100)
         compose.onAllNodesWithText("ㅅㅎ").assertCountEquals(1) // 게임 목록: 숫자 키(8 ㅅㅎ) 그대로
         compose.onNodeWithText("2  체스").performClick()
-        compose.mainClock.advanceTimeBy(100)
-        compose.onAllNodesWithText("ㅅㅎ").assertCountEquals(0) // 게임 중: 숫자 키패드를 가린다
+        compose.mainClock.advanceTimeBy(150)
+        compose.onAllNodesWithText("ㅅㅎ").assertCountEquals(1) // 키패드가 내려가는 중
+        compose.mainClock.advanceTimeBy(500)
+        compose.onAllNodesWithText("ㅅㅎ").assertCountEquals(0) // 다 내려가면 숫자 키패드는 사라진다
         capture("mini_game_chess_no_number_keys")
         // 소프트키·방향키는 남아 있어서 뒤로 → 일시정지는 그대로
         compose.runOnIdle { router.dispatch(FolderKey.SOFT_RIGHT) }
         compose.mainClock.advanceTimeBy(100)
         compose.onNodeWithText("일시정지").assertIsDisplayed()
+        // 게임 목록으로 나오면 숫자 키패드가 다시 올라온다
+        compose.runOnIdle { router.dispatch(FolderKey.D3) }
+        compose.mainClock.advanceTimeBy(600)
+        org.junit.Assert.assertTrue(screen.value is Screen.Games)
+        compose.onAllNodesWithText("ㅅㅎ").assertCountEquals(1)
     }
 
     @Test fun leavingAnUntouchedGameDoesNotLeaveASave() {

@@ -121,6 +121,24 @@ fun FolderApp(
     devUnlock: Boolean,
     contacts: List<Contact> = emptyList(),
 ) {
+    // 숫자 키패드가 보이는 정도(1 = 보임, 0 = 가림). 화면이 바뀌어도 이어지게 여기서 들고 있어서
+    // 미니게임에 들어가면 키패드가 아래로 내려가며 화면이 넓어지고, 나오면 다시 올라온다
+    val keysShown = remember { androidx.compose.animation.core.Animatable(if (screen is Screen.PlayGame) 0f else 1f) }
+    androidx.compose.runtime.CompositionLocalProvider(LocalKeysShown provides keysShown) {
+        FolderAppScreens(screen, onScreen, menu, actions, router, devUnlock, contacts)
+    }
+}
+
+@Composable
+private fun FolderAppScreens(
+    screen: Screen,
+    onScreen: (Screen) -> Unit,
+    menu: List<MenuEntry>,
+    actions: FolderActions,
+    router: KeyRouter,
+    devUnlock: Boolean,
+    contacts: List<Contact>,
+) {
     when (screen) {
         Screen.Home -> {
             val onKey: (FolderKey) -> Unit = { k ->
