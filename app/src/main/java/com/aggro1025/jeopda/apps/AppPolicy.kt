@@ -34,10 +34,9 @@ object AppPolicy {
     )
 
     internal const val PLAY_STORE = "com.android.vending"
-    internal const val SAMSUNG_WALLET = "com.samsung.android.spay"
 
     internal val SAMSUNG_PAYMENT_PACKAGES = setOf(
-        SAMSUNG_WALLET,
+        "com.samsung.android.spay",
         "com.samsung.android.spayfw",
     )
 

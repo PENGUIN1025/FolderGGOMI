@@ -59,7 +59,6 @@ import com.aggro1025.jeopda.ui.folder.FolderKey
 import com.aggro1025.jeopda.ui.folder.KeyRouter
 import com.aggro1025.jeopda.ui.folder.MenuEntry
 import com.aggro1025.jeopda.ui.folder.Screen
-import com.aggro1025.jeopda.ui.folder.WalletShortcutLayout
 import com.aggro1025.jeopda.ui.smart.RelayWaiting
 import com.aggro1025.jeopda.ui.smart.SmartDrawer
 import com.aggro1025.jeopda.ui.smart.SetupPending
@@ -88,7 +87,6 @@ class MainActivity : ComponentActivity() {
     private var contactsPermitted by mutableStateOf(false)
     private var notifBlockOn by mutableStateOf(true)
     private var appGuardOn by mutableStateOf(true)
-    private var walletAvailable by mutableStateOf(false)
     private var freeTick by mutableIntStateOf(0)
     /** 폴더폰 디자인 테마 (설정에서 바꾸면 돌아올 때 다시 읽음) */
     private var theme by mutableStateOf(com.aggro1025.jeopda.ui.theme.FolderTheme.CLASSIC)
@@ -171,19 +169,15 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(showRelayWallpaper) { applyRelayWallpaper(showRelayWallpaper) }
                 when (mode) {
                     Mode.FOLDER -> com.aggro1025.jeopda.ui.theme.ProvideFolderTheme(theme) {
-                        WalletShortcutLayout(walletAvailable, onOpen = {
-                            Apps.launchPackage(this, AppPolicy.SAMSUNG_WALLET)
-                        }) {
-                            FolderApp(
-                                screen = screen,
-                                onScreen = { screen = it },
-                                menu = menu,
-                                actions = actions,
-                                router = router,
-                                devUnlock = BuildConfig.DEBUG,
-                                contacts = contacts,
-                            )
-                        }
+                        FolderApp(
+                            screen = screen,
+                            onScreen = { screen = it },
+                            menu = menu,
+                            actions = actions,
+                            router = router,
+                            devUnlock = BuildConfig.DEBUG,
+                            contacts = contacts,
+                        )
                     }
                     Mode.SETUP -> SetupPending(onOpen = { actions.openSettings() })
                     // 보통은 바로 원래 홈 화면이 덮어서 보이지 않음. 원래 홈 앱이 안 열리면 잠시 뒤 버튼이 나온다
@@ -218,7 +212,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        walletAvailable = packageManager.getLaunchIntentForPackage(AppPolicy.SAMSUNG_WALLET) != null
         val requestedHome = homeRequested
         homeRequested = false
         SmartSession.sync(this)
