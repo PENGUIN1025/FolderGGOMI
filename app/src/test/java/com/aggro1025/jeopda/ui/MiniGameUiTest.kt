@@ -227,6 +227,13 @@ class MiniGameUiTest {
                     org.junit.Assert.assertNotEquals("A stone appears at the tapped intersection", before.getPixel(x, y), after.getPixel(x, y))
                 } finally { before.recycle(); after.recycle() }
             }
+            // 한 수라도 진행한 판만 저장된다
+            when (game) {
+                GameKind.CHESS -> listOf(FolderKey.OK, FolderKey.UP, FolderKey.OK)
+                GameKind.SUDOKU -> listOf(FolderKey.D1)
+                GameKind.SNAKE, GameKind.BLOCKS -> listOf(FolderKey.OK)
+                GameKind.GOMOKU -> emptyList() // 위에서 판을 눌러 돌을 놓았다
+            }.forEach { key -> compose.runOnIdle { router.dispatch(key) }; compose.mainClock.advanceTimeBy(100) }
             capture("mini_game_${game.name.lowercase()}")
             // 뒤로는 일시정지 창을 열고, 3번이 게임 목록으로 돌아간다
             compose.runOnIdle { router.dispatch(FolderKey.SOFT_RIGHT) }
@@ -245,6 +252,24 @@ class MiniGameUiTest {
         compose.runOnIdle { router.dispatch(FolderKey.SOFT_RIGHT) }
         compose.mainClock.advanceTimeBy(100)
         compose.onNodeWithText("메뉴 1/2").assertIsDisplayed()
+    }
+
+    @Test fun leavingAnUntouchedGameDoesNotLeaveASave() {
+        val screen = mutableStateOf<Screen>(Screen.Games(8, 1, GameDifficulty.EASY))
+        val router = KeyRouter()
+        compose.setContent { JeopdaTheme { FolderApp(screen.value, { screen.value = it }, previewMenu, PreviewActions, router, false) } }
+        compose.mainClock.advanceTimeBy(100)
+        compose.onNodeWithText("2  체스").performClick()
+        compose.mainClock.advanceTimeBy(100)
+        compose.runOnIdle { router.dispatch(FolderKey.SOFT_RIGHT) } // 일시정지
+        compose.runOnIdle { router.dispatch(FolderKey.D3) } // 게임 목록으로
+        compose.mainClock.advanceTimeBy(100)
+        compose.waitForIdle()
+        org.junit.Assert.assertTrue(screen.value is Screen.Games)
+        compose.onAllNodesWithText("# 이어하기", substring = true).assertCountEquals(0)
+        compose.onNodeWithText("2  체스").performClick()
+        compose.mainClock.advanceTimeBy(100)
+        compose.onAllNodesWithText("일시정지").assertCountEquals(0)
     }
 
     private fun capture(name: String) {

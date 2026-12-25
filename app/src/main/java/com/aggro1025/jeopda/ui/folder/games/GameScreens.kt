@@ -198,6 +198,7 @@ private fun GameFrame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, route
     var saved by remember { mutableStateOf<Boolean?>(true.takeIf { restored }) }
     var choice by remember { mutableIntStateOf(0) }
 
+    // saveProgress가 null이면 아직 한 수도 안 둔 판: 저장하지 않아서 빈 판에 "이어하기"가 뜨지 않게 한다
     fun save() {
         if (gameFinished) return
         latestProgress()?.let { saved = GameSaves.write(context, screen, it) }
@@ -481,7 +482,7 @@ private fun GomokuGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
             else -> Unit
         }
     }, finished = result != null, saveProgress = {
-        gameData(
+        if (board.none { it != 0 }) null else gameData(
             "board" to board.toGameData(), "cursor" to cursor.toGameData(), "last" to last?.toGameData(),
             "mode" to mode.ordinal, "computerMode" to computerMatchMode.ordinal, "started" to started,
         )
@@ -671,7 +672,7 @@ private fun ChessGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, route
         } else if (key == FolderKey.STAR) askHint()
         else if (key == FolderKey.HASH && record.isEmpty()) solo = !solo
     }, finished = result != null, saveProgress = {
-        gameData(
+        if (record.isEmpty()) null else gameData(
             "position" to position.toGameData(), "selected" to selected, "cursor" to cursor.toGameData(),
             "promotion" to JSONArray(promotion.map { it.toGameData() }),
             "history" to JSONArray(history), "record" to JSONArray(record),
@@ -844,7 +845,9 @@ private fun SudokuGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
             else -> Unit
         }
     }, finished = solved || failed, saveProgress = {
-        session?.let { (currentPuzzle, currentBoard) ->
+        session?.takeIf { (currentPuzzle, currentBoard) ->
+            !currentBoard.contentEquals(currentPuzzle.clues) || memos.any { it != 0 } || mistakes > 0 || hinted.isNotEmpty()
+        }?.let { (currentPuzzle, currentBoard) ->
             gameData(
                 "clues" to currentPuzzle.clues.toGameData(), "solution" to currentPuzzle.solution.toGameData(),
                 "board" to currentBoard.toGameData(), "cursor" to cursor.toGameData(), "memos" to memos.toGameData(),
@@ -1016,7 +1019,7 @@ private fun SnakeGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, route
         direction(k)?.let(::steer)
         if (k == FolderKey.OK || k == FolderKey.D5) paused = !paused
     }, finished = state.ended, saveProgress = {
-        state.toGameData().put("started", started).put("paused", paused)
+        if (!started) null else state.toGameData().put("started", started).put("paused", paused)
     }, saveOnPause = started && paused) {
         GameStatus(when {
             state.ended -> "게임 종료 · 점수 ${state.score}"
@@ -1176,7 +1179,7 @@ private fun BlocksGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
             else -> Unit
         }
     }, finished = finished, saveProgress = {
-        state.toGameData().put("paused", paused).put("started", started).put("remaining", remaining)
+        if (!started) null else state.toGameData().put("paused", paused).put("started", started).put("remaining", remaining)
     }, saveOnPause = paused && started) {
         GameStatus(when {
             screen.timed && secondsLeft == 0 -> "도전 완료 · ${state.score}점"
