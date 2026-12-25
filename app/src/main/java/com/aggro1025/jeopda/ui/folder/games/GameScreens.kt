@@ -12,6 +12,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -34,6 +35,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -275,18 +277,34 @@ private fun rememberWins(key: String, won: Boolean): Int {
 }
 
 /** 오목 대국 방식 */
-private enum class GomokuMode(val label: String) {
-    BLACK("컴퓨터와 · 나는 흑(선공)"), WHITE("컴퓨터와 · 나는 백(후공)"), SOLO("혼자 두기 · 흑백 모두")
+private enum class GomokuMode { BLACK, WHITE, SOLO }
+
+@Composable
+private fun PlayModeButtons(
+    solo: Boolean,
+    onModeSelected: (Boolean) -> Unit,
+    extra: @Composable RowScope.() -> Unit = {},
+) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        PlayModeButton("혼자 하기", solo, { onModeSelected(true) }, Modifier.weight(1f))
+        PlayModeButton("컴퓨터랑 하기", !solo, { onModeSelected(false) }, Modifier.weight(1f))
+        extra()
+    }
 }
 
-/** 첫 수 전에 대국 방식을 바꾸는 줄 */
 @Composable
-private fun ModeSwitch(now: String, action: String, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).folderChoiceBackground(6.dp, false).clickable { onClick() }
-        .padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(now, style = scrText(12.sp, weight = FontWeight.Bold), maxLines = 1, modifier = Modifier.weight(1f))
-        Text(action, style = scrText(11.sp, Scr.dim), maxLines = 1)
-    }
+private fun PlayModeButton(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Text(
+        label,
+        style = scrText(12.sp, weight = if (selected) FontWeight.Bold else FontWeight.Normal),
+        textAlign = TextAlign.Center,
+        maxLines = 1,
+        modifier = modifier.clip(RoundedCornerShape(6.dp))
+            .folderChoiceBackground(6.dp, selected)
+            .then(if (selected) Modifier.border(1.dp, Scr.accent, RoundedCornerShape(6.dp)) else Modifier)
+            .selectable(selected = selected, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 8.dp),
+    )
 }
 
 @Composable
@@ -298,6 +316,7 @@ private fun GomokuGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
     var last by remember { mutableStateOf<Cell?>(null) }
     var turn by remember { mutableIntStateOf(1) } // 흑(1)이 먼저 둔다
     var mode by remember { mutableStateOf(GomokuMode.BLACK) } // 컴퓨터와(흑/백) 또는 혼자 흑·백 모두
+    var computerMatchMode by remember { mutableStateOf(GomokuMode.BLACK) }
     var started by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<String?>(null) }
     var line by remember { mutableStateOf<List<Cell>?>(null) }
@@ -342,7 +361,11 @@ private fun GomokuGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
         else if (humanTurn()) place(p, turn)
     }
     // The player confirms the mode before the computer is allowed to make its opening move.
-    fun switchMode() { if (!started && result == null) mode = GomokuMode.entries[(mode.ordinal + 1) % GomokuMode.entries.size] }
+    fun selectMode(next: GomokuMode) {
+        if (started || result != null) return
+        mode = next
+        if (next != GomokuMode.SOLO) computerMatchMode = next
+    }
     val wins = rememberWins(GameRecords.key(screen.game, screen.difficulty, "wins"), !solo && result == "이겼어요!")
     val active = activeScreen()
     LaunchedEffect(board, turn, result, active, mode, started) {
@@ -360,7 +383,7 @@ private fun GomokuGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
         cursor = moveCursor(cursor, key, n)
         when (key) {
             FolderKey.OK -> startOrPlace(cursor)
-            FolderKey.HASH -> switchMode()
+            FolderKey.HASH -> selectMode(GomokuMode.entries[(mode.ordinal + 1) % GomokuMode.entries.size])
             else -> Unit
         }
     }) {
@@ -414,7 +437,21 @@ private fun GomokuGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, rout
         when {
             finished != null -> ResultBanner(finished, if (solo) "혼자 두기 · ${moves}수 · 다시: 왼쪽 키"
                 else "${screen.difficulty.label}에서 이긴 횟수 ${wins}번 · 다시: 왼쪽 키")
-            !started -> ModeSwitch("지금: ${mode.label}", "# 또는 터치로 바꾸기") { switchMode() }
+            !started -> PlayModeButtons(solo, { playSolo ->
+                selectMode(if (playSolo) GomokuMode.SOLO else computerMatchMode)
+            }) {
+                if (!solo) {
+                    val black = mode == GomokuMode.BLACK
+                    Text(
+                        if (black) "나는 흑 ↔" else "나는 백 ↔",
+                        style = scrText(12.sp),
+                        maxLines = 1,
+                        modifier = Modifier.clip(RoundedCornerShape(6.dp)).folderChoiceBackground(6.dp, false)
+                            .clickable(role = Role.Button) { selectMode(if (black) GomokuMode.WHITE else GomokuMode.BLACK) }
+                            .padding(horizontal = 6.dp, vertical = 8.dp),
+                    )
+                }
+            }
             else -> GameHint("터치 또는 방향키 · 중앙키로 놓기${if (renju && (solo || mode == GomokuMode.BLACK)) " · ✕는 흑 3-3 금지" else ""}")
         }
     }
@@ -582,8 +619,7 @@ private fun ChessGame(screen: Screen.PlayGame, onScreen: (Screen) -> Unit, route
                 modifier = Modifier.weight(1f).clip(RoundedCornerShape(5.dp)).folderChoiceBackground(5.dp, true).clickable { play(move) }.padding(4.dp), textAlign = TextAlign.Center) }
         } else if (result != null) ResultBanner(result, if (solo) "혼자 두기 · ${(record.size + 1) / 2}수 · 다시: 왼쪽 키"
             else "${screen.difficulty.label}에서 이긴 횟수 ${wins}번 · 다시: 왼쪽 키")
-        else if (record.isEmpty()) ModeSwitch(if (solo) "지금: 혼자 두기 · 백흑 모두" else "지금: 컴퓨터와 · 나는 백",
-            "# 또는 터치로 바꾸기") { solo = !solo }
+        else if (record.isEmpty()) PlayModeButtons(solo, { solo = it })
         else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("기물을 터치하고 이동 칸을 선택하세요", style = scrText(11.sp, Scr.dim), maxLines = 1, modifier = Modifier.weight(1f))
             Text(if (thinkingHint) "* 찾는 중…" else "* 힌트 $hints", style = scrText(12.sp, weight = FontWeight.Bold), maxLines = 1,

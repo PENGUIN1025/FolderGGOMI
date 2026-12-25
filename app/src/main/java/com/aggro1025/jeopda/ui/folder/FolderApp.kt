@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -36,8 +38,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.Modifier
@@ -47,6 +51,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -156,8 +161,11 @@ fun FolderApp(
             BindKeys(router, onKey)
             val pageLabel = if (screen.page == 0) "다음" else "이전"
             FolderPhone("메뉴 ${screen.page + 1}/2", SoftLabels(pageLabel, "열기", "뒤로"), onKey) {
-                MenuDisplay(menu, screen, onTap = actions::openMenuSlot,
-                    onGames = { onScreen(Screen.Games(screen.selected)) })
+                MenuDisplay(
+                    menu, screen, onTap = actions::openMenuSlot,
+                    onGames = { onScreen(Screen.Games(screen.selected)) },
+                    onPageChange = { onScreen(screen.otherPage()) },
+                )
             }
         }
 
@@ -393,19 +401,42 @@ internal fun HomeDisplay(freeLeft: Int, notifBlockOn: Boolean, onFixNotif: () ->
 // ---------------- 메뉴 (아이콘 격자) ----------------
 
 @Composable
-private fun MenuDisplay(menu: List<MenuEntry>, screen: Screen.Menu, onTap: (Int) -> Unit, onGames: () -> Unit) {
+private fun MenuDisplay(
+    menu: List<MenuEntry>,
+    screen: Screen.Menu,
+    onTap: (Int) -> Unit,
+    onGames: () -> Unit,
+    onPageChange: () -> Unit,
+) {
+    val pager = rememberPagerState(initialPage = screen.page) { Screen.Menu.PAGES.size }
+    val currentPage by rememberUpdatedState(screen.page)
+    val changePage by rememberUpdatedState(onPageChange)
+    LaunchedEffect(screen.page) {
+        if (pager.settledPage != screen.page) pager.requestScrollToPage(screen.page)
+    }
+    LaunchedEffect(pager) {
+        snapshotFlow { pager.settledPage }.collect { page ->
+            if (page != currentPage) changePage()
+        }
+    }
+
+    val entries = remember(menu) { menu.associateBy { it.slot } }
     Column(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 6.dp)) {
-        screen.slots.chunked(3).forEach { row ->
-            Row(Modifier.fillMaxWidth().weight(1f)) {
-                row.forEach { slot ->
-                    val entry = menu.firstOrNull { it.slot == slot } ?: MenuEntry(slot, "", empty = true)
-                    MenuCell(entry, slot - screen.slots.first + 1, slot == screen.selected, Modifier.weight(1f).fillMaxHeight()) {
-                        onTap(slot)
+        HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth().testTag("menu_pager")) { page ->
+            val slots = Screen.Menu.PAGES[page]
+            Column(Modifier.fillMaxSize()) {
+                slots.chunked(3).forEach { row ->
+                    Row(Modifier.fillMaxWidth().weight(1f)) {
+                        row.forEach { slot ->
+                            val entry = entries[slot] ?: MenuEntry(slot, "", empty = true)
+                            MenuCell(entry, slot - slots.first + 1, slot == screen.selected, Modifier.weight(1f).fillMaxHeight()) {
+                                onTap(slot)
+                            }
+                        }
                     }
                 }
             }
         }
-        if (screen.page == 1) Spacer(Modifier.weight(1f))
         if (menu.none { it.miniGames }) {
             Text("# 미니게임", style = scrText(12.sp, Scr.accent),
                 modifier = Modifier.align(Alignment.End).clickable(onClick = onGames).padding(horizontal = 8.dp, vertical = 4.dp))

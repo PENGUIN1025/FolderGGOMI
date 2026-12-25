@@ -42,9 +42,10 @@ class MiniGameUiTest {
         compose.mainClock.advanceTimeBy(700)
         compose.waitForIdle()
         compose.onNodeWithText("컴퓨터 선공 · 중앙키/판 터치로 시작").assertIsDisplayed()
-        compose.runOnIdle { router.dispatch(FolderKey.HASH) }
-        compose.waitForIdle()
-        compose.onNodeWithText("지금: 혼자 두기 · 흑백 모두").assertExists()
+        compose.onNodeWithText("컴퓨터랑 하기").assertIsSelected()
+        compose.onNodeWithText("혼자 하기").assertIsDisplayed().performClick().assertIsSelected()
+        compose.onNodeWithText("컴퓨터랑 하기").assertIsNotSelected().performClick().assertIsSelected()
+        compose.onNodeWithText("컴퓨터 선공 · 중앙키/판 터치로 시작").assertIsDisplayed()
     }
 
     @Test fun backOpensPauseWindowInsteadOfLeaving() {
@@ -72,6 +73,8 @@ class MiniGameUiTest {
         val screen = Screen.PlayGame(8, GameKind.CHESS, GameDifficulty.EASY)
         val router = KeyRouter()
         compose.setContent { JeopdaTheme { FolderApp(screen, {}, previewMenu, PreviewActions, router, false) } }
+        compose.onNodeWithText("혼자 하기").assertIsDisplayed().performClick().assertIsSelected()
+        compose.onNodeWithText("컴퓨터랑 하기").performClick().assertIsSelected()
         fun tap(x: Int, y: Int) {
             compose.onNodeWithTag("mini_game_board").performTouchInput {
                 click(androidx.compose.ui.geometry.Offset((x + .5f) * width / 8f, (y + .5f) * height / 8f))
@@ -90,6 +93,31 @@ class MiniGameUiTest {
         waitFor("내 차례")
         tap(5, 7); tap(2, 4) // f1 → c4
         waitFor("3. Bc4")
+    }
+
+    @Test fun menuPagesSwipeWithTheSameGridAndPageSpecificShortcuts() {
+        val screen = mutableStateOf<Screen>(Screen.Menu())
+        val router = KeyRouter()
+        val opened = mutableListOf<Int>()
+        val actions = object : FolderActions by PreviewActions {
+            override fun openMenuSlot(slot: Int) { opened += slot }
+        }
+        val menu = (1..18).map { MenuEntry(it, "앱 $it", empty = true) }
+        compose.setContent { JeopdaTheme { FolderApp(screen.value, { screen.value = it }, menu, actions, router, false) } }
+        val pager = compose.onNodeWithTag("menu_pager")
+        val firstPageBottom = compose.onNodeWithText("앱 9").fetchSemanticsNode().boundsInRoot.center.y
+        pager.performTouchInput { swipeLeft() }
+        compose.onNodeWithText("메뉴 2/2").assertIsDisplayed()
+        val secondPageBottom = compose.onNodeWithText("앱 18").fetchSemanticsNode().boundsInRoot.center.y
+        org.junit.Assert.assertEquals(firstPageBottom, secondPageBottom, 1f)
+        compose.runOnIdle { router.dispatch(FolderKey.D1) }
+        pager.performTouchInput { swipeRight() }
+        compose.onNodeWithText("메뉴 1/2").assertIsDisplayed()
+        compose.runOnIdle { router.dispatch(FolderKey.D1) }
+        compose.runOnIdle { router.dispatch(FolderKey.SOFT_LEFT) }
+        compose.onNodeWithText("메뉴 2/2").assertIsDisplayed()
+        compose.onNodeWithText("앱 10").assertIsDisplayed().performClick()
+        compose.runOnIdle { org.junit.Assert.assertEquals(listOf(10, 1, 10), opened) }
     }
 
     @Test fun miniGameIconOpensAssignedMenuSlot() {
